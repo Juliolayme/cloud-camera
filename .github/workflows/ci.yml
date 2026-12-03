@@ -76,7 +76,7 @@ jobs:
         working-directory: ios/CameraCloud
     steps:
       - uses: actions/checkout@v4
-      - run: sudo xcode-select -s /Applications/Xcode_16.2.app || sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | tail -1)"
+      # Dùng Xcode mặc định của image (có đủ simulator runtime); Xcode 16.2 trên macos-15 thiếu runtime iOS 18.2.
       - run: xcodebuild -version && xcrun simctl list devices available | grep -m1 iPhone
       - run: brew install xcodegen xcbeautify
       - run: xcodegen generate
