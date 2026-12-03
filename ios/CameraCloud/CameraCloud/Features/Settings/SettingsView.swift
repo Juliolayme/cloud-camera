@@ -16,22 +16,22 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Chất lượng quay") {
+                Section {
                     Picker("Chế độ", selection: $settings.quality) { ForEach(QualityPreset.allCases) { Text($0.label).tag($0) } }
                     Toggle("Ghi âm thanh", isOn: $settings.audioEnabled)
                     Stepper("Segment \(settings.segmentIntervalSec) s", value: $settings.segmentIntervalSec, in: 5...60, step: 5)
                     Toggle("Gợi ý hạ chất lượng khi upload chậm", isOn: $settings.allowQualityDowngradeHint)
-                } footer: {
+                } header: { Text("Chất lượng quay") } footer: {
                     Text("1080p60 là mục tiêu; app hiển thị FPS thực tế camera khoá được và máy chủ kiểm định lại file. Chất lượng không bao giờ tự hạ khi đang quay.")
                 }
-                Section("Upload") {
+                Section {
                     Toggle("Chỉ upload qua Wi‑Fi", isOn: $settings.wifiOnly)
                     Picker("Hạn mức chờ upload", selection: $settings.pendingQuotaBytes) { ForEach(quotaOptions, id: \.self) { Text(Fmt.bytes($0)).tag($0) } }
                     LabeledContent("Đang chờ", value: "\(Fmt.bytes(uploads.pendingBytes)) · \(uploads.pendingCount) segment")
                     LabeledContent("Mạng", value: uploads.network)
                     LabeledContent("Trống trên máy", value: Fmt.bytes(DiskSpace.available()))
                     Button("Tiếp tục upload ngay") { uploads.resume() }
-                } footer: {
+                } header: { Text("Upload") } footer: {
                     Text("Khi lượng chờ vượt hạn mức, app dừng quay an toàn (phần đã quay vẫn được giữ và upload).")
                 }
                 Section("Tài khoản & thiết bị") {
