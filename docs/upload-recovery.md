@@ -23,7 +23,7 @@ Không có gì chỉ nằm trong RAM.
 1. **register** `POST /api/v1/recordings/:id/segments {seq, kind, size, durationMs, pts…}` → server tạo hàng
    `expected` và trả **một** mục tiêu PUT: presigned S3 (`Content-Length` được ký, ~15 phút) hoặc same-origin
    `/segments/:seq/blob` (backend local; cần Bearer). Nếu server trả `alreadyVerified` → nhảy thẳng `verified`.
-2. **PUT** bằng `session.uploadTask(with:fromFile:)` trên session nền id `com.example.cameracloud.upload`,
+2. **PUT** bằng `session.uploadTask(with:fromFile:)` trên session nền id `com.ronganminh.cameracloud.upload`,
    `isDiscretionary = false`, `sessionSendsLaunchEvents = true`, tối đa 2 task song song, `allowsCellularAccess`
    theo *Chỉ Wi‑Fi*. Token Bearer chỉ gắn cho same-origin; URL S3 không nhận header lạ.
 3. **confirm** `POST …/segments/:seq/confirm {etag}` → server `HEAD` object, so kích thước với `declared_size`

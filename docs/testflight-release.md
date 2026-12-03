@@ -6,9 +6,8 @@
 
 ## 1. Chuẩn bị tài khoản (một lần)
 1. Apple Developer Program (cá nhân/tổ chức). Với *Internal Testing* chỉ cần thành viên App Store Connect (≤ 100).
-2. App Store Connect › **Apps › +**: tên "Camera Cloud", bundle id trùng `PRODUCT_BUNDLE_IDENTIFIER`
-   (đổi `com.example.cameracloud` trong `ios/CameraCloud/project.yml`, `AppState.swift` (Keychain service),
-   `UploadService.sessionIdentifier`, entitlements).
+2. App Store Connect › **Apps › +**: tên "Cloud Camera", bundle id `com.ronganminh.cameracloud` (đã cố định trong
+   `ios/CameraCloud/project.yml`, `AppState.swift`, `UploadService.swift`, entitlements; Team `NW22NWLTK4`).
 3. Xcode › Settings › Accounts: đăng nhập Apple ID; Signing *Automatic* với Team của bạn.
 
 ## 2. Build và upload
@@ -89,9 +88,8 @@ base64 -i AuthKey_XXXXXX.p8 | tr -d '\n' | pbcopy  # → ASC_API_KEY_P8_BASE64
 | Variable | `IOS_BUNDLE_ID` | bundle id trùng App ID/profile |
 | Variable | `IOS_TEAM_ID` | Team ID 10 ký tự |
 
-Workflow ghi đè `PRODUCT_BUNDLE_IDENTIFIER`/`DEVELOPMENT_TEAM` lúc build nên không cần sửa `project.yml`; nhưng
-**Keychain service và `UploadService.sessionIdentifier`** trong mã vẫn là `com.example.cameracloud` — nên đổi cho trùng bundle id
-trước lần phát hành đầu (không bắt buộc để ký).
+Workflow ghi đè `PRODUCT_BUNDLE_IDENTIFIER`/`DEVELOPMENT_TEAM` bằng hai variable trên; giá trị mặc định trong repo là
+`com.ronganminh.cameracloud` / `NW22NWLTK4` nên chỉ cần khai variable trùng như vậy.
 
 ### Chạy
 1. Actions › *iOS release (signed)* › Run workflow › nhánh, `build_number` (để trống = số run), tích *Upload* nếu cần.

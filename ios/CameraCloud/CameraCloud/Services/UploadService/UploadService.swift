@@ -12,7 +12,7 @@ import Combine
 ///               `Backoff.maxAttempts` the segment is `failed` and the user can retry from the library.
 /// When every segment of a recording is verified and the recording is `uploading`, `finish` is sent.
 final class UploadService: NSObject, ObservableObject {
-    static let sessionIdentifier = "com.example.cameracloud.upload"
+    static let sessionIdentifier = "com.ronganminh.cameracloud.upload"
     static let maxConcurrent = 2
 
     @Published private(set) var pendingBytes: Int64 = 0

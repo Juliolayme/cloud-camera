@@ -18,7 +18,7 @@ open CameraCloud.xcodeproj
 ```
 Trong Xcode:
 1. Target **CameraCloud › Signing & Capabilities**: chọn Team của bạn (hoặc điền `DEVELOPMENT_TEAM` trong `project.yml`).
-2. Đổi `PRODUCT_BUNDLE_IDENTIFIER` (`com.example.cameracloud`) thành bundle id của bạn — cũng đổi
+2. Bundle id `com.ronganminh.cameracloud` và Team `NW22NWLTK4` đã cố định trong `project.yml`. Nếu đổi, sửa cùng lúc
    `UploadService.sessionIdentifier`, `KeychainStore(service:)` trong `AppState.swift` và `keychain-access-groups` cho khớp.
 3. `CAMERA_CLOUD_API_BASE_URL` (Build Settings) = địa chỉ backend HTTPS; có thể đổi trong app (Cài đặt).
 4. Chọn iPhone thật (camera không chạy trên Simulator) › **Run**.

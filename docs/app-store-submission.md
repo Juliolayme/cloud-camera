@@ -19,7 +19,7 @@ Nộp đơn unlisted tại App Store Connect › App › *App Information* › �
 
 | Mục | Giá trị / nguồn |
 | --- | --- |
-| Bundle ID | `vars.IOS_BUNDLE_ID` (đổi `com.example.cameracloud` trong `project.yml`, `AppState.swift`, `UploadService.swift`, entitlements) |
+| Bundle ID | `com.ronganminh.cameracloud` (đã cố định trong `project.yml`, `AppState.swift`, `UploadService.swift`, entitlements; Team `NW22NWLTK4`). Phải đăng ký App ID này trên developer.apple.com trước |
 | Tên | Cloud Camera (hoặc tên nội bộ) |
 | Danh mục | Business hoặc Productivity |
 | **Privacy Policy URL** | `https://<domain>/privacy` (bắt buộc, công khai, không cần đăng nhập) |

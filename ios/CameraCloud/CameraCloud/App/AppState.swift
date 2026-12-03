@@ -12,7 +12,7 @@ final class AppState: ObservableObject {
     @Published private(set) var bootstrapped = false
     @Published var serverURL: URL
 
-    let keychain = KeychainStore(service: "com.example.cameracloud")
+    let keychain = KeychainStore(service: "com.ronganminh.cameracloud")
     let settings = AppSettings()
     let store: RecordingStore
     lazy var api = APIClient(baseURL: serverURL, tokenProvider: self)

@@ -1,7 +1,7 @@
 # XcodeGen spec — run `xcodegen generate` on a Mac, then open CameraCloud.xcodeproj.
 name: CameraCloud
 options:
-  bundleIdPrefix: com.example
+  bundleIdPrefix: com.ronganminh
   deploymentTarget:
     iOS: "16.0"
   createIntermediateGroups: true
@@ -11,7 +11,7 @@ settings:
     SWIFT_VERSION: "5.9"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    DEVELOPMENT_TEAM: ""            # điền Team ID của bạn (hoặc chọn trong Xcode > Signing)
+    DEVELOPMENT_TEAM: NW22NWLTK4    # Team ID (tài khoản Individual); đổi nếu dùng team khác
     CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "1"     # iPhone only
     SWIFT_STRICT_CONCURRENCY: minimal
@@ -41,14 +41,14 @@ targets:
         CAMERA_CLOUD_API_BASE_URL: $(CAMERA_CLOUD_API_BASE_URL)
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.cameracloud
+        PRODUCT_BUNDLE_IDENTIFIER: com.ronganminh.cameracloud
         # Server URL mặc định; đổi trong Settings của app hoặc ở đây.
         CAMERA_CLOUD_API_BASE_URL: https://cloud-camera.duckdns.org
         ENABLE_USER_SCRIPT_SANDBOXING: false
     entitlements:
       path: CameraCloud/Resources/CameraCloud.entitlements
       properties:
-        keychain-access-groups: ["$(AppIdentifierPrefix)com.example.cameracloud"]
+        keychain-access-groups: ["$(AppIdentifierPrefix)com.ronganminh.cameracloud"]
   CameraCloudTests:
     type: bundle.unit-test
     platform: iOS
@@ -58,7 +58,7 @@ targets:
       - target: CameraCloud
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.cameracloud.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.ronganminh.cameracloud.tests
 schemes:
   CameraCloud:
     build:
