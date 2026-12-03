@@ -59,6 +59,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ronganminh.cameracloud.tests
+        GENERATE_INFOPLIST_FILE: YES   # Xcode 26+ không tự sinh Info.plist cho test bundle
 schemes:
   CameraCloud:
     build:

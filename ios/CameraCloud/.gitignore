@@ -1,0 +1,4 @@
+# Sinh bởi `xcodegen generate` — không commit
+CameraCloud.xcodeproj/
+CameraCloud/Resources/Info.plist
+build/
