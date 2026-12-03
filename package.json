@@ -1,0 +1,44 @@
+{
+  "name": "cloud-camera",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Web camera for iPhone Safari: record 1080p and stream multipart upload to Cloudflare R2",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:migrate": "tsx --conditions=react-server scripts/migrate.ts",
+    "user:create": "tsx --conditions=react-server scripts/create-user.ts",
+    "cleanup:multipart": "tsx --conditions=react-server scripts/cleanup-multipart.ts",
+    "validate": "tsx --conditions=react-server scripts/validate-recording.ts",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1184.0",
+    "@aws-sdk/s3-request-presigner": "^3.1184.0",
+    "better-sqlite3": "^12.11.1",
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=20.9"
+  }
+}

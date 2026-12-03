@@ -1,0 +1,16 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_PATH: /app/data/cloud-camera.db
+      VALIDATION_TMP_DIR: /var/tmp/cloud-camera
+    ports:
+      - "3000:3000"
+    volumes:
+      - app-data:/app/data
+      - validate-tmp:/var/tmp/cloud-camera
+volumes:
+  app-data:
+  validate-tmp:
