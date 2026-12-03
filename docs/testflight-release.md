@@ -58,3 +58,44 @@ xcrun altool --upload-app -f build/export/CameraCloud.ipa -t ios --apiKey <KEY_I
 | Q14 | Pin tiêu thụ /30 phút 1080p60 | | | |
 
 Tiêu chí phát hành: Q1–Q2, Q5–Q7, Q10 đạt trên cả hai máy; Q3/Q4 ghi số thật (có thể chốt mặc định 1080p30 nếu 60 không giữ được).
+
+## 6. Ký và đẩy TestFlight từ GitHub Actions (`.github/workflows/ios-release.yml`)
+
+Workflow chạy **thủ công** (Actions › *iOS release (signed)* › Run workflow), không bao giờ tự chạy khi push.
+Mặc định chỉ ký và lưu file `.ipa` làm artifact; bật ô *Upload build lên TestFlight* khi đã được duyệt.
+
+### Chuẩn bị trên Mac (một lần)
+1. **Chứng chỉ phân phối**: Xcode › Settings › Accounts › Manage Certificates › + › *Apple Distribution*. Rồi
+   Keychain Access › My Certificates › chuột phải chứng chỉ "Apple Distribution: …" › Export › `.p12` (đặt mật khẩu).
+2. **Provisioning profile**: developer.apple.com › Certificates, Identifiers & Profiles › Identifiers › + App ID với
+   bundle id của bạn (ví dụ `com.congty.cameracloud`); Profiles › + › *App Store Connect* › chọn App ID + chứng chỉ trên › tải `.mobileprovision`.
+3. **App Store Connect API key** (chỉ để upload): App Store Connect › Users and Access › Integrations › App Store Connect API › +
+   (vai trò *App Manager*) › tải `.p8` (chỉ tải được một lần), ghi *Key ID* và *Issuer ID*.
+4. Mã hoá base64 (không xuống dòng) để dán vào secret:
+```bash
+base64 -i dist.p12 | tr -d '\n' | pbcopy          # → IOS_DIST_CERT_P12_BASE64
+base64 -i app.mobileprovision | tr -d '\n' | pbcopy   # → IOS_PROFILE_BASE64
+base64 -i AuthKey_XXXXXX.p8 | tr -d '\n' | pbcopy  # → ASC_API_KEY_P8_BASE64
+```
+
+### Khai báo trên GitHub (repo › Settings › Secrets and variables › Actions)
+
+| Loại | Tên | Giá trị |
+| --- | --- | --- |
+| Secret | `IOS_DIST_CERT_P12_BASE64` | .p12 base64 |
+| Secret | `IOS_DIST_CERT_PASSWORD` | mật khẩu .p12 |
+| Secret | `IOS_PROFILE_BASE64` | .mobileprovision base64 |
+| Secret | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_API_KEY_P8_BASE64` | API key (chỉ cần khi upload) |
+| Variable | `IOS_BUNDLE_ID` | bundle id trùng App ID/profile |
+| Variable | `IOS_TEAM_ID` | Team ID 10 ký tự |
+
+Workflow ghi đè `PRODUCT_BUNDLE_IDENTIFIER`/`DEVELOPMENT_TEAM` lúc build nên không cần sửa `project.yml`; nhưng
+**Keychain service và `UploadService.sessionIdentifier`** trong mã vẫn là `com.example.cameracloud` — nên đổi cho trùng bundle id
+trước lần phát hành đầu (không bắt buộc để ký).
+
+### Chạy
+1. Actions › *iOS release (signed)* › Run workflow › nhánh, `build_number` (để trống = số run), tích *Upload* nếu cần.
+2. Tải `.ipa` từ artifact để kiểm tra, hoặc đợi App Store Connect › TestFlight xử lý (5–15 phút) rồi thêm tester nội bộ.
+3. Chứng chỉ phân phối hết hạn sau 1 năm, profile theo chứng chỉ; thay secret khi gia hạn. Không commit `.p12`/`.p8`/`.mobileprovision`.
+
+Chưa chạy thử workflow này (không có chứng chỉ trong môi trường phát triển); lần chạy đầu có thể cần chỉnh tên profile/identity theo log.
