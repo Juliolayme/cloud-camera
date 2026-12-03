@@ -2,6 +2,7 @@ import { canAccessRecording, clientIp, handle, HttpError, json, requireUser, rou
 import { audit } from "@/lib/server/audit";
 import { deleteRecordingRow, getRecording, toSummary } from "@/lib/server/recordings-repo";
 import { getStorage } from "@/lib/server/storage";
+import { listSegments } from "@/lib/server/segments-repo";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -26,6 +27,9 @@ export const DELETE = handle<Ctx>(async (req, ctx) => {
   const storage = getStorage();
   if (rec.upload_id && ["created", "uploading", "completing"].includes(rec.status)) {
     await storage.abortMultipartUpload(rec.object_key, rec.upload_id).catch(() => undefined);
+  }
+  if (rec.mode === "segments") {
+    for (const s of listSegments(rec.id)) await storage.deleteObject(s.object_key).catch(() => undefined);
   }
   await storage.deleteObject(rec.object_key);
   deleteRecordingRow(rec.id);

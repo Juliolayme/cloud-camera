@@ -3,12 +3,14 @@ import crypto from "node:crypto";
 import type Database from "better-sqlite3";
 import { getDb, nowIso } from "./db";
 import type {
+  LiveStats,
   RecordingStatus,
   RecordingSummary,
   UploadedPart,
   ValidationReport,
   ValidationStatus,
 } from "../shared/types";
+import { segmentProgress } from "./segments-repo";
 
 interface RecordingRow {
   id: string;
@@ -32,11 +34,21 @@ interface RecordingRow {
   client_info: string | null;
   error_message: string | null;
   updated_at: string;
+  mode: "multipart" | "segments";
+  device_id: string | null;
+  segment_interval_sec: number | null;
+  segment_count: number | null;
+  started_at: string | null;
+  ended_at: string | null;
+  heartbeat_at: string | null;
+  live_stats: string | null;
+  partial: number;
 }
 
-export interface RecordingRecord extends Omit<RecordingRow, "validation_report" | "client_info"> {
+export interface RecordingRecord extends Omit<RecordingRow, "validation_report" | "client_info" | "live_stats"> {
   validation_report: ValidationReport | null;
   client_info: Record<string, unknown> | null;
+  live_stats: LiveStats | null;
 }
 
 function parseRow(row: RecordingRow): RecordingRecord {
@@ -44,7 +56,62 @@ function parseRow(row: RecordingRow): RecordingRecord {
     ...row,
     validation_report: row.validation_report ? (JSON.parse(row.validation_report) as ValidationReport) : null,
     client_info: row.client_info ? (JSON.parse(row.client_info) as Record<string, unknown>) : null,
+    live_stats: row.live_stats ? (JSON.parse(row.live_stats) as LiveStats) : null,
   };
+}
+
+/** (segments mode) Create the row for a native-app recording. object_key points at the future final.mp4. */
+export function insertSegmentRecording(
+  input: {
+    id: string;
+    userId: string;
+    deviceId: string;
+    objectKey: string;
+    width?: number;
+    height?: number;
+    targetFps?: number;
+    bitrate?: number;
+    segmentIntervalSec: number;
+    clientInfo?: Record<string, unknown>;
+  },
+  db: Database.Database = getDb(),
+): RecordingRecord {
+  db.prepare(
+    `INSERT INTO recordings (id, user_id, object_key, status, mime_type, width, height, target_fps, bitrate, client_info, mode, device_id, segment_interval_sec)
+     VALUES (?, ?, ?, 'created', 'video/mp4', ?, ?, ?, ?, ?, 'segments', ?, ?)`,
+  ).run(
+    input.id, input.userId, input.objectKey, input.width ?? null, input.height ?? null, input.targetFps ?? null, input.bitrate ?? null,
+    input.clientInfo ? JSON.stringify(input.clientInfo) : null, input.deviceId, input.segmentIntervalSec,
+  );
+  return getRecording(input.id, db)!;
+}
+
+export function markRecordingStarted(id: string, db: Database.Database = getDb()) {
+  db.prepare("UPDATE recordings SET status = 'recording', started_at = COALESCE(started_at, ?), updated_at = ? WHERE id = ? AND status = 'created'").run(nowIso(), nowIso(), id);
+}
+
+export function setHeartbeat(id: string, stats: LiveStats, extra: { actualTrackFps?: number | null } = {}, db: Database.Database = getDb()) {
+  db.prepare("UPDATE recordings SET heartbeat_at = ?, live_stats = ?, actual_track_fps = COALESCE(?, actual_track_fps), updated_at = ? WHERE id = ?").run(
+    nowIso(), JSON.stringify(stats), extra.actualTrackFps ?? null, nowIso(), id,
+  );
+}
+
+export function markFinishing(id: string, segmentCount: number, durationMs: number | null, db: Database.Database = getDb()) {
+  db.prepare(
+    "UPDATE recordings SET status = 'finishing', segment_count = ?, duration = COALESCE(?, duration), ended_at = COALESCE(ended_at, ?), updated_at = ? WHERE id = ?",
+  ).run(segmentCount, durationMs != null ? durationMs / 1000 : null, nowIso(), nowIso(), id);
+}
+
+export function markAssembled(id: string, input: { fileSize: number; duration: number | null; partial: boolean }, db: Database.Database = getDb()) {
+  db.prepare(
+    "UPDATE recordings SET status = 'completed', file_size = ?, duration = COALESCE(?, duration), partial = ?, completed_at = ?, updated_at = ? WHERE id = ?",
+  ).run(input.fileSize, input.duration, input.partial ? 1 : 0, nowIso(), nowIso(), id);
+}
+
+/** Recordings whose device stopped sending heartbeats (admin "stale" detection; cleanup may fail them). */
+export function listLiveRecordings(db: Database.Database = getDb()): RecordingRecord[] {
+  const rows = db.prepare("SELECT * FROM recordings WHERE mode = 'segments' AND status IN ('created','recording','finishing','assembling') ORDER BY heartbeat_at DESC").all() as RecordingRow[];
+  return rows.map(parseRow);
 }
 
 export function newRecordingId(): string {
@@ -155,7 +222,7 @@ export function usageByUser(db: Database.Database = getDb()): Map<string, UserUs
 export function totals(db: Database.Database = getDb()): { recordings: number; bytes: number; active: number } {
   const r = db
     .prepare(
-      "SELECT COUNT(*) AS n, COALESCE(SUM(file_size), 0) AS bytes, SUM(CASE WHEN status IN ('created','uploading','completing') THEN 1 ELSE 0 END) AS active FROM recordings",
+      "SELECT COUNT(*) AS n, COALESCE(SUM(file_size), 0) AS bytes, SUM(CASE WHEN status IN ('created','uploading','completing','recording','finishing','assembling') THEN 1 ELSE 0 END) AS active FROM recordings",
     )
     .get() as { n: number; bytes: number; active: number | null };
   return { recordings: r.n, bytes: r.bytes, active: r.active ?? 0 };
@@ -169,7 +236,7 @@ export function deleteRecordingRow(id: string, db: Database.Database = getDb()) 
 export function countActiveRecordings(userId: string, db: Database.Database = getDb()): number {
   const r = db
     .prepare(
-      "SELECT COUNT(*) AS n FROM recordings WHERE user_id = ? AND status IN ('created','uploading','completing')",
+      "SELECT COUNT(*) AS n FROM recordings WHERE user_id = ? AND status IN ('created','uploading','completing','recording','finishing','assembling')",
     )
     .get(userId) as { n: number };
   return r.n;
@@ -273,7 +340,8 @@ export function replaceParts(recordingId: string, parts: UploadedPart[], db: Dat
 /* ---------- API shape ---------- */
 
 export function toSummary(rec: RecordingRecord, db: Database.Database = getDb()): RecordingSummary {
-  const agg = sumPartBytes(rec.id, db);
+  const agg = rec.mode === "segments" ? { parts: 0, bytes: 0 } : sumPartBytes(rec.id, db);
+  const seg = rec.mode === "segments" ? segmentProgress(rec.id, rec.segment_count, db) : { verified: 0, bytes: 0 };
   return {
     id: rec.id,
     status: rec.status,
@@ -292,8 +360,18 @@ export function toSummary(rec: RecordingRecord, db: Database.Database = getDb())
     completedAt: rec.completed_at,
     validationStatus: rec.validation_status,
     validationReport: rec.validation_report,
-    uploadedParts: agg.parts,
-    uploadedBytes: agg.bytes,
+    uploadedParts: rec.mode === "segments" ? seg.verified : agg.parts,
+    uploadedBytes: rec.mode === "segments" ? seg.bytes : agg.bytes,
     errorMessage: rec.error_message,
+    mode: rec.mode,
+    deviceId: rec.device_id,
+    segmentIntervalSec: rec.segment_interval_sec,
+    segmentCount: rec.segment_count,
+    segmentsVerified: seg.verified,
+    heartbeatAt: rec.heartbeat_at,
+    liveStats: rec.live_stats,
+    startedAt: rec.started_at,
+    endedAt: rec.ended_at,
+    partial: rec.partial === 1,
   };
 }

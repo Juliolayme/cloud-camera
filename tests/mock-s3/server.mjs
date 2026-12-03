@@ -152,6 +152,23 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(204);
       return res.end();
     }
+    // PutObject (single PUT, presigned; Content-Length must match)
+    if (req.method === "PUT" && key && !q.has("uploadId")) {
+      const body = await readBody(req);
+      const declared = Number(req.headers["content-length"] ?? body.length);
+      if (declared !== body.length) return error(res, 400, "IncompleteBody", "content-length mismatch");
+      const p = objectPath(bucket, key);
+      fs.mkdirSync(path.dirname(p), { recursive: true });
+      fs.writeFileSync(p, body);
+      res.writeHead(200, { ETag: `"${md5(body)}"` });
+      return res.end();
+    }
+    // DeleteObject
+    if (req.method === "DELETE" && key && !q.has("uploadId")) {
+      fs.rmSync(objectPath(bucket, key), { force: true });
+      res.writeHead(204);
+      return res.end();
+    }
     // HeadObject / GetObject
     if ((req.method === "HEAD" || req.method === "GET") && key) {
       const p = objectPath(bucket, key);

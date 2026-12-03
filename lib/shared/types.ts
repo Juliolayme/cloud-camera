@@ -4,6 +4,9 @@ export type RecordingStatus =
   | "created" // DB row exists, no multipart upload yet
   | "uploading" // multipart upload in progress
   | "completing" // CompleteMultipartUpload requested
+  | "recording" // (segments) app is recording; segments arriving
+  | "finishing" // (segments) app called finish, waiting for the last segments to be verified
+  | "assembling" // (segments) server concatenating + remuxing into final.mp4
   | "completed" // object finalized in R2
   | "validating" // ffprobe running
   | "validated" // ffprobe finished (see validation_status)
@@ -37,6 +40,35 @@ export interface RecordingSummary {
   uploadedParts: number;
   uploadedBytes: number;
   errorMessage: string | null;
+  /** "multipart" (web) or "segments" (native app). */
+  mode: "multipart" | "segments";
+  deviceId: string | null;
+  segmentIntervalSec: number | null;
+  /** Declared by the app at finish; null while recording. */
+  segmentCount: number | null;
+  segmentsVerified: number;
+  heartbeatAt: string | null;
+  liveStats: LiveStats | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  partial: boolean;
+}
+
+/** Heartbeat payload from the app while recording (also shown on the admin live monitor). */
+export interface LiveStats {
+  elapsedMs: number;
+  measuredFps: number | null;
+  droppedFrames: number | null;
+  pendingBytes: number;
+  pendingSegments: number;
+  uploadedBytes: number;
+  uploadMbps: number | null;
+  batteryLevel: number | null;
+  lowPowerMode: boolean | null;
+  thermalState: "nominal" | "fair" | "serious" | "critical" | null;
+  freeDiskBytes: number | null;
+  network: "wifi" | "cellular" | "none" | "unknown" | null;
+  lastSegmentSeq: number | null;
 }
 
 /** Admin view of a recording: summary plus owner and device info. */

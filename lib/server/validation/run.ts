@@ -8,6 +8,7 @@ import { getEnv } from "../env";
 import { getStorage } from "../storage";
 import { getRecording, saveValidation, setStatus } from "../recordings-repo";
 import { classify, failedReport } from "./classify";
+import { listSegments, markSegmentPurged } from "../segments-repo";
 import { probeMetadata, probeVideoPts } from "./ffprobe";
 import type { ValidationReport } from "../../shared/types";
 
@@ -58,6 +59,18 @@ export async function validateRecording(recordingId: string): Promise<Validation
     }
     const report = classify({ probe, videoPts: pts, fileSizeBytes: head.size });
     saveValidation(recordingId, report);
+    if (rec.mode === "segments" && env.DELETE_SEGMENTS_AFTER_VALIDATION && report.verdict !== "VALIDATION_FAILED") {
+      // The assembled MP4 is good: the per-segment copies only cost storage now.
+      for (const s of listSegments(recordingId)) {
+        if (s.status === "purged") continue;
+        try {
+          await storage.deleteObject(s.object_key);
+          markSegmentPurged(recordingId, s.seq);
+        } catch (e) {
+          console.warn(`[validate] purge segment ${s.seq} of ${recordingId} failed: ${(e as Error).message.slice(0, 120)}`);
+        }
+      }
+    }
     return report;
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

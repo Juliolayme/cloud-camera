@@ -50,3 +50,11 @@ export const DEFAULT_AUDIO_BITS_PER_SECOND = 128_000;
 /** Upload-speed probe sent when the camera screen opens (and on demand). */
 export const NET_TEST_BYTES = 2 * MiB;
 export const NET_TEST_MAX_BYTES = 8 * MiB;
+
+/** Segment recordings (native app). */
+export const SEGMENT_MIN_INTERVAL_SEC = 2;
+export const SEGMENT_MAX_INTERVAL_SEC = 120;
+/** A media segment at 15 Mbps × 120 s ≈ 225 MB; anything above this is rejected as a sign of a bug. */
+export const SEGMENT_MAX_BYTES = 512 * MiB;
+export const SEGMENT_MAX_COUNT = 4000;
+export const PRESIGN_SEGMENT_EXPIRES_SECONDS = 15 * 60;

@@ -35,8 +35,24 @@ export interface StorageStatus {
   totalBytes: number | null;
 }
 
+export interface ObjectUploadTarget {
+  url: string;
+  method: "PUT";
+  headers: Record<string, string>;
+  expiresAt: Date;
+}
+
 export interface StorageBackend {
   readonly kind: StorageKind;
+  /**
+   * Single-PUT upload target for one object (segment files). Local: same-origin route handled by
+   * app/api/v1/recordings/[id]/segments/[seq]/blob; s3: presigned PUT with Content-Length bound.
+   */
+  objectUploadTarget(key: string, size: number, contentType: string, ctx: { recordingId: string; seq: number }): Promise<ObjectUploadTarget>;
+  /** Copy a local file into storage under `key` (assembled final.mp4). Streams; never buffers the file. */
+  putObjectFromFile(key: string, filePath: string, contentType: string): Promise<{ size: number }>;
+  /** Short-lived GET URL for the browser/player; local: null (served by routes with Range). */
+  objectGetUrl(key: string): Promise<{ url: string; expiresAt: Date } | null>;
   createMultipartUpload(key: string, contentType: string, metadata: Record<string, string>): Promise<string>;
   /** `recordingId` lets the local backend build a same-origin upload URL. */
   partUploadTarget(key: string, uploadId: string, partNumber: number, size: number, recordingId: string): Promise<PartUploadTarget>;

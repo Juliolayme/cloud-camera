@@ -55,6 +55,22 @@ const EnvSchema = z.object({
   MAX_RECORDING_BYTES: z.coerce.number().int().positive().optional(),
   MAX_ACTIVE_RECORDINGS_PER_USER: z.coerce.number().int().positive().optional(),
 
+  // Native app tokens (ADR-0003)
+  ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().int().positive().default(60),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+
+  // Segment recordings (iOS, ADR-0001/0004)
+  /** Default fMP4 segment length handed to the app (whole seconds, 10–60). */
+  SEGMENT_INTERVAL_SEC: z.coerce.number().int().min(2).max(120).default(20),
+  FFMPEG_PATH: z.string().default("ffmpeg"),
+  /** Temp dir for assembling segments into one MP4 (needs ~2× the recording size free). */
+  ASSEMBLY_TMP_DIR: z.string().optional(),
+  /** Delete the per-segment objects once the assembled MP4 passed ffprobe (halves storage). */
+  DELETE_SEGMENTS_AFTER_VALIDATION: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
+
   // Validation
   FFPROBE_PATH: z.string().default("ffprobe"),
   /** "download" (default): stream object to a temp file then probe. "url": let ffprobe read the presigned URL. */

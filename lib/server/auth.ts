@@ -19,6 +19,10 @@ export interface AuthUser {
   id: string;
   username: string;
   role: "user" | "admin";
+  /** How this request authenticated. Bearer requests carry no cookie, so no CSRF/Origin check applies. */
+  via?: "cookie" | "bearer";
+  /** Device the bearer token belongs to (native app), null for cookie sessions. */
+  deviceId?: string | null;
 }
 
 /* ---------- password hashing (scrypt) ---------- */
@@ -108,16 +112,91 @@ export function createSession(
   userId: string,
   userAgent: string | null,
   database: Database.Database = getDb(),
+  opts: { ttlMs?: number; deviceId?: string | null } = {},
 ): { token: string; expiresAt: Date } {
   const env = getEnv();
   const token = crypto.randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + env.SESSION_TTL_HOURS * 3600 * 1000);
+  const expiresAt = new Date(Date.now() + (opts.ttlMs ?? env.SESSION_TTL_HOURS * 3600 * 1000));
   database
     .prepare(
-      "INSERT INTO auth_sessions (id, user_id, token_hash, expires_at, user_agent) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO auth_sessions (id, user_id, token_hash, expires_at, user_agent, device_id) VALUES (?, ?, ?, ?, ?, ?)",
     )
-    .run(crypto.randomUUID(), userId, hashToken(token), expiresAt.toISOString(), userAgent?.slice(0, 300) ?? null);
+    .run(crypto.randomUUID(), userId, hashToken(token), expiresAt.toISOString(), userAgent?.slice(0, 300) ?? null, opts.deviceId ?? null);
   return { token, expiresAt };
+}
+
+/* ---------- native app: access + refresh tokens (ADR-0003) ---------- */
+
+export interface AppTokens {
+  accessToken: string;
+  accessExpiresAt: Date;
+  refreshToken: string;
+  refreshExpiresAt: Date;
+}
+
+function newRefreshToken(
+  userId: string,
+  deviceId: string,
+  family: string,
+  database: Database.Database,
+): { token: string; id: string; expiresAt: Date } {
+  const env = getEnv();
+  const token = crypto.randomBytes(32).toString("base64url");
+  const id = crypto.randomUUID();
+  const expiresAt = new Date(Date.now() + env.REFRESH_TOKEN_TTL_DAYS * 86400 * 1000);
+  database
+    .prepare("INSERT INTO refresh_tokens (id, user_id, device_id, family, token_hash, expires_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .run(id, userId, deviceId, family, hashToken(token), expiresAt.toISOString());
+  return { token, id, expiresAt };
+}
+
+/** Login from the app: short access token + long refresh token, both bound to the device. */
+export function issueAppTokens(userId: string, deviceId: string, userAgent: string | null, database: Database.Database = getDb()): AppTokens {
+  const env = getEnv();
+  const access = createSession(userId, userAgent, database, { ttlMs: env.ACCESS_TOKEN_TTL_MINUTES * 60_000, deviceId });
+  const refresh = newRefreshToken(userId, deviceId, crypto.randomUUID(), database);
+  return { accessToken: access.token, accessExpiresAt: access.expiresAt, refreshToken: refresh.token, refreshExpiresAt: refresh.expiresAt };
+}
+
+export type RefreshResult = { ok: true; tokens: AppTokens; userId: string; deviceId: string } | { ok: false; reason: "invalid" | "expired" | "reused" | "device_revoked" | "user_disabled" };
+
+/**
+ * Rotate a refresh token. A token that was already rotated (revoked_at set) being presented again
+ * means it leaked: the whole family is revoked and the caller gets `reused`.
+ */
+export function rotateRefreshToken(refreshToken: string, userAgent: string | null, database: Database.Database = getDb()): RefreshResult {
+  const row = database
+    .prepare(
+      `SELECT r.id, r.user_id, r.device_id, r.family, r.expires_at, r.revoked_at, d.revoked_at AS device_revoked, u.disabled_at
+       FROM refresh_tokens r JOIN devices d ON d.id = r.device_id JOIN users u ON u.id = r.user_id
+       WHERE r.token_hash = ?`,
+    )
+    .get(hashToken(refreshToken)) as
+    | { id: string; user_id: string; device_id: string; family: string; expires_at: string; revoked_at: string | null; device_revoked: string | null; disabled_at: string | null }
+    | undefined;
+  if (!row) return { ok: false, reason: "invalid" };
+  if (row.revoked_at) {
+    database.prepare("UPDATE refresh_tokens SET revoked_at = COALESCE(revoked_at, ?) WHERE family = ?").run(nowIso(), row.family);
+    database.prepare("DELETE FROM auth_sessions WHERE device_id = ?").run(row.device_id);
+    return { ok: false, reason: "reused" };
+  }
+  if (row.device_revoked) return { ok: false, reason: "device_revoked" };
+  if (row.disabled_at) return { ok: false, reason: "user_disabled" };
+  if (new Date(row.expires_at).getTime() < Date.now()) return { ok: false, reason: "expired" };
+  const env = getEnv();
+  const tx = database.transaction(() => {
+    const next = newRefreshToken(row.user_id, row.device_id, row.family, database);
+    database.prepare("UPDATE refresh_tokens SET revoked_at = ?, replaced_by = ? WHERE id = ?").run(nowIso(), next.id, row.id);
+    const access = createSession(row.user_id, userAgent, database, { ttlMs: env.ACCESS_TOKEN_TTL_MINUTES * 60_000, deviceId: row.device_id });
+    return { accessToken: access.token, accessExpiresAt: access.expiresAt, refreshToken: next.token, refreshExpiresAt: next.expiresAt };
+  });
+  return { ok: true, tokens: tx(), userId: row.user_id, deviceId: row.device_id };
+}
+
+/** Logout / admin revoke: drop every access and refresh token of a device. */
+export function revokeDeviceTokens(deviceId: string, database: Database.Database = getDb()): void {
+  database.prepare("DELETE FROM auth_sessions WHERE device_id = ?").run(deviceId);
+  database.prepare("UPDATE refresh_tokens SET revoked_at = COALESCE(revoked_at, ?) WHERE device_id = ?").run(nowIso(), deviceId);
 }
 
 export function revokeSession(token: string, database: Database.Database = getDb()): void {
@@ -127,19 +206,23 @@ export function revokeSession(token: string, database: Database.Database = getDb
 export function userForToken(token: string, database: Database.Database = getDb()): AuthUser | null {
   const row = database
     .prepare(
-      `SELECT u.id, u.username, u.role, s.expires_at, u.disabled_at
-       FROM auth_sessions s JOIN users u ON u.id = s.user_id
+      `SELECT u.id, u.username, u.role, s.expires_at, u.disabled_at, s.device_id, d.revoked_at AS device_revoked
+       FROM auth_sessions s JOIN users u ON u.id = s.user_id LEFT JOIN devices d ON d.id = s.device_id
        WHERE s.token_hash = ?`,
     )
     .get(hashToken(token)) as
-    | { id: string; username: string; role: string; expires_at: string; disabled_at: string | null }
+    | { id: string; username: string; role: string; expires_at: string; disabled_at: string | null; device_id: string | null; device_revoked: string | null }
     | undefined;
   if (!row || row.disabled_at) return null;
+  if (row.device_id && row.device_revoked) {
+    database.prepare("DELETE FROM auth_sessions WHERE device_id = ?").run(row.device_id);
+    return null;
+  }
   if (new Date(row.expires_at).getTime() < Date.now()) {
     database.prepare("DELETE FROM auth_sessions WHERE token_hash = ?").run(hashToken(token));
     return null;
   }
-  return { id: row.id, username: row.username, role: row.role === "admin" ? "admin" : "user" };
+  return { id: row.id, username: row.username, role: row.role === "admin" ? "admin" : "user", deviceId: row.device_id };
 }
 
 export function purgeExpiredSessions(database: Database.Database = getDb()): number {
@@ -149,11 +232,21 @@ export function purgeExpiredSessions(database: Database.Database = getDb()): num
 
 /* ---------- Next.js helpers ---------- */
 
+/** Cookie session (web) or `Authorization: Bearer <accessToken>` (native app). */
 export async function getCurrentUser(): Promise<AuthUser | null> {
+  const h = await headers();
+  const authz = h.get("authorization");
+  if (authz && /^Bearer\s+/i.test(authz)) {
+    const token = authz.replace(/^Bearer\s+/i, "").trim();
+    if (!token || token.length > 200) return null;
+    const u = userForToken(token);
+    return u ? { ...u, via: "bearer" } : null;
+  }
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  return userForToken(token);
+  const u = userForToken(token);
+  return u ? { ...u, via: "cookie", deviceId: null } : null;
 }
 
 export function sessionCookieOptions(expiresAt: Date) {

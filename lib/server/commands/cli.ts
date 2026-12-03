@@ -1,5 +1,6 @@
 import { createUserCommand, listUsersCommand, setPasswordCommand } from "./create-user";
 import { cleanupMultipartCommand } from "./cleanup-multipart";
+import { cleanupRecordingsCommand } from "./cleanup-recordings";
 import { validateCommand } from "./validate";
 import { migrateCommand } from "./migrate";
 
@@ -10,6 +11,8 @@ export const USAGE = `cloud-camera <command> [args]
   user:list                                  list logins
   cleanup:multipart [--older-than-hours N] [--dry-run]
                                              abort stale multipart uploads (default 24 h)
+  cleanup:recordings [--stale-hours N] [--dry-run]
+                                             fail segment recordings without heartbeat, assemble stuck ones (default 6 h)
   validate <recordingId>                     run ffprobe validation for a completed recording
   migrate                                    apply the database schema
 `;
@@ -29,6 +32,9 @@ export async function runCli(argv: string[]): Promise<number> {
       return 0;
     case "cleanup:multipart":
       await cleanupMultipartCommand(args);
+      return 0;
+    case "cleanup:recordings":
+      await cleanupRecordingsCommand(args);
       return 0;
     case "validate":
       return validateCommand(args);

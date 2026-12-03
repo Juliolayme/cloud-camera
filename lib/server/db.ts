@@ -68,6 +68,52 @@ CREATE TABLE IF NOT EXISTS recording_parts (
   PRIMARY KEY (recording_id, part_number)
 );
 
+CREATE TABLE IF NOT EXISTS devices (
+  id            TEXT PRIMARY KEY,              -- app-generated opaque UUID (Keychain), never a hardware id
+  user_id       TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  model         TEXT,
+  os_version    TEXT,
+  app_version   TEXT,
+  name          TEXT,
+  registered_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  last_seen_at  TEXT,
+  revoked_at    TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_devices_user ON devices(user_id);
+
+CREATE TABLE IF NOT EXISTS refresh_tokens (
+  id          TEXT PRIMARY KEY,
+  user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  device_id   TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+  family      TEXT NOT NULL,                   -- rotation chain; reuse of a revoked token revokes the family
+  token_hash  TEXT NOT NULL UNIQUE,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  expires_at  TEXT NOT NULL,
+  revoked_at  TEXT,
+  replaced_by TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_refresh_family ON refresh_tokens(family);
+
+CREATE TABLE IF NOT EXISTS recording_segments (
+  recording_id  TEXT NOT NULL REFERENCES recordings(id) ON DELETE CASCADE,
+  seq           INTEGER NOT NULL,              -- 0 = init segment, 1..n = media
+  kind          TEXT NOT NULL,                 -- init | media
+  object_key    TEXT NOT NULL,
+  status        TEXT NOT NULL,                 -- expected | uploaded | verified | failed
+  declared_size INTEGER NOT NULL,
+  size          INTEGER,
+  duration_ms   INTEGER,
+  pts_start_ms  INTEGER,
+  pts_end_ms    INTEGER,
+  sha256        TEXT,
+  etag          TEXT,
+  created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  uploaded_at   TEXT,
+  verified_at   TEXT,
+  error         TEXT,
+  PRIMARY KEY (recording_id, seq)
+);
+
 CREATE TABLE IF NOT EXISTS audit_logs (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
   actor_id     TEXT,
@@ -90,6 +136,7 @@ export function getDb(): Database.Database {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   db = new Database(file);
   db.exec(SCHEMA_SQL);
+  applyColumnMigrations(db);
   return db;
 }
 
@@ -97,7 +144,36 @@ export function getDb(): Database.Database {
 export function openMemoryDb(): Database.Database {
   const mem = new Database(":memory:");
   mem.exec(SCHEMA_SQL);
+  applyColumnMigrations(mem);
   return mem;
+}
+
+/**
+ * Additive column migrations for databases created by earlier versions.
+ * Each entry is applied only when the column is missing (SQLite has no ADD COLUMN IF NOT EXISTS).
+ */
+const COLUMN_MIGRATIONS: { table: string; column: string; ddl: string }[] = [
+  { table: "auth_sessions", column: "device_id", ddl: "TEXT" },
+  { table: "recordings", column: "mode", ddl: "TEXT NOT NULL DEFAULT 'multipart'" }, // multipart (web) | segments (iOS)
+  { table: "recordings", column: "device_id", ddl: "TEXT" },
+  { table: "recordings", column: "segment_interval_sec", ddl: "INTEGER" },
+  { table: "recordings", column: "segment_count", ddl: "INTEGER" }, // declared by the app at finish
+  { table: "recordings", column: "started_at", ddl: "TEXT" },
+  { table: "recordings", column: "ended_at", ddl: "TEXT" },
+  { table: "recordings", column: "heartbeat_at", ddl: "TEXT" },
+  { table: "recordings", column: "live_stats", ddl: "TEXT" },
+  { table: "recordings", column: "partial", ddl: "INTEGER NOT NULL DEFAULT 0" },
+];
+
+export function applyColumnMigrations(database: Database.Database): string[] {
+  const applied: string[] = [];
+  for (const m of COLUMN_MIGRATIONS) {
+    const cols = database.prepare(`PRAGMA table_info(${m.table})`).all() as { name: string }[];
+    if (cols.some((c) => c.name === m.column)) continue;
+    database.exec(`ALTER TABLE ${m.table} ADD COLUMN ${m.column} ${m.ddl}`);
+    applied.push(`${m.table}.${m.column}`);
+  }
+  return applied;
 }
 
 export function nowIso(): string {

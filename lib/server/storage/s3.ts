@@ -10,14 +10,17 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   ListMultipartUploadsCommand,
+  PutObjectCommand,
   type CompletedPart,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { Upload } from "@aws-sdk/lib-storage";
+import fs from "node:fs";
 import type { Readable } from "node:stream";
 import { getEnv } from "../env";
-import { PRESIGN_DOWNLOAD_EXPIRES_SECONDS, PRESIGN_PART_EXPIRES_SECONDS } from "../../shared/constants";
+import { PRESIGN_DOWNLOAD_EXPIRES_SECONDS, PRESIGN_PART_EXPIRES_SECONDS, PRESIGN_SEGMENT_EXPIRES_SECONDS } from "../../shared/constants";
 import type { UploadedPart } from "../../shared/types";
-import type { InProgressUpload, ObjectInfo, PartUploadTarget, StorageBackend, StorageStatus } from "./types";
+import type { InProgressUpload, ObjectInfo, ObjectUploadTarget, PartUploadTarget, StorageBackend, StorageStatus } from "./types";
 
 /**
  * S3-compatible backend: Cloudflare R2 (default endpoint), AWS S3, Lightsail Object Storage, MinIO.
@@ -111,6 +114,33 @@ export async function completeMultipartUpload(key: string, uploadId: string, par
   return { etag: res.ETag ?? null };
 }
 
+/** Presigned single PUT for a segment; Content-Length and Content-Type are part of the signature. */
+export async function presignPutObject(key: string, size: number, contentType: string): Promise<ObjectUploadTarget> {
+  const cmd = new PutObjectCommand({ Bucket: bucket(), Key: key, ContentLength: size, ContentType: contentType });
+  const url = await getSignedUrl(getR2(), cmd, { expiresIn: PRESIGN_SEGMENT_EXPIRES_SECONDS });
+  return { url, method: "PUT", headers: { "Content-Type": contentType }, expiresAt: new Date(Date.now() + PRESIGN_SEGMENT_EXPIRES_SECONDS * 1000) };
+}
+
+/** Upload a local file (assembled MP4) with the SDK's managed multipart uploader; streams from disk. */
+export async function putObjectFromFile(key: string, filePath: string, contentType: string): Promise<{ size: number }> {
+  const st = await fs.promises.stat(filePath);
+  const up = new Upload({
+    client: getR2(),
+    params: { Bucket: bucket(), Key: key, Body: fs.createReadStream(filePath), ContentType: contentType },
+    partSize: 16 * 1024 * 1024,
+    queueSize: 2,
+    leavePartsOnError: false,
+  });
+  await up.done();
+  return { size: st.size };
+}
+
+export async function presignGetObject(key: string): Promise<{ url: string; expiresAt: Date }> {
+  const cmd = new GetObjectCommand({ Bucket: bucket(), Key: key });
+  const url = await getSignedUrl(getR2(), cmd, { expiresIn: PRESIGN_DOWNLOAD_EXPIRES_SECONDS });
+  return { url, expiresAt: new Date(Date.now() + PRESIGN_DOWNLOAD_EXPIRES_SECONDS * 1000) };
+}
+
 export async function deleteObject(key: string): Promise<void> {
   const env = getEnv();
   await getR2().send(new DeleteObjectCommand({ Bucket: env.R2_BUCKET!, Key: key }));
@@ -176,6 +206,11 @@ export class S3Storage implements StorageBackend {
   completeMultipartUpload = completeMultipartUpload;
   abortMultipartUpload = abortMultipartUpload;
   deleteObject = deleteObject;
+  async objectUploadTarget(key: string, size: number, contentType: string): Promise<ObjectUploadTarget> {
+    return presignPutObject(key, size, contentType);
+  }
+  putObjectFromFile = putObjectFromFile;
+  objectGetUrl = presignGetObject;
   async headObject(key: string): Promise<ObjectInfo> {
     return headObject(key);
   }

@@ -7,7 +7,7 @@ import { pipeline } from "node:stream/promises";
 import { Readable, Transform } from "node:stream";
 import { getEnv } from "../env";
 import type { UploadedPart } from "../../shared/types";
-import { StorageFullError, type InProgressUpload, type ObjectInfo, type PartUploadTarget, type StorageBackend, type StorageStatus } from "./types";
+import { StorageFullError, type InProgressUpload, type ObjectInfo, type ObjectUploadTarget, type PartUploadTarget, type StorageBackend, type StorageStatus } from "./types";
 
 /**
  * Local-disk backend (AWS Lightsail instance or any VPS).
@@ -161,7 +161,9 @@ export class LocalStorage implements StorageBackend {
   }
 
   async deleteObject(key: string): Promise<void> {
-    await fsp.rm(this.objectPath(key), { force: true });
+    const p = this.objectPath(key);
+    await fsp.rm(p, { force: true });
+    await fsp.rm(`${p}.meta.json`, { force: true });
   }
 
   async abortMultipartUpload(_key: string, uploadId: string): Promise<void> {
@@ -180,6 +182,65 @@ export class LocalStorage implements StorageBackend {
       }
     }
     return out;
+  }
+
+  /* ---------- single objects (segments, final.mp4) ---------- */
+
+  async objectUploadTarget(_key: string, size: number, _contentType: string, ctx: { recordingId: string; seq: number }): Promise<ObjectUploadTarget> {
+    await this.ensureCapacity(size);
+    return {
+      url: `/api/v1/recordings/${ctx.recordingId}/segments/${ctx.seq}/blob`,
+      method: "PUT",
+      headers: { "Content-Type": "application/octet-stream" },
+      expiresAt: new Date(Date.now() + 24 * 3600 * 1000),
+    };
+  }
+
+  /** Stream a request body to `objects/<key>` (temp file + rename, MD5 as ETag). */
+  async writeObject(key: string, body: Readable, expectedSize: number, contentType: string): Promise<{ size: number; etag: string }> {
+    await this.ensureCapacity(expectedSize);
+    const target = this.objectPath(key);
+    await fsp.mkdir(path.dirname(target), { recursive: true });
+    const tmp = `${target}.tmp-${process.pid}-${crypto.randomBytes(4).toString("hex")}`;
+    const hash = crypto.createHash("md5");
+    let size = 0;
+    const counter = new Transform({
+      transform(chunk: Buffer, _enc, cb) {
+        size += chunk.length;
+        hash.update(chunk);
+        cb(null, chunk);
+      },
+    });
+    try {
+      await pipeline(body, counter, fs.createWriteStream(tmp, { flags: "w" }));
+      if (size !== expectedSize) throw new Error(`Body is ${size} B, expected ${expectedSize} B`);
+      await fsp.rename(tmp, target);
+    } catch (e) {
+      await fsp.rm(tmp, { force: true });
+      throw e;
+    }
+    const etag = `"${hash.digest("hex")}"`;
+    await fsp.writeFile(`${target}.meta.json`, JSON.stringify({ contentType, etag, size, completedAt: new Date().toISOString() }));
+    return { size, etag };
+  }
+
+  async putObjectFromFile(key: string, filePath: string, contentType: string): Promise<{ size: number }> {
+    const st = await fsp.stat(filePath);
+    await this.ensureCapacity(st.size);
+    const target = this.objectPath(key);
+    await fsp.mkdir(path.dirname(target), { recursive: true });
+    try {
+      await fsp.rename(filePath, target); // same volume: instant
+    } catch {
+      await pipeline(fs.createReadStream(filePath), fs.createWriteStream(target));
+      await fsp.rm(filePath, { force: true });
+    }
+    await fsp.writeFile(`${target}.meta.json`, JSON.stringify({ contentType, size: st.size, completedAt: new Date().toISOString() }));
+    return { size: st.size };
+  }
+
+  async objectGetUrl(): Promise<null> {
+    return null;
   }
 
   /* ---------- objects ---------- */

@@ -66,12 +66,20 @@ export async function clientIp(): Promise<string> {
 
 /** Requires a logged-in user; for mutating methods also requires same-origin. */
 export async function requireUser(req: Request): Promise<AuthUser> {
-  if (req.method !== "GET" && req.method !== "HEAD") {
-    if (!(await assertSameOrigin())) throw new HttpError(403, "BAD_ORIGIN", "Cross-origin request rejected");
-  }
   const user = await getCurrentUser();
   if (!user) throw new HttpError(401, "UNAUTHENTICATED", "Login required");
+  // CSRF only matters for cookie sessions: a bearer token is never attached by the browser automatically.
+  if (user.via !== "bearer" && req.method !== "GET" && req.method !== "HEAD") {
+    if (!(await assertSameOrigin())) throw new HttpError(403, "BAD_ORIGIN", "Cross-origin request rejected");
+  }
   return user;
+}
+
+/** Native-app only endpoints (segments, heartbeat): the request must carry a device-bound bearer token. */
+export async function requireDeviceUser(req: Request): Promise<AuthUser & { deviceId: string }> {
+  const user = await requireUser(req);
+  if (user.via !== "bearer" || !user.deviceId) throw new HttpError(403, "DEVICE_REQUIRED", "This endpoint is for the native app (device token)");
+  return { ...user, deviceId: user.deviceId };
 }
 
 export async function requireAdmin(req: Request): Promise<AuthUser> {
