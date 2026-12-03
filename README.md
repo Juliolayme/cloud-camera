@@ -95,6 +95,7 @@ E2E_BACKEND=s3 node tests/e2e/run-e2e.mjs 60  # backend s3 với mock S3 server
 | [docs/privacy-and-security.md](docs/privacy-and-security.md) | Dữ liệu, token, quyền, tự rà soát |
 | [docs/testflight-release.md](docs/testflight-release.md), [docs/compatibility-report.md](docs/compatibility-report.md) | Quy trình TestFlight nội bộ, ma trận QA (chưa có số liệu máy thật) |
 | [docs/deployment.md](docs/deployment.md), [docs/cost-estimate.md](docs/cost-estimate.md) | Biến môi trường cho app, backend lưu trữ, chi phí 5/10/20 người |
+| [docs/app-store-submission.md](docs/app-store-submission.md) | Checklist App Store Connect: kênh phân phối, privacy labels, trang `/privacy` `/terms` `/support` |
 
 ## Giấy phép
 
