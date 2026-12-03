@@ -224,7 +224,7 @@ final class RecordingService: ObservableObject {
         }
     }
 
-    static func transform(for orientation: UIDeviceOrientation, position: CameraService.Position) -> CGAffineTransform {
+    nonisolated static func transform(for orientation: UIDeviceOrientation, position: CameraService.Position) -> CGAffineTransform {
         // Buffers are landscapeRight (home button right). Encode rotation as metadata only.
         switch orientation {
         case .landscapeLeft: return position == .front ? CGAffineTransform(rotationAngle: .pi) : .identity
