@@ -67,4 +67,5 @@ export const api = {
   status: (id: string) => call<{ recording: RecordingSummary }>("GET", `/api/recordings/${id}/status`),
   download: (id: string) => call<{ url: string; expiresAt: string }>("GET", `/api/recordings/${id}/download`),
   validate: (id: string) => call<{ queued: boolean }>("POST", `/api/recordings/${id}/validate`, {}),
+  storage: () => call<{ backend: "local" | "s3"; freeBytes: number | null; totalBytes: number | null }>("GET", "/api/storage"),
 };

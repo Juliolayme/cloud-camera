@@ -17,12 +17,16 @@ const { chromium } = (() => { try { return require("playwright"); } catch { retu
 
 const root = process.cwd();
 const seconds = Number(process.argv[2] ?? 60);
+const backend = process.env.E2E_BACKEND === "s3" ? "s3" : "local"; // E2E_BACKEND=s3 uses the mock S3 server
 const work = fs.mkdtempSync(path.join(process.env.E2E_TMP ?? "/tmp", "cc-e2e-"));
 const S3_PORT = 9000;
 const APP_PORT = 3000;
 const env = {
   ...process.env,
   NODE_ENV: "production",
+  STORAGE_BACKEND: backend,
+  VIDEO_STORAGE_DIR: path.join(work, "videos"),
+  DISK_RESERVE_BYTES: "0",
   R2_ACCOUNT_ID: "local",
   R2_ACCESS_KEY_ID: "local",
   R2_SECRET_ACCESS_KEY: "local",
@@ -69,8 +73,11 @@ function cleanup() {
 process.on("exit", cleanup);
 
 try {
-  run("node", ["tests/mock-s3/server.mjs", path.join(work, "s3"), String(S3_PORT)]);
-  await waitFor(`http://127.0.0.1:${S3_PORT}/cloud-camera?uploads`);
+  if (backend === "s3") {
+    run("node", ["tests/mock-s3/server.mjs", path.join(work, "s3"), String(S3_PORT)]);
+    await waitFor(`http://127.0.0.1:${S3_PORT}/cloud-camera?uploads`);
+  }
+  console.log(`backend: ${backend}`);
 
   await new Promise((resolve, reject) => {
     const c = spawn("npx", ["tsx", "--conditions=react-server", "scripts/create-user.ts", "tester"], { cwd: root, env: { ...env, CC_USER_PASSWORD: "tester-password-123" }, stdio: "inherit" });
@@ -97,7 +104,7 @@ try {
   await page.click('button[type="submit"]');
   await page.waitForURL(`http://localhost:${APP_PORT}/`);
   const csp = (await fetch(`http://localhost:${APP_PORT}/login`)).headers.get("content-security-policy") ?? "";
-  if (!csp.includes(`http://127.0.0.1:${S3_PORT}`)) throw new Error(`CSP missing R2 endpoint: ${csp}`);
+  if (backend === "s3" && !csp.includes(`http://127.0.0.1:${S3_PORT}`)) throw new Error(`CSP missing R2 endpoint: ${csp}`);
   console.log("CSP ok:", csp.split(";").find((d) => d.trim().startsWith("connect-src")).trim());
   await page.getByRole("button", { name: /Bắt đầu quay/ }).waitFor({ timeout: 30000 });
   await page.screenshot({ path: path.join(work, "01-ready.png") });
@@ -123,6 +130,16 @@ try {
   console.log("\n=== UPLOAD LOG (tail) ===\n" + logs.split("\n").slice(-25).join("\n"));
   console.log("\n=== RECORDING ===");
   console.log(JSON.stringify({ ...rec, validationReport: rec.validationReport && { ...rec.validationReport, video: rec.validationReport.video } }, null, 2));
+  if (backend === "local" && rec) {
+    const head = await page.evaluate(async (id) => {
+      const r = await fetch(`/api/recordings/${id}/download`, { headers: { Range: "bytes=0-99" } });
+      return { status: r.status, len: r.headers.get("content-length"), range: r.headers.get("content-range") };
+    }, rec.id);
+    console.log("download range check:", JSON.stringify(head));
+    if (head.status !== 206 || head.len !== "100") { console.error("E2E FAILED: range download"); process.exit(1); }
+    const objects = fs.readdirSync(path.join(work, "videos", "objects"), { recursive: true }).filter((f) => String(f).endsWith(".mp4"));
+    console.log("objects on disk:", objects);
+  }
   console.log(`\nartifacts in ${work}`);
 
   await browser.close();

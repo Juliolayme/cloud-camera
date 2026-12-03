@@ -2,7 +2,7 @@ import { z } from "zod";
 import { enforceRateLimit, handle, HttpError, json, parseBody, requireUser, routeId } from "@/lib/server/api";
 import { RATE_POLICIES } from "@/lib/server/rate-limit";
 import { getOwnedRecording, sumPartBytes, upsertPart } from "@/lib/server/recordings-repo";
-import { presignUploadPart } from "@/lib/server/r2";
+import { getStorage } from "@/lib/server/storage";
 import { getEnv } from "@/lib/server/env";
 import { MAX_RECORDING_BYTES, S3_MAX_PART_SIZE, S3_MAX_PARTS } from "@/lib/shared/constants";
 import type { SignPartResponse } from "@/lib/shared/types";
@@ -50,7 +50,7 @@ export const POST = handle<Ctx>(async (req, ctx) => {
     throw new HttpError(413, "RECORDING_TOO_LARGE", `Recording would exceed the ${Math.round(maxBytes / 1024 / 1024)} MiB limit`);
   }
 
-  const { url, expiresAt } = await presignUploadPart(rec.object_key, rec.upload_id, body.partNumber, body.size);
+  const { url, expiresAt } = await getStorage().partUploadTarget(rec.object_key, rec.upload_id, body.partNumber, body.size, rec.id);
   const res: SignPartResponse = { partNumber: body.partNumber, url, expiresAt: expiresAt.toISOString() };
   return json(res);
 });

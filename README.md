@@ -1,6 +1,10 @@
-# Cloud Camera — quay video trên Safari iPhone, upload trực tiếp lên Cloudflare R2
+# Cloud Camera — quay video trên Safari iPhone, upload theo luồng lên server của bạn
 
-Web app (Next.js 16 + TypeScript) chạy trên Safari iPhone 11/12 (và trình duyệt khác), quay video với **mục tiêu** 1920×1080 @ 60 fps, bitrate 10–12 Mbps, trong 30–60 phút, và **upload theo luồng** (multipart) lên bucket R2 private trong lúc đang quay. Không cần cài app native, không giữ toàn bộ video trên máy.
+Web app (Next.js 16 + TypeScript) chạy trên Safari iPhone 11/12 (và trình duyệt khác), quay video với **mục tiêu** 1920×1080 @ 60 fps, bitrate 10–12 Mbps, trong 30–60 phút, và **upload theo luồng** (multipart, part 12 MiB) trong lúc đang quay. Không cần cài app native, không giữ toàn bộ video trên máy.
+
+Hai backend lưu trữ, chọn bằng `STORAGE_BACKEND`:
+- **`local` (mặc định)** — video nằm trên đĩa của chính server (AWS Lightsail / VPS). iPhone PUT part thẳng vào server cùng origin, không CORS, không presigned URL. Hướng dẫn: [docs/LIGHTSAIL.md](docs/LIGHTSAIL.md).
+- **`s3`** — bucket S3-compatible private (Cloudflare R2, AWS S3, Lightsail bucket) với presigned URL. Hướng dẫn: [docs/R2-SETUP.md](docs/R2-SETUP.md).
 
 > **Lưu ý trung thực:** 1080p/60 là *yêu cầu*, không phải cam kết. Ứng dụng đo và hiển thị tách biệt 4 chỉ số FPS (yêu cầu / track / preview / file) và chỉ kết luận đạt 60 fps khi **ffprobe trên server** đếm được frame trong file đã upload. Chi tiết tại [docs/LIMITATIONS.md](docs/LIMITATIONS.md) và [docs/STATUS.md](docs/STATUS.md).
 
@@ -10,7 +14,7 @@ Web app (Next.js 16 + TypeScript) chạy trên Safari iPhone 11/12 (và trình d
 - Bậc thang constraint rõ ràng (exact → ideal → 30 fps → bất kỳ), hiển thị `getSettings()` / `getCapabilities()` thực tế.
 - MediaRecorder với MIME type phát hiện bằng `isTypeSupported()` (Safari: MP4/H.264+AAC), bitrate cấu hình.
 - Upload engine: bounded queue, part 8–16 MiB (mặc định 12 MiB), 1–2 upload đồng thời, backpressure 3 mức (cảnh báo → tự pause recorder → dừng an toàn), retry với exponential backoff + jitter, xử lý offline/online, phục hồi phiên multipart khi reload trang.
-- Backend: presigned URL hết hạn 15 phút, multipart create/sign/list/complete/abort, đối chiếu part với R2 trước khi complete, kiểm tra ownership, rate limit, auth session cookie thật (scrypt + HttpOnly cookie), không bao giờ đưa secret R2 xuống client.
+- Backend: multipart create/sign/list/complete/abort trên cả hai backend; local: part stream thẳng ra đĩa (hash MD5 khi ghi, ETag như S3, từ chối khi đĩa gần đầy với HTTP 507); s3: presigned URL hết hạn 15 phút, đối chiếu part với bucket trước khi complete. Kiểm tra ownership, rate limit, auth session cookie thật (scrypt + HttpOnly cookie), không bao giờ đưa secret xuống client.
 - Validation sau upload bằng **ffprobe**: đếm packet, phân tích khoảng cách timestamp, phân biệt `avg_frame_rate` / `r_frame_rate`, kết luận `PASS_1080P_60 | PASS_1080P_30 | BELOW_TARGET | VALIDATION_FAILED`.
 - UI mobile-first cho Safari iPhone, hiển thị trạng thái mạng/cloud/hàng đợi/tốc độ, không có progress bar giả.
 - Script dọn multipart bỏ dở, script validate thủ công, script tạo user.
@@ -23,7 +27,7 @@ app/                      Next.js App Router (trang + API routes)
   api/recordings/*        create, [id]/multipart/{create,sign-part,list-parts,complete,abort}, status, download, validate
 components/               RecorderScreen, RecordingsList, ValidationBadge
 lib/client/               camera-engine, recorder-engine, upload-engine, part-assembler, pressure, backoff, session-store, recorder-controller
-lib/server/               env, db (SQLite), auth, r2, recordings-repo, rate-limit, api helpers, validation/{ffprobe,classify,run,queue}
+lib/server/               env, db (SQLite), auth, recordings-repo, rate-limit, api helpers, storage/{local,s3,keys}, validation/{ffprobe,classify,run,queue}
 lib/shared/               constants, types (dùng chung client/server)
 scripts/                  migrate, create-user, cleanup-multipart, validate-recording
 tests/                    unit tests (vitest), mock S3, e2e Playwright (Chromium camera giả)
@@ -32,11 +36,11 @@ docs/                     tài liệu (kiến trúc, R2, CORS, deploy, test iPho
 
 ## Chạy nhanh (local)
 
-Yêu cầu: Node 20.9+ (khuyến nghị 22), `ffprobe` (gói ffmpeg) trên server, tài khoản Cloudflare R2.
+Yêu cầu: Node 20.9+ (khuyến nghị 22), `ffprobe` (gói ffmpeg) trên server. Mặc định lưu video vào `./data/videos`.
 
 ```bash
 npm ci
-cp .env.example .env   # điền R2_*, SESSION_SECRET (openssl rand -hex 32), APP_ORIGIN
+cp .env.example .env   # điền SESSION_SECRET (openssl rand -hex 32), APP_ORIGIN; R2_* chỉ khi STORAGE_BACKEND=s3
 npm run db:migrate
 CC_USER_PASSWORD='mat-khau-dai-hon-10-ky-tu' npm run user:create -- tenuser
 npm run dev
@@ -53,10 +57,11 @@ npm test
 npm run build
 ```
 
-End-to-end trên Chromium (camera giả + mock S3 + ffprobe), không cần tài khoản R2:
+End-to-end trên Chromium (camera giả + ffprobe), không cần tài khoản cloud:
 
 ```bash
-node tests/e2e/run-e2e.mjs 60
+node tests/e2e/run-e2e.mjs 60                 # backend local (đĩa)
+E2E_BACKEND=s3 node tests/e2e/run-e2e.mjs 60  # backend s3 với mock S3 server
 ```
 
 ## Tài liệu
@@ -65,9 +70,10 @@ node tests/e2e/run-e2e.mjs 60
 | --- | --- |
 | [docs/AUDIT.md](docs/AUDIT.md) | Giai đoạn 1: kết quả audit repository |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Kiến trúc, luồng dữ liệu, state machine, schema DB |
-| [docs/R2-SETUP.md](docs/R2-SETUP.md) | Tạo bucket R2, API token, lifecycle cleanup multipart |
-| [docs/CORS.md](docs/CORS.md) | Cấu hình CORS cho R2 (expose ETag) |
-| [docs/DEPLOY.md](docs/DEPLOY.md) | Deploy Docker/VPS, biến môi trường, vận hành |
+| [docs/LIGHTSAIL.md](docs/LIGHTSAIL.md) | **Deploy AWS Lightsail, lưu video trên instance (khuyến nghị)** |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Deploy Docker/VPS chung, biến môi trường, vận hành |
+| [docs/R2-SETUP.md](docs/R2-SETUP.md) | (tuỳ chọn) Tạo bucket R2, API token, lifecycle cleanup multipart |
+| [docs/CORS.md](docs/CORS.md) | (tuỳ chọn, backend s3) Cấu hình CORS (expose ETag) |
 | [docs/IPHONE-TEST.md](docs/IPHONE-TEST.md) | Hướng dẫn test trên iPhone 11/12 |
 | [docs/TEST-CASES.md](docs/TEST-CASES.md) | 19 test case theo spec + kết quả |
 | [docs/LIMITATIONS.md](docs/LIMITATIONS.md) | Báo cáo giới hạn kỹ thuật Safari/iOS |

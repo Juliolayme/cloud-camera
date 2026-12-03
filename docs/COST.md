@@ -1,4 +1,30 @@
-# Ước tính dung lượng và chi phí Cloudflare R2
+# Ước tính dung lượng và chi phí
+
+Hai phương án: **A. Lightsail + block storage** (backend `local`, khuyến nghị theo yêu cầu) và **B. Cloudflare R2** (backend `s3`). Dung lượng sinh ra như nhau: 10 video/ngày × 30 phút × 12.13 Mbps ≈ **2.73 GB/video ≈ 819 GB/tháng** nếu không xoá.
+
+## A. AWS Lightsail (web + video cùng instance)
+
+Giá tham khảo (kiểm tra trang Lightsail pricing cho vùng của bạn):
+
+| Hạng mục | Giá |
+| --- | --- |
+| Instance 2 GB RAM / 2 vCPU / 60 GB SSD / 3 TB transfer | ≈ $12/tháng |
+| Block storage | ≈ $0.10 / GB-tháng |
+| Snapshot | ≈ $0.05 / GB-tháng |
+| Data transfer vào (upload từ iPhone) | miễn phí |
+| Data transfer ra vượt hạn mức | ≈ $0.09 / GB (tuỳ vùng) |
+
+| Kịch bản | Block storage | Tổng/tháng |
+| --- | --- | --- |
+| Giữ 1 tháng rồi xoá (ổ 1 TB) | $100 | **≈ $112** |
+| Giữ 2 tuần (ổ 500 GB) | $50 | ≈ $62 |
+| Giữ 12 tháng (≈ 10 TB) | $1 000 | ≈ $1 012 |
+
+Upload 819 GB/tháng vào instance miễn phí; tải về (download) tính vào hạn mức 3 TB. Không có phí operations. Ưu điểm: đơn giản, một máy, không CORS; nhược điểm: lưu trữ đắt hơn R2 ~7×, phải tự quản lý đĩa/snapshot, một điểm hỏng.
+
+Gợi ý tiết kiệm: giữ video trên Lightsail 7–14 ngày để xem/tải, rồi chuyển sang R2 (`rclone`) hoặc xoá; hoặc dùng backend `s3` với Lightsail bucket (plan 250 GB ≈ $5/tháng, vượt mức ≈ $0.023/GB).
+
+## B. Cloudflare R2 (backend s3)
 
 Giá tham khảo từ trang pricing của Cloudflare (kiểm tra tại thời điểm viết, 12/2026; giá có thể thay đổi):
 
@@ -63,11 +89,11 @@ Part của upload chưa complete/abort **bị tính storage** cho đến khi abo
 
 ## Ví dụ tổng (ổn định, giữ video 1 tháng)
 
-| Khoản | Ước tính |
-| --- | --- |
-| R2 storage | ≈ $12 |
-| R2 operations | ≈ $0 (free tier) |
-| VPS | ≈ $15 |
-| **Tổng** | **≈ $27/tháng** |
+| Khoản | Lightsail local | R2 + Lightsail web |
+| --- | --- | --- |
+| Lưu trữ | ≈ $100 (1 TB block) | ≈ $12 |
+| Operations | $0 | ≈ $0 (free tier) |
+| Instance | ≈ $12 | ≈ $12 |
+| **Tổng** | **≈ $112/tháng** | **≈ $24/tháng** |
 
 Nếu bitrate thực trên iPhone thấp hơn 12 Mbps (thường gặp, Safari có thể chọn 6–10 Mbps), dung lượng và chi phí giảm tương ứng; đọc `overallBitrate` trong report ffprobe để tính lại.

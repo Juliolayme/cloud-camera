@@ -2,7 +2,7 @@ import { z } from "zod";
 import { enforceRateLimit, handle, HttpError, json, parseBody, requireUser } from "@/lib/server/api";
 import { RATE_POLICIES } from "@/lib/server/rate-limit";
 import { countActiveRecordings, insertRecording, newRecordingId, toSummary } from "@/lib/server/recordings-repo";
-import { buildObjectKey } from "@/lib/server/r2";
+import { buildObjectKey } from "@/lib/server/storage/keys";
 import { getEnv } from "@/lib/server/env";
 import { MAX_ACTIVE_RECORDINGS_PER_USER } from "@/lib/shared/constants";
 import type { CreateRecordingResponse } from "@/lib/shared/types";

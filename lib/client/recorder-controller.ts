@@ -64,6 +64,7 @@ export interface Snapshot {
   result: RecordingSummary | null;
   recovery: PersistedSession | null;
   hidden: boolean;
+  storage: { backend: "local" | "s3"; freeBytes: number | null; totalBytes: number | null } | null;
   logs: string[];
 }
 
@@ -82,6 +83,7 @@ export class RecorderController {
   private stopFpsMeter: (() => void) | null = null;
   private statsTimer: number | null = null;
   private statusPoll: number | null = null;
+  private storagePoll: number | null = null;
   private videoEl: HTMLVideoElement | null = null;
   private autoPaused = false;
   private readonly onVisibility = () => this.handleVisibility();
@@ -110,6 +112,7 @@ export class RecorderController {
       result: null,
       recovery: null,
       hidden: false,
+      storage: null,
       logs: [],
     };
   }
@@ -150,6 +153,9 @@ export class RecorderController {
     document.addEventListener("visibilitychange", this.onVisibility);
     window.addEventListener("beforeunload", this.onBeforeUnload);
 
+    void this.refreshStorage();
+    this.storagePoll = window.setInterval(() => void this.refreshStorage(), 15_000);
+
     const recovery = loadPersistedSession();
     if (recovery) {
       this.set({ phase: "recovery", recovery, message: "Phát hiện phiên upload chưa hoàn tất từ lần trước." });
@@ -166,7 +172,20 @@ export class RecorderController {
     await this.openCamera();
   }
 
+  private async refreshStorage() {
+    try {
+      const storage = await api.storage();
+      this.set({ storage });
+      if (storage.backend === "local" && storage.freeBytes !== null && storage.freeBytes < 3 * 1024 ** 3 && (this.snap.phase === "recording" || this.snap.phase === "ready")) {
+        this.set({ warning: `Ổ đĩa server chỉ còn ${(storage.freeBytes / 1024 ** 3).toFixed(1)} GB trống. Upload sẽ dừng an toàn khi chạm ngưỡng dự trữ.` });
+      }
+    } catch {
+      /* keep last value */
+    }
+  }
+
   dispose(): void {
+    if (this.storagePoll !== null) clearInterval(this.storagePoll);
     document.removeEventListener("visibilitychange", this.onVisibility);
     window.removeEventListener("beforeunload", this.onBeforeUnload);
     this.stopStatsLoop();

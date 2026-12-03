@@ -1,6 +1,6 @@
 import { handle, HttpError, json, requireUser, routeId } from "@/lib/server/api";
 import { getOwnedRecording, setUploadId } from "@/lib/server/recordings-repo";
-import { createMultipartUpload } from "@/lib/server/r2";
+import { getStorage } from "@/lib/server/storage";
 import { DEFAULT_PART_SIZE, S3_MAX_PARTS, S3_MIN_PART_SIZE } from "@/lib/shared/constants";
 import type { MultipartCreateResponse } from "@/lib/shared/types";
 
@@ -27,7 +27,7 @@ export const POST = handle<Ctx>(async (req, ctx) => {
     throw new HttpError(409, "BAD_STATE", `Recording is ${rec.status}`);
   }
 
-  const uploadId = await createMultipartUpload(rec.object_key, rec.mime_type ?? "application/octet-stream", {
+  const uploadId = await getStorage().createMultipartUpload(rec.object_key, rec.mime_type ?? "application/octet-stream", {
     "recording-id": rec.id,
     "user-id": user.id,
   });

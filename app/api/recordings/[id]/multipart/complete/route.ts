@@ -7,7 +7,7 @@ import {
   setStatus,
   toSummary,
 } from "@/lib/server/recordings-repo";
-import { completeMultipartUpload, headObject, listParts } from "@/lib/server/r2";
+import { getStorage } from "@/lib/server/storage";
 import { getEnv } from "@/lib/server/env";
 import { enqueueValidation } from "@/lib/server/validation/queue";
 import { MAX_RECORDING_BYTES, S3_MAX_PARTS, S3_MAX_PART_SIZE, S3_MIN_PART_SIZE } from "@/lib/shared/constants";
@@ -65,7 +65,8 @@ export const POST = handle<Ctx>(async (req, ctx) => {
     throw new HttpError(409, "BAD_STATE", `Recording is ${rec.status}; cannot complete`);
   }
 
-  const remote = await listParts(rec.object_key, rec.upload_id);
+  const storage = getStorage();
+  const remote = await storage.listParts(rec.object_key, rec.upload_id);
   const remoteByNumber = new Map(remote.map((p) => [p.partNumber, p]));
 
   // Verify the client's list is a contiguous prefix 1..N and every part exists in R2 with the same ETag.
@@ -113,15 +114,15 @@ export const POST = handle<Ctx>(async (req, ctx) => {
   replaceParts(rec.id, finalParts);
   setStatus(rec.id, "completing");
   try {
-    await completeMultipartUpload(rec.object_key, rec.upload_id, finalParts);
+    await storage.completeMultipartUpload(rec.object_key, rec.upload_id, finalParts);
   } catch (e) {
     setStatus(rec.id, "uploading", { errorMessage: `complete failed: ${(e as Error).message.slice(0, 200)}` });
-    throw new HttpError(502, "COMPLETE_FAILED", "R2 rejected CompleteMultipartUpload; the upload is still open and can be retried");
+    throw new HttpError(502, "COMPLETE_FAILED", "Storage rejected CompleteMultipartUpload; the upload is still open and can be retried");
   }
 
   let size: number | null = total;
   try {
-    const head = await headObject(rec.object_key);
+    const head = await storage.headObject(rec.object_key);
     size = head.size ?? total;
   } catch {
     /* object exists after a successful complete; HEAD failure is non-fatal */

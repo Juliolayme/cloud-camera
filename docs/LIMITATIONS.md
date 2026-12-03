@@ -34,6 +34,13 @@ Chỉ **File** chứng minh 60 fps. Ứng dụng không bao giờ hiển thị "
 - **Part thừa:** Nếu R2 giữ part nhiều hơn client khai (hiếm, do retry sau mất phản hồi), server từ chối complete để không mất dữ liệu; client đối chiếu lại bằng list-parts.
 - **Validation cần ffprobe trên server** (không chạy trên iPhone). File 60 phút @12 Mbps ≈ 5.4 GB phải được tải về server (mode `download`) hoặc đọc qua HTTP range (mode `url`); cả hai tốn Class B operations và thời gian.
 
+## 3b. Backend `local` (Lightsail)
+
+- Mỗi part đi qua nginx → Node → đĩa; cần `client_max_body_size ≥ 32m` và `proxy_request_buffering off`. Nếu nginx trả 413, iPhone thấy lỗi không retry và dừng quay.
+- Ghép part khi complete là thao tác I/O tuần tự (2.7 GB ≈ vài chục giây trên SSD); trong lúc đó bản ghi ở trạng thái `completing`.
+- Đĩa đầy là rủi ro chính: app giữ `DISK_RESERVE_BYTES` (2 GiB) và trả 507; phải theo dõi `df` và dọn video cũ. Lightsail không resize disk tại chỗ.
+- Một instance = một điểm hỏng; snapshot định kỳ là bắt buộc nếu video quan trọng.
+
 ## 4. Những gì không làm (theo spec)
 
 - Không dùng canvas `captureStream` để ép FPS/độ phân giải.

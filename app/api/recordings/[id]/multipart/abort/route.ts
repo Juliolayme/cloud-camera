@@ -1,6 +1,6 @@
 import { handle, HttpError, json, requireUser, routeId } from "@/lib/server/api";
 import { getOwnedRecording, setStatus, toSummary } from "@/lib/server/recordings-repo";
-import { abortMultipartUpload } from "@/lib/server/r2";
+import { getStorage } from "@/lib/server/storage";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -16,7 +16,7 @@ export const POST = handle<Ctx>(async (req, ctx) => {
   }
   if (rec.upload_id) {
     try {
-      await abortMultipartUpload(rec.object_key, rec.upload_id);
+      await getStorage().abortMultipartUpload(rec.object_key, rec.upload_id);
     } catch (e) {
       // NoSuchUpload means it is already gone; anything else is reported.
       const name = (e as { name?: string }).name ?? "";

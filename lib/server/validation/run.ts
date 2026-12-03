@@ -5,7 +5,7 @@ import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { Readable } from "node:stream";
 import { getEnv } from "../env";
-import { getObjectStream, headObject, presignDownload } from "../r2";
+import { getStorage } from "../storage";
 import { getRecording, saveValidation, setStatus } from "../recordings-repo";
 import { classify, failedReport } from "./classify";
 import { probeMetadata, probeVideoPts } from "./ffprobe";
@@ -27,15 +27,21 @@ export async function validateRecording(recordingId: string): Promise<Validation
 
   let tmpFile: string | null = null;
   try {
-    const head = await headObject(rec.object_key);
+    const storage = getStorage();
+    const head = await storage.headObject(rec.object_key);
     let input: string;
-    if (env.VALIDATION_MODE === "url") {
-      input = (await presignDownload(rec.object_key)).url;
+    const local = storage.localPath(rec.object_key);
+    if (local) {
+      input = local; // file already on this machine: probe in place, no copy
+    } else if (env.VALIDATION_MODE === "url") {
+      const dl = await storage.downloadUrl(rec.object_key);
+      if (!dl) throw new Error("Backend cannot provide a download URL");
+      input = dl.url;
     } else {
       const dir = env.VALIDATION_TMP_DIR ?? os.tmpdir();
       fs.mkdirSync(dir, { recursive: true });
       tmpFile = path.join(dir, `cc-validate-${recordingId}-${process.pid}.bin`);
-      const { body } = await getObjectStream(rec.object_key);
+      const { body } = await storage.getObjectStream(rec.object_key);
       // body is a Node Readable in Node runtimes (SdkStream). Pipe to disk.
       const nodeStream = body as unknown as Readable;
       await pipeline(nodeStream, fs.createWriteStream(tmpFile));

@@ -15,6 +15,7 @@ Trạng thái: **Chưa chạy** = chưa thực hiện trên thiết bị thật;
 | U7 | scrypt hash/verify, session token, revoke, ownership recordings/parts | `npm test` | PASS |
 | E1 | End-to-end Chromium (camera giả 1080p60) → multipart 2 part (12 MiB + part cuối) → Complete → ffprobe đếm 3602 frame/60 s → PASS_1080P_60 | `node tests/e2e/run-e2e.mjs 60` | PASS (Chromium Linux, **không phải iPhone**) |
 | E2 | Upload bị chặn (CSP sai endpoint) → engine retry 8 lần với backoff → FAILED → recorder dừng, không quay âm thầm | quan sát trong e2e khi CSP thiếu endpoint | PASS (hành vi đúng thiết kế) |
+| E4 | End-to-end backend `local`: PUT part cùng origin → ghép trên đĩa → ffprobe PASS_1080P_60 → download `Range: bytes=0-99` trả 206/100 byte | `node tests/e2e/run-e2e.mjs 60` | PASS (Chromium Linux) |
 | E3 | Complete trả 502 (mock lỗi parse XML) → client retry 6 lần → FAILED, DB giữ `uploading` + `error_message`, upload vẫn có thể hoàn tất lại | quan sát trong e2e lần 1 | PASS |
 
 ## B. Thiết bị thật — iPhone 11 / iPhone 12 (**chưa chạy**)

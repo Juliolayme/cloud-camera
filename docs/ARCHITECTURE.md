@@ -26,7 +26,11 @@
                     (private bucket)    download → probe → classify → DB
 ```
 
-Video **không bao giờ đi qua server Next.js**: trình duyệt PUT thẳng từng part lên R2 bằng presigned URL. Server chỉ giữ metadata, ký URL, đối chiếu part và chạy ffprobe sau khi hoàn tất.
+Sơ đồ trên là backend **`s3`** (R2/S3/Lightsail bucket): video không đi qua server Next.js, trình duyệt PUT thẳng từng part bằng presigned URL.
+
+Backend **`local`** (mặc định, dùng cho Lightsail): `sign-part` trả về URL cùng origin `/api/recordings/:id/multipart/part/:n`; trình duyệt PUT part vào server, route handler **stream** body ra đĩa (`uploads/<uploadId>/part-000001`) vừa ghi vừa tính MD5, trả `ETag` giống S3. `complete` ghép part theo thứ tự thành `objects/<key>` (đổi tên part 1 rồi append các part còn lại, xoá dần → đĩa dư tạm ≈ 1 part), ffprobe đọc file tại chỗ, `download` stream file có hỗ trợ Range. Khi đĩa trống dưới `DISK_RESERVE_BYTES`, server trả **507** và client dừng quay an toàn. Mọi logic client (assembler, queue, backpressure, retry, recovery) giống hệt giữa hai backend.
+
+Lớp trừu tượng: `lib/server/storage/{types,local,s3,index}.ts`; các route chỉ gọi `getStorage()`.
 
 ## Client
 
@@ -81,7 +85,8 @@ PAUSED: trạng thái UI khi recorder pause (upload vẫn chạy)
 | `db.ts` | SQLite (better-sqlite3, WAL). Schema trong `SCHEMA_SQL` |
 | `auth.ts` | scrypt password, session token ngẫu nhiên 256-bit lưu dạng HMAC-SHA256, cookie HttpOnly/Secure/SameSite=Strict, kiểm tra Origin cho request thay đổi dữ liệu |
 | `rate-limit.ts` | Sliding window in-memory (login 10/15 phút/IP, create 30/giờ/user, sign-part 1200/giờ/user) |
-| `r2.ts` | S3Client (`region: auto`, checksum `WHEN_REQUIRED`), presign UploadPart (ContentLength gắn vào chữ ký), ListParts phân trang, Complete, Abort, Head, Get, ListMultipartUploads |
+| `storage/local.ts` | Backend đĩa: part sidecar `.json` ghi atomic (không cần lock), ghép part khi complete, `statfs` cho dung lượng trống |
+| `storage/s3.ts` | S3Client (`region`, checksum `WHEN_REQUIRED`), presign UploadPart (ContentLength gắn vào chữ ký), ListParts phân trang, Complete, Abort, Head, Get, ListMultipartUploads |
 | `recordings-repo.ts` | CRUD recordings/parts, ownership |
 | `validation/*` | ffprobe runner (giới hạn output), classifier thuần, orchestrator (download → temp file → probe → cleanup), hàng đợi tuần tự in-process |
 
@@ -95,12 +100,14 @@ PAUSED: trạng thái UI khi recorder pause (upload vẫn chạy)
 | GET | `/api/recordings` | danh sách của user |
 | POST | `/api/recordings/create` | giới hạn số bản ghi đang mở/user; cấp object key `recordings/<user>/<yyyy>/<mm>/<id>.<ext>` |
 | POST | `/api/recordings/:id/multipart/create` | idempotent |
-| POST | `/api/recordings/:id/multipart/sign-part` | `partNumber`, `size`, `ack[]`; kiểm tra tổng dung lượng |
+| POST | `/api/recordings/:id/multipart/sign-part` | `partNumber`, `size`, `ack[]`; kiểm tra tổng dung lượng; local: kiểm tra đĩa trống |
+| PUT | `/api/recordings/:id/multipart/part/:n` | **local only**: body thô của part, stream ra đĩa, trả `ETag` |
+| GET | `/api/storage` | backend + đĩa trống (UI hiển thị) |
 | GET | `/api/recordings/:id/multipart/list-parts` | nguồn sự thật từ R2; đồng bộ DB |
 | POST | `/api/recordings/:id/multipart/complete` | đối chiếu ListParts, yêu cầu 1..N liên tục, part ≥ 5 MiB và cùng kích thước trừ cuối, idempotent nếu đã completed; `partial: true` (chỉ recovery) cho phép bỏ part rời rạc |
 | POST | `/api/recordings/:id/multipart/abort` | |
 | GET | `/api/recordings/:id/status` | |
-| GET | `/api/recordings/:id/download` | presigned GET 10 phút (JSON hoặc `?redirect=1`) |
+| GET | `/api/recordings/:id/download` | s3: presigned GET 10 phút (JSON hoặc `?redirect=1`); local: stream file, hỗ trợ `Range` |
 | POST | `/api/recordings/:id/validate` | xếp hàng ffprobe lại |
 
 Mọi lỗi trả JSON `{ error, code, details? }`. Server không log URL ký, body hay secret.

@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { getCurrentUser, assertSameOrigin, type AuthUser } from "./auth";
 import { rateLimit } from "./rate-limit";
+import { StorageFullError } from "./storage/types";
 import type { ApiError } from "../shared/types";
 
 /** Error with HTTP status, thrown inside handlers and converted by `handle`. */
@@ -39,6 +40,12 @@ export function handle<Ctx>(
       return await fn(req, ctx);
     } catch (err) {
       if (err instanceof HttpError) return jsonError(err.status, err.code, err.message, err.details);
+      if (err instanceof StorageFullError) {
+        return jsonError(507, "STORAGE_FULL", "Server disk is full; recording stopped safely", {
+          freeBytes: err.freeBytes,
+          neededBytes: err.neededBytes,
+        });
+      }
       if (err instanceof z.ZodError) {
         return jsonError(400, "VALIDATION", "Invalid request", err.issues.map((i) => ({ path: i.path, message: i.message })));
       }

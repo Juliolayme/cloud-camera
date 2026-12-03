@@ -12,12 +12,14 @@ import {
   type CompletedPart,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { getEnv } from "./env";
-import { PRESIGN_DOWNLOAD_EXPIRES_SECONDS, PRESIGN_PART_EXPIRES_SECONDS } from "../shared/constants";
-import type { UploadedPart } from "../shared/types";
+import type { Readable } from "node:stream";
+import { getEnv } from "../env";
+import { PRESIGN_DOWNLOAD_EXPIRES_SECONDS, PRESIGN_PART_EXPIRES_SECONDS } from "../../shared/constants";
+import type { UploadedPart } from "../../shared/types";
+import type { InProgressUpload, ObjectInfo, PartUploadTarget, StorageBackend, StorageStatus } from "./types";
 
 /**
- * Cloudflare R2 via the S3-compatible API.
+ * S3-compatible backend: Cloudflare R2 (default endpoint), AWS S3, Lightsail Object Storage, MinIO.
  * The secret key only ever lives in this process. Clients get short-lived presigned URLs.
  */
 
@@ -26,9 +28,13 @@ let client: S3Client | null = null;
 export function getR2(): S3Client {
   if (client) return client;
   const env = getEnv();
+  if (!env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY || !env.R2_BUCKET) {
+    throw new Error("STORAGE_BACKEND=s3 requires R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET");
+  }
+  const endpoint = env.R2_ENDPOINT ?? (env.R2_ACCOUNT_ID ? `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com` : undefined);
   client = new S3Client({
-    region: "auto",
-    endpoint: env.R2_ENDPOINT ?? `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    region: env.R2_REGION,
+    ...(endpoint ? { endpoint } : {}),
     credentials: {
       accessKeyId: env.R2_ACCESS_KEY_ID,
       secretAccessKey: env.R2_SECRET_ACCESS_KEY,
@@ -42,7 +48,7 @@ export function getR2(): S3Client {
 }
 
 export function bucket(): string {
-  return getEnv().R2_BUCKET;
+  return getEnv().R2_BUCKET!;
 }
 
 export async function createMultipartUpload(key: string, contentType: string, metadata: Record<string, string>) {
@@ -129,12 +135,6 @@ export async function getObjectStream(key: string) {
   return { body: res.Body, size: res.ContentLength ?? null };
 }
 
-export interface InProgressUpload {
-  key: string;
-  uploadId: string;
-  initiated: Date | null;
-}
-
 export async function listMultipartUploads(prefix?: string): Promise<InProgressUpload[]> {
   const out: InProgressUpload[] = [];
   let keyMarker: string | undefined;
@@ -159,20 +159,32 @@ export async function listMultipartUploads(prefix?: string): Promise<InProgressU
   return out;
 }
 
-/** Object key layout: recordings/<userId>/<yyyy>/<mm>/<recordingId>.<ext> */
-export function buildObjectKey(userId: string, recordingId: string, mimeType: string): string {
-  const d = new Date();
-  const yyyy = d.getUTCFullYear();
-  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const ext = extensionForMime(mimeType);
-  return `recordings/${userId}/${yyyy}/${mm}/${recordingId}.${ext}`;
-}
-
-export function extensionForMime(mimeType: string): string {
-  const base = mimeType.split(";")[0].trim().toLowerCase();
-  if (base === "video/mp4") return "mp4";
-  if (base === "video/webm") return "webm";
-  if (base === "video/quicktime") return "mov";
-  if (base === "video/x-matroska") return "mkv";
-  return "bin";
+/** Adapter exposing the functions above through the StorageBackend interface. */
+export class S3Storage implements StorageBackend {
+  readonly kind = "s3" as const;
+  createMultipartUpload = createMultipartUpload;
+  async partUploadTarget(key: string, uploadId: string, partNumber: number, size: number): Promise<PartUploadTarget> {
+    return presignUploadPart(key, uploadId, partNumber, size);
+  }
+  listParts = listParts;
+  completeMultipartUpload = completeMultipartUpload;
+  abortMultipartUpload = abortMultipartUpload;
+  async headObject(key: string): Promise<ObjectInfo> {
+    return headObject(key);
+  }
+  async getObjectStream(key: string): Promise<{ body: Readable; size: number | null }> {
+    const r = await getObjectStream(key);
+    return { body: r.body as unknown as Readable, size: r.size };
+  }
+  localPath(): null {
+    return null;
+  }
+  downloadUrl = presignDownload;
+  listMultipartUploads = listMultipartUploads;
+  async ensureCapacity(): Promise<void> {
+    /* object storage: no local capacity constraint */
+  }
+  async status(): Promise<StorageStatus> {
+    return { backend: "s3", freeBytes: null, totalBytes: null };
+  }
 }

@@ -5,11 +5,14 @@ services:
     env_file: .env
     environment:
       DATABASE_PATH: /app/data/cloud-camera.db
+      VIDEO_STORAGE_DIR: /app/videos
       VALIDATION_TMP_DIR: /var/tmp/cloud-camera
     ports:
       - "3000:3000"
     volumes:
       - app-data:/app/data
+      # Mount the Lightsail block-storage disk here (see docs/LIGHTSAIL.md), e.g. /mnt/videos:/app/videos
+      - ${VIDEO_HOST_DIR:-./data/videos}:/app/videos
       - validate-tmp:/var/tmp/cloud-camera
 volumes:
   app-data:

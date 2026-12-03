@@ -8,13 +8,22 @@ import { z } from "zod";
 const EnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 
-  // Cloudflare R2 (S3-compatible)
-  R2_ACCOUNT_ID: z.string().min(1, "R2_ACCOUNT_ID is required"),
-  R2_ACCESS_KEY_ID: z.string().min(1, "R2_ACCESS_KEY_ID is required"),
-  R2_SECRET_ACCESS_KEY: z.string().min(1, "R2_SECRET_ACCESS_KEY is required"),
-  R2_BUCKET: z.string().min(1, "R2_BUCKET is required"),
-  /** Optional override, e.g. for a jurisdiction-specific endpoint. */
+  // Storage backend: "local" keeps videos on this machine's disk (Lightsail/VPS), "s3" uses an S3-compatible bucket.
+  STORAGE_BACKEND: z.enum(["local", "s3"]).default("local"),
+  /** local: directory holding videos (mount a dedicated block-storage disk here). */
+  VIDEO_STORAGE_DIR: z.string().default("./data/videos"),
+  /** local: refuse new parts when free space would drop below this (default 2 GiB). */
+  DISK_RESERVE_BYTES: z.coerce.number().int().nonnegative().default(2 * 1024 * 1024 * 1024),
+
+  // S3-compatible bucket (Cloudflare R2 by default; AWS S3 / Lightsail bucket with R2_ENDPOINT + R2_REGION)
+  R2_ACCOUNT_ID: z.string().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_BUCKET: z.string().optional(),
+  /** Optional override, e.g. a jurisdiction-specific R2 endpoint or https://s3.ap-southeast-1.amazonaws.com. */
   R2_ENDPOINT: z.string().url().optional(),
+  /** "auto" for R2; a real region (e.g. ap-southeast-1) for AWS S3 / Lightsail buckets. */
+  R2_REGION: z.string().default("auto"),
   /**
    * Bind the Content-Length of each part into the presigned UploadPart signature so a leaked URL
    * cannot be used to upload a different payload size. Set to "false" if your S3-compatible
@@ -58,13 +67,24 @@ const EnvSchema = z.object({
     .transform((v) => v === "true"),
 });
 
+const EnvSchemaChecked = EnvSchema.superRefine((env, ctx) => {
+  if (env.STORAGE_BACKEND === "s3") {
+    for (const k of ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET"] as const) {
+      if (!env[k]) ctx.addIssue({ code: "custom", path: [k], message: `${k} is required when STORAGE_BACKEND=s3` });
+    }
+    if (!env.R2_ENDPOINT && !env.R2_ACCOUNT_ID) {
+      ctx.addIssue({ code: "custom", path: ["R2_ENDPOINT"], message: "Set R2_ACCOUNT_ID (Cloudflare R2) or R2_ENDPOINT (other S3)" });
+    }
+  }
+});
+
 export type ServerEnv = z.infer<typeof EnvSchema>;
 
 let cached: ServerEnv | null = null;
 
 export function getEnv(): ServerEnv {
   if (cached) return cached;
-  const parsed = EnvSchema.safeParse(process.env);
+  const parsed = EnvSchemaChecked.safeParse(process.env);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
     throw new Error(`Invalid server environment: ${issues}`);

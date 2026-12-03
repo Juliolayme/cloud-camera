@@ -206,9 +206,13 @@ export default function RecorderScreen({ username }: { username: string }) {
               <div className="sub">{u?.totalRetries ? `${u.totalRetries} lần thử lại` : "không lỗi"}</div>
             </div>
             <div className="stat">
-              <div className="label">Cloud</div>
+              <div className="label">{s.storage?.backend === "local" ? "Server" : "Cloud"}</div>
               <div className="value small">{s.uploadState}</div>
-              <div className="sub">{s.result?.status ?? "—"}</div>
+              <div className="sub">
+                {s.storage?.backend === "local" && s.storage.freeBytes !== null
+                  ? `đĩa trống ${formatBytes(s.storage.freeBytes)}`
+                  : (s.result?.status ?? "—")}
+              </div>
             </div>
             <div className="stat">
               <div className="label">Màn hình</div>

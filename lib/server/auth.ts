@@ -158,6 +158,8 @@ export async function assertSameOrigin(): Promise<boolean> {
   const referer = h.get("referer");
   const expected = new URL(env.APP_ORIGIN).origin;
   if (origin) return origin === expected;
+  // Safari may omit Origin on same-origin PUT/POST from XHR; Sec-Fetch-Site (Safari 16.4+) is browser-controlled.
+  if (h.get("sec-fetch-site") === "same-origin") return true;
   if (referer) {
     try {
       return new URL(referer).origin === expected;

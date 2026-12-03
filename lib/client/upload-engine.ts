@@ -335,6 +335,10 @@ export class UploadEngine {
             return;
           }
           if (err.name === "AbortError") return;
+          if (e instanceof PutError && !e.retryable) {
+            this.fail(`storage refused part ${part.partNumber}: HTTP ${e.status} ${e.message}`);
+            return;
+          }
           attempt += 1;
           this.totalRetries += 1;
           this.lastError = `part ${part.partNumber} attempt ${attempt} failed: ${err.message}`;
@@ -401,14 +405,18 @@ export class UploadEngine {
           if (!etag) {
             finish(() =>
               reject(
-                new Error("R2 response has no readable ETag header — check the bucket CORS policy exposes ETag (ExposeHeaders)"),
+                new Error("storage response has no readable ETag header — for S3/R2 check the bucket CORS policy exposes ETag (ExposeHeaders)"),
               ),
             );
             return;
           }
           finish(() => resolve(etag));
         } else {
-          finish(() => reject(new Error(`R2 responded ${xhr.status}${xhr.status === 403 ? " (signature/expiry/CORS?)" : ""}`)));
+          let detail = "";
+          if (xhr.status === 403) detail = " (signature/expiry/CORS?)";
+          else if (xhr.status === 507) detail = " (server disk full)";
+          else if (xhr.status === 413) detail = " (recording too large)";
+          finish(() => reject(new PutError(xhr.status, `storage responded ${xhr.status}${detail}`)));
         }
       };
       xhr.onerror = () => finish(() => reject(new Error(this.online ? "network error during PUT" : "offline")));
@@ -538,6 +546,22 @@ export class UploadEngine {
 
   private log(line: string) {
     this.opts.onLog?.(`[upload] ${line}`);
+  }
+}
+
+/** Non-2xx answer from the part PUT. 4xx (except 408/429) and 507 will not get better by retrying. */
+export class PutError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+  get retryable(): boolean {
+    if (this.status === 408 || this.status === 429) return true;
+    if (this.status === 403) return true; // presigned URL expiry: the next attempt re-signs
+    if (this.status === 507) return false;
+    return this.status >= 500;
   }
 }
 

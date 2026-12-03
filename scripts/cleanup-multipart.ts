@@ -4,7 +4,7 @@
  * Uses R2 ListMultipartUploads as the source of truth, then marks matching DB rows aborted.
  * Also configure a bucket lifecycle rule (see docs/R2-SETUP.md) as a safety net.
  */
-import { abortMultipartUpload, listMultipartUploads } from "../lib/server/r2";
+import { getStorage } from "../lib/server/storage";
 import { getDb } from "../lib/server/db";
 
 async function main() {
@@ -15,8 +15,9 @@ async function main() {
   const cutoff = Date.now() - hours * 3600 * 1000;
 
   const db = getDb();
-  const uploads = await listMultipartUploads("recordings/");
-  console.log(`${uploads.length} in-progress multipart uploads in bucket`);
+  const storage = getStorage();
+  const uploads = await storage.listMultipartUploads("recordings/");
+  console.log(`${uploads.length} in-progress multipart uploads (${storage.kind})`);
   let aborted = 0;
   for (const u of uploads) {
     const age = u.initiated ? u.initiated.getTime() : 0;
@@ -24,7 +25,7 @@ async function main() {
     const row = db.prepare("SELECT id, status FROM recordings WHERE upload_id = ?").get(u.uploadId) as { id: string; status: string } | undefined;
     console.log(`${dryRun ? "[dry-run] " : ""}abort ${u.key} (initiated ${u.initiated?.toISOString() ?? "?"}, db=${row?.status ?? "none"})`);
     if (dryRun) continue;
-    await abortMultipartUpload(u.key, u.uploadId);
+    await storage.abortMultipartUpload(u.key, u.uploadId);
     if (row) db.prepare("UPDATE recordings SET status='aborted', error_message='aborted by cleanup', updated_at=? WHERE id=?").run(new Date().toISOString(), row.id);
     aborted += 1;
   }

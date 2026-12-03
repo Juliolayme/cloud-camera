@@ -12,16 +12,15 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 # Build-time placeholders: real values are injected at runtime via env vars.
-ENV R2_ACCOUNT_ID=build R2_ACCESS_KEY_ID=build R2_SECRET_ACCESS_KEY=build R2_BUCKET=build \
-    SESSION_SECRET=build-placeholder-build-placeholder-build-placeholder APP_ORIGIN=http://localhost:3000
+ENV SESSION_SECRET=build-placeholder-build-placeholder-build-placeholder APP_ORIGIN=http://localhost:3000
 RUN npm run build
 
 FROM node:22-bookworm-slim AS runtime
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certificates && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /app/data /var/tmp/cloud-camera && chown -R node:node /app /var/tmp/cloud-camera
+    && mkdir -p /app/data /app/videos /var/tmp/cloud-camera && chown -R node:node /app /var/tmp/cloud-camera
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 \
-    DATABASE_PATH=/app/data/cloud-camera.db VALIDATION_TMP_DIR=/var/tmp/cloud-camera FFPROBE_PATH=ffprobe
+    DATABASE_PATH=/app/data/cloud-camera.db VIDEO_STORAGE_DIR=/app/videos VALIDATION_TMP_DIR=/var/tmp/cloud-camera FFPROBE_PATH=ffprobe
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
@@ -36,6 +35,6 @@ COPY --from=deps --chown=node:node /app/node_modules/esbuild ./node_modules/esbu
 COPY --from=deps --chown=node:node /app/node_modules/@esbuild ./node_modules/@esbuild
 USER node
 EXPOSE 3000
-VOLUME ["/app/data"]
+VOLUME ["/app/data", "/app/videos"]
 HEALTHCHECK --interval=30s --timeout=5s CMD node -e "fetch('http://127.0.0.1:3000/api/auth/me').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", "server.js"]
