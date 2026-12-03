@@ -1,5 +1,2 @@
-import { getDb } from "../lib/server/db";
-
-const db = getDb();
-const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all() as { name: string }[];
-console.log("Schema applied. Tables:", tables.map((t) => t.name).join(", "));
+import { runCli } from "../lib/server/commands/cli";
+runCli(["migrate"]).then((c) => process.exit(c)).catch((e: Error) => { console.error(e.message); process.exit(1); });

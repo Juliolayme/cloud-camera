@@ -34,8 +34,10 @@
 ```bash
 docker compose build
 docker compose up -d
-docker compose exec app node -e "process.exit(0)"   # kiểm tra container chạy
-docker compose exec -e CC_USER_PASSWORD='mat-khau-dai' app node node_modules/tsx/dist/cli.mjs --conditions=react-server scripts/create-user.ts tenuser
+docker compose ps                                   # healthy
+# CLI bundle sẵn trong image: user:create | cleanup:multipart | validate | migrate
+docker compose exec -e CC_USER_PASSWORD='mat-khau-dai' app cloud-camera user:create tenuser
+docker compose exec -T app cloud-camera cleanup:multipart --older-than-hours 24
 ```
 
 Reverse proxy (ví dụ Caddy):

@@ -37,7 +37,7 @@ Cập nhật: 2026-12-03. Môi trường phát triển: Linux container, Node 22
 | Hành vi khi cuộc gọi / nền / khoá màn hình | như trên | D10–D12 |
 | Máy còn 1–2 GB trống | như trên | D13–D14 |
 | Tích hợp Cloudflare R2 thật (chữ ký content-length, CORS, equal-size rule, ListParts phân trang) | không có tài khoản R2 | chạy 1 bản ghi thật, xem nhật ký; nếu PUT 403 thử `R2_BIND_PART_SIZE=false` |
-| Docker image | không có Docker daemon | `docker compose build` trên máy deploy |
+| Docker image | không có Docker daemon ở đây; người dùng đã chạy được trên Lightsail (Caddy, healthy) | CLI `cloud-camera` trong image: bundle `dist/cli.cjs` đã test từ thư mục standalone (migrate, user:create env/TTY, cleanup, validate) |
 | Quy trình Lightsail (mount disk, nginx, certbot, systemd) | không có tài khoản AWS ở đây | làm theo LIGHTSAIL.md; các lệnh là chuẩn Ubuntu 24.04 nhưng chưa chạy thử trên Lightsail thật |
 | Nginx `proxy_request_buffering off` + PUT 12 MiB từ Safari | chưa có môi trường | kiểm tra log nginx 413/499 khi test iPhone |
 | Auto-pause khi Wi-Fi yếu | chỉ có unit test ngưỡng | D7 với router giới hạn băng thông |

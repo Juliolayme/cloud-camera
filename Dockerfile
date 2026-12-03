@@ -13,7 +13,7 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 # Build-time placeholders: real values are injected at runtime via env vars.
 ENV SESSION_SECRET=build-placeholder-build-placeholder-build-placeholder APP_ORIGIN=http://localhost:3000
-RUN npm run build
+RUN npm run build && npm run build:cli
 
 FROM node:22-bookworm-slim AS runtime
 WORKDIR /app
@@ -24,15 +24,11 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 \
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
-# Operator scripts (create-user, cleanup, validate) need tsx + sources.
-COPY --from=build --chown=node:node /app/scripts ./scripts
-COPY --from=build --chown=node:node /app/lib ./lib
-COPY --from=build --chown=node:node /app/tsconfig.json ./tsconfig.json
-COPY --from=deps --chown=node:node /app/node_modules/tsx ./node_modules/tsx
-COPY --from=deps --chown=node:node /app/node_modules/get-tsconfig ./node_modules/get-tsconfig
-COPY --from=deps --chown=node:node /app/node_modules/resolve-pkg-maps ./node_modules/resolve-pkg-maps
-COPY --from=deps --chown=node:node /app/node_modules/esbuild ./node_modules/esbuild
-COPY --from=deps --chown=node:node /app/node_modules/@esbuild ./node_modules/@esbuild
+# Operator CLI: a single bundled file (no tsx / TypeScript sources at runtime).
+#   docker compose exec app cloud-camera user:create <name>
+#   docker compose exec app cloud-camera cleanup:multipart
+COPY --from=build --chown=node:node /app/dist/cli.cjs ./cli.cjs
+RUN printf '#!/bin/sh\nexec node /app/cli.cjs "$@"\n' > /usr/local/bin/cloud-camera && chmod +x /usr/local/bin/cloud-camera
 USER node
 EXPOSE 3000
 VOLUME ["/app/data", "/app/videos"]

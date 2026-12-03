@@ -192,11 +192,45 @@ Sao lưu: Lightsail **Snapshots** cho instance và cho disk (tự động theo n
 
 ## 8. Tuỳ chọn thay thế
 
-- **Docker** trên Lightsail: `docker compose up -d` với `VIDEO_HOST_DIR=/mnt/videos` trong `.env`; nginx/certbot vẫn ở host.
+- **Docker** trên Lightsail (Caddy hoặc nginx ở host làm HTTPS): xem mục 10.
 - **Lightsail Object Storage (bucket)** thay cho block storage: tạo bucket, access key, rồi đặt `STORAGE_BACKEND=s3`, `R2_ENDPOINT=https://s3.<region>.amazonaws.com`, `R2_REGION=<region>`, `R2_BUCKET=<bucket>`, `R2_ACCESS_KEY_ID/SECRET` và cấu hình CORS bucket (CORS.md). Lưu ý bucket plans có hạn mức transfer.
 - **Cloudflare R2**: như tài liệu R2-SETUP.md (`STORAGE_BACKEND=s3`).
 
-## 9. Kiểm tra sau deploy
+## 10. Chạy bằng Docker Compose (thay cho mục 4–5)
+
+```bash
+cd /opt/cloud-camera
+cp .env.example .env            # STORAGE_BACKEND=local, APP_ORIGIN=https://<domain>, SESSION_SECRET=...
+echo "VIDEO_HOST_DIR=/mnt/videos" >> .env   # thư mục trên host được mount vào /app/videos
+docker compose build
+docker compose up -d
+docker compose ps               # healthy
+```
+
+Các lệnh vận hành chạy **trong container** qua CLI đã bundle sẵn (`/usr/local/bin/cloud-camera`, không cần tsx hay source TypeScript trong image):
+
+```bash
+# tạo user: mật khẩu qua biến môi trường…
+docker compose exec -e CC_USER_PASSWORD='mat-khau-dai-hon-10-ky-tu' app cloud-camera user:create tenuser
+# …hoặc nhập trên TTY (compose exec cấp TTY mặc định)
+docker compose exec app cloud-camera user:create tenuser --admin
+
+# dọn upload dở (cron trên host, mỗi giờ)
+docker compose exec -T app cloud-camera cleanup:multipart --older-than-hours 24 --dry-run
+docker compose exec -T app cloud-camera cleanup:multipart --older-than-hours 24
+
+# validate lại một bản ghi, áp schema DB
+docker compose exec -T app cloud-camera validate <recordingId>
+docker compose exec -T app cloud-camera migrate
+```
+
+Cron trên host: `17 * * * * cd /opt/cloud-camera && docker compose exec -T app cloud-camera cleanup:multipart --older-than-hours 24 >> /var/log/cloud-camera-cleanup.log 2>&1`
+
+Reverse proxy ở host trỏ tới `127.0.0.1:3000` (Caddy: `reverse_proxy 127.0.0.1:3000` + `request_body { max_size 32MB }`; nginx: khối ở mục 6). Lưu ý `.env` của compose phải chứa `APP_ORIGIN` đúng domain HTTPS, nếu không mọi POST bị 403 `BAD_ORIGIN`.
+
+Cập nhật: `git pull && docker compose build && docker compose up -d`.
+
+## 11. Kiểm tra sau deploy
 
 1. `curl -I https://camera.example.com/login` → 200, có header `Content-Security-Policy`, `Strict-Transport-Security` (certbot).
 2. Đăng nhập trên iPhone, quay 1 phút, chờ verdict ffprobe.

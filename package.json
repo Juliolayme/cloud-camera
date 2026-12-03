@@ -15,7 +15,9 @@
     "user:create": "tsx --conditions=react-server scripts/create-user.ts",
     "cleanup:multipart": "tsx --conditions=react-server scripts/cleanup-multipart.ts",
     "validate": "tsx --conditions=react-server scripts/validate-recording.ts",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run build"
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run build:cli",
+    "build:cli": "node scripts/build-cli.mjs",
+    "cli": "tsx --conditions=react-server scripts/cli.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",
@@ -36,7 +38,8 @@
     "eslint-config-next": "16.5.0",
     "tsx": "^4.20.0",
     "typescript": "^5.9",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "esbuild": "^0.28.2"
   },
   "engines": {
     "node": ">=20.9"

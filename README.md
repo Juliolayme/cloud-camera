@@ -29,7 +29,8 @@ components/               RecorderScreen, RecordingsList, ValidationBadge
 lib/client/               camera-engine, recorder-engine, upload-engine, part-assembler, pressure, backoff, session-store, recorder-controller
 lib/server/               env, db (SQLite), auth, recordings-repo, rate-limit, api helpers, storage/{local,s3,keys}, validation/{ffprobe,classify,run,queue}
 lib/shared/               constants, types (dùng chung client/server)
-scripts/                  migrate, create-user, cleanup-multipart, validate-recording
+scripts/                  cli (bundle bằng esbuild → dist/cli.cjs cho Docker), migrate, create-user, cleanup-multipart, validate-recording
+lib/server/commands/      logic của các lệnh vận hành (user:create, cleanup:multipart, validate, migrate)
 tests/                    unit tests (vitest), mock S3, e2e Playwright (Chromium camera giả)
 docs/                     tài liệu (kiến trúc, R2, CORS, deploy, test iPhone, test cases, giới hạn, chi phí, trạng thái)
 ```
@@ -55,6 +56,7 @@ npm run typecheck
 npm run lint
 npm test
 npm run build
+npm run build:cli      # dist/cli.cjs — CLI vận hành cho Docker image
 ```
 
 End-to-end trên Chromium (camera giả + ffprobe), không cần tài khoản cloud:
