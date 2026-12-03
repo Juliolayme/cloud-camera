@@ -210,14 +210,23 @@ docker compose ps               # healthy
 Các lệnh vận hành chạy **trong container** qua CLI đã bundle sẵn (`/usr/local/bin/cloud-camera`, không cần tsx hay source TypeScript trong image):
 
 ```bash
-# tạo user: mật khẩu qua biến môi trường…
-docker compose exec -e CC_USER_PASSWORD='mat-khau-dai-hon-10-ky-tu' app cloud-camera user:create tenuser
-# …hoặc nhập trên TTY (compose exec cấp TTY mặc định)
-docker compose exec app cloud-camera user:create tenuser --admin
+# tạo user — cách 1: nhập mật khẩu trên terminal (không hiện ký tự, hỏi 2 lần)
+sudo docker compose exec -it app cloud-camera user:create tenuser
+# cách 2: mật khẩu qua biến môi trường (không lưu vào lịch sử shell nếu để khoảng trắng đầu dòng / HISTCONTROL=ignorespace)
+sudo docker compose exec -e CC_USER_PASSWORD='mat-khau-dai-hon-10-ky-tu' app cloud-camera user:create tenuser --admin
+# cách 3: đưa mật khẩu qua stdin
+echo 'mat-khau-dai-hon-10-ky-tu' | sudo docker compose exec -T app cloud-camera user:create tenuser
+
+# đổi / đặt lại mật khẩu (cùng 3 cách nhập), liệt kê user
+sudo docker compose exec -it app cloud-camera user:password tenuser
+sudo docker compose exec -T app cloud-camera user:list
 
 # dọn upload dở (cron trên host, mỗi giờ)
 docker compose exec -T app cloud-camera cleanup:multipart --older-than-hours 24 --dry-run
 docker compose exec -T app cloud-camera cleanup:multipart --older-than-hours 24
+
+# Quy tắc: tên đăng nhập 3–64 ký tự, chỉ chữ/số/._- (không dấu, không khoảng trắng); mật khẩu ≥ 10 ký tự.
+# Lỗi hay gặp: "No TTY" → thêm -it; "already exists" → dùng user:password; mật khẩu < 10 ký tự bị từ chối.
 
 # validate lại một bản ghi, áp schema DB
 docker compose exec -T app cloud-camera validate <recordingId>

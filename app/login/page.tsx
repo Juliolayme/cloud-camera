@@ -10,6 +10,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showPw, setShowPw] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -39,14 +40,19 @@ export default function LoginPage() {
           onChange={(e) => setUsername(e.target.value)}
           required
         />
-        <input
-          type="password"
-          autoComplete="current-password"
-          placeholder="Mật khẩu"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
+        <div className="pwrow">
+          <input
+            type={showPw ? "text" : "password"}
+            autoComplete="current-password"
+            placeholder="Mật khẩu"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          <button type="button" className="ghost" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? "Ẩn mật khẩu" : "Hiện mật khẩu"}>
+            {showPw ? "Ẩn" : "Hiện"}
+          </button>
+        </div>
         {error && <div className="status danger"><span className="dot" /><div>{error}</div></div>}
         <button className="primary" disabled={busy} type="submit">
           {busy ? "Đang đăng nhập…" : "Đăng nhập"}

@@ -66,6 +66,17 @@ export function createUser(
   return { id, username, role };
 }
 
+export function setUserPassword(username: string, password: string, database: Database.Database = getDb()): void {
+  database.prepare("UPDATE users SET password_hash = ? WHERE username = ?").run(hashPassword(password), username);
+}
+
+export function listUsers(database: Database.Database = getDb()): { id: string; username: string; role: string; disabled: boolean; createdAt: string }[] {
+  const rows = database.prepare("SELECT id, username, role, disabled_at, created_at FROM users ORDER BY created_at").all() as {
+    id: string; username: string; role: string; disabled_at: string | null; created_at: string;
+  }[];
+  return rows.map((r) => ({ id: r.id, username: r.username, role: r.role, disabled: r.disabled_at !== null, createdAt: r.created_at }));
+}
+
 export function authenticate(
   username: string,
   password: string,

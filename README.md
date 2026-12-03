@@ -44,7 +44,8 @@ Yêu cầu: Node 20.9+ (khuyến nghị 22), `ffprobe` (gói ffmpeg) trên serve
 npm ci
 cp .env.example .env   # điền SESSION_SECRET (openssl rand -hex 32), APP_ORIGIN; R2_* chỉ khi STORAGE_BACKEND=s3
 npm run db:migrate
-CC_USER_PASSWORD='mat-khau-dai-hon-10-ky-tu' npm run user:create -- tenuser
+CC_USER_PASSWORD='mat-khau-dai-hon-10-ky-tu' npm run user:create -- tenuser   # hoặc bỏ biến để được hỏi mật khẩu (ẩn) trên terminal
+# đổi mật khẩu / liệt kê: npm run cli -- user:password tenuser ; npm run cli -- user:list
 npm run dev
 ```
 

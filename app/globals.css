@@ -182,3 +182,6 @@ pre.log {
   position: absolute; left: 16px; right: 16px; top: 50%; transform: translateY(-50%);
   background: var(--panel); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14px;
 }
+.pwrow { display: flex; gap: 8px; }
+.pwrow input { flex: 1; min-width: 0; }
+.pwrow button { flex: none; padding: 0 14px; }

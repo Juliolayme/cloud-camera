@@ -1,11 +1,13 @@
-import { createUserCommand } from "./create-user";
+import { createUserCommand, listUsersCommand, setPasswordCommand } from "./create-user";
 import { cleanupMultipartCommand } from "./cleanup-multipart";
 import { validateCommand } from "./validate";
 import { migrateCommand } from "./migrate";
 
 export const USAGE = `cloud-camera <command> [args]
 
-  user:create <username> [--admin]           create a login (password: CC_USER_PASSWORD env or TTY prompt)
+  user:create <username> [--admin]           create a login (password: CC_USER_PASSWORD env, piped stdin, or hidden TTY prompt)
+  user:password <username>                   reset a login's password (same password sources)
+  user:list                                  list logins
   cleanup:multipart [--older-than-hours N] [--dry-run]
                                              abort stale multipart uploads (default 24 h)
   validate <recordingId>                     run ffprobe validation for a completed recording
@@ -18,6 +20,12 @@ export async function runCli(argv: string[]): Promise<number> {
   switch (cmd) {
     case "user:create":
       await createUserCommand(args);
+      return 0;
+    case "user:password":
+      await setPasswordCommand(args);
+      return 0;
+    case "user:list":
+      await listUsersCommand();
       return 0;
     case "cleanup:multipart":
       await cleanupMultipartCommand(args);
