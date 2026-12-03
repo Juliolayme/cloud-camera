@@ -85,6 +85,16 @@ E2E_BACKEND=s3 node tests/e2e/run-e2e.mjs 60  # backend s3 với mock S3 server
 | [docs/LIMITATIONS.md](docs/LIMITATIONS.md) | Báo cáo giới hạn kỹ thuật Safari/iOS |
 | [docs/COST.md](docs/COST.md) | Ước tính dung lượng và chi phí R2 |
 | [docs/STATUS.md](docs/STATUS.md) | Đã triển khai / chưa thể kiểm chứng |
+| **App iOS native** | |
+| [ios/CameraCloud/README.md](ios/CameraCloud/README.md) | Mã nguồn SwiftUI + AVFoundation, cách build trên Mac (**chưa build** — không có Xcode) |
+| [docs/architecture.md](docs/architecture.md), [docs/adr/](docs/adr/) | Kiến trúc app + backend v1, 5 ADR (pipeline, upload, token, ghép, DB) |
+| [docs/implementation-plan.md](docs/implementation-plan.md) | Kế hoạch 8 phase và trạng thái |
+| [docs/video-pipeline.md](docs/video-pipeline.md) | Capture → AVAssetWriter fMP4 → segment → ghép/kiểm định |
+| [docs/upload-recovery.md](docs/upload-recovery.md) | Upload nền, retry/backoff, backpressure, phục hồi sau crash |
+| [docs/live-monitor.md](docs/live-monitor.md) | Heartbeat, admin Live, HLS playback |
+| [docs/privacy-and-security.md](docs/privacy-and-security.md) | Dữ liệu, token, quyền, tự rà soát |
+| [docs/testflight-release.md](docs/testflight-release.md), [docs/compatibility-report.md](docs/compatibility-report.md) | Quy trình TestFlight nội bộ, ma trận QA (chưa có số liệu máy thật) |
+| [docs/deployment.md](docs/deployment.md), [docs/cost-estimate.md](docs/cost-estimate.md) | Biến môi trường cho app, backend lưu trữ, chi phí 5/10/20 người |
 
 ## Giấy phép
 

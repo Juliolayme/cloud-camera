@@ -7,9 +7,9 @@
 | 3 | iOS foundation: project XcodeGen, Login, Keychain, permissions, liệt kê format camera | ✅ source, ❌ chưa build (không có Xcode) |
 | 4 | AVFoundation capture, AVAssetWriter fMP4 segment, audio sync, SQLite state, recovery | ✅ source, ❌ chưa build/chạy máy thật |
 | 5 | Background URLSession upload, retry/backoff, backpressure, verify, cleanup local | ✅ source, ❌ chưa build |
-| 6 | Playback, Library, Admin: devices, live monitor | ✅ |
-| 7 | Security review, QA | ✅ tự review; QA máy thật ❌ |
-| 8 | TestFlight docs, release prep | ✅ docs |
+| 6 | Playback, Library, Admin: devices (thu hồi), live monitor, HLS (Safari native / hls.js) | ✅ web (e2e local + mock S3); iOS Library/AVPlayer ✅ source ❌ chưa chạy |
+| 7 | Security review, QA | ✅ tự review ([privacy-and-security.md](privacy-and-security.md)); QA máy thật ❌ (mẫu [compatibility-report.md](compatibility-report.md)) |
+| 8 | TestFlight docs, release prep | ✅ docs ([testflight-release.md](testflight-release.md)); chưa upload build nào |
 
 ## Việc phải làm trên Mac (người dùng)
 

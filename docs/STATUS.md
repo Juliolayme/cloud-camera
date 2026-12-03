@@ -79,3 +79,16 @@ Cập nhật: 2026-12-03. Môi trường phát triển: Linux container, Node 22
 2. Nếu Safari chỉ cho 30 fps: đặt mặc định `1080p30` trong `QUALITY_MODES` để tránh kỳ vọng sai.
 3. Cân nhắc HEVC (`video/mp4;codecs=hvc1`) nếu Safari hỗ trợ MediaRecorder HEVC trên iOS mục tiêu — giảm dung lượng ở cùng chất lượng (cần ffprobe xác nhận).
 4. Postgres + Redis + worker riêng khi có nhiều người dùng.
+
+## App iOS native (12/2026) — trạng thái
+
+| Hạng mục | Trạng thái | Bằng chứng / giới hạn |
+| --- | --- | --- |
+| Backend v1 cho app (devices, Bearer+refresh, segment PUT/confirm, heartbeat, finish → ffmpeg ghép → ffprobe, playlist HLS, admin live/devices) | **Đã kiểm chứng trên Node** | `tests/app-tokens.test.ts`, `tests/segments.test.ts`, `tests/e2e/run-segments-e2e.mjs` (local + `E2E_BACKEND=s3` mock): 3 segment 1080p60 → `PASS_1080P_60`, refresh reuse, thu hồi thiết bị, playlist live |
+| Mã nguồn app (SwiftUI + AVFoundation, ~3 400 dòng, 6 file XCTest) | **Đã viết, CHƯA biên dịch** | không có Xcode/Swift trong môi trường; có thể còn lỗi biên dịch — build theo `ios/CameraCloud/README.md` |
+| 1080p60 trên iPhone 11/12 | **Chưa kiểm chứng** | thiết kế khoá 60 fps + HUD báo FPS thật; cần đo máy thật |
+| Upload nền sau khi khoá máy/đóng app | **Chưa kiểm chứng** | dùng background URLSession theo đúng API; cần test máy thật |
+| Phục hồi sau crash | **Chưa kiểm chứng** | logic + unit test store; mất tối đa 1 segment đang mở (ADR-0001) |
+| Live viewing | **Đã kiểm chứng API**, player trình duyệt thật chưa | hls.js chưa chạy trong Chrome thật; Safari native chưa thử |
+| Lightsail Object Storage thật | **Chưa kiểm chứng** | chỉ mock S3; API dùng ở mức cơ bản (Put/Head/Get/Delete + presign) |
+| TestFlight | **Chưa làm** | quy trình trong `docs/testflight-release.md` |
