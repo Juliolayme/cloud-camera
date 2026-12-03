@@ -57,6 +57,9 @@ export default function LoginPage() {
         <button className="primary" disabled={busy} type="submit">
           {busy ? "Đang đăng nhập…" : "Đăng nhập"}
         </button>
+        <p className="muted" style={{ margin: 0, fontSize: 12, textAlign: "center" }}>
+          <a href="/privacy">Quyền riêng tư</a> · <a href="/terms">Điều khoản</a> · <a href="/support">Hỗ trợ</a>
+        </p>
       </form>
     </main>
   );

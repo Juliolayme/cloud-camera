@@ -28,9 +28,9 @@ jobs:
     env:
       BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
       TEAM_ID: ${{ vars.IOS_TEAM_ID }}
-      KEYCHAIN_PATH: ${{ runner.temp }}/signing.keychain-db
     steps:
       - uses: actions/checkout@v4
+      - run: echo "KEYCHAIN_PATH=$RUNNER_TEMP/signing.keychain-db" >> "$GITHUB_ENV"
       # Dùng Xcode mặc định của image (có đủ simulator runtime); Xcode 16.2 trên macos-15 thiếu runtime iOS 18.2.
       - run: brew install xcodegen xcbeautify
       - name: Kiểm tra cấu hình

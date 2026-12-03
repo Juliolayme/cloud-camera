@@ -47,12 +47,17 @@ struct SettingsView: View {
                             Button("Đăng xuất", role: .destructive) { Task { await app.signOut() } }
                         }
                 }
-                Section("Máy chủ") {
+                Section {
                     TextField("https://…", text: $serverText).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     Button("Lưu địa chỉ") {
                         if let u = URL(string: serverText.trimmingCharacters(in: .whitespaces)), u.scheme == "https" { app.setServerURL(u) }
                     }.disabled(serverText == app.serverURL.absoluteString)
-                } footer: { Text("Đổi máy chủ sẽ cần đăng nhập lại.") }
+                } header: { Text("Máy chủ") } footer: { Text("Đổi máy chủ sẽ cần đăng nhập lại.") }
+                Section("Về ứng dụng") {
+                    Link("Chính sách quyền riêng tư", destination: app.serverURL.appendingPathComponent("privacy"))
+                    Link("Điều khoản sử dụng", destination: app.serverURL.appendingPathComponent("terms"))
+                    Link("Hỗ trợ / xoá tài khoản", destination: app.serverURL.appendingPathComponent("support"))
+                }
             }
             .navigationTitle("Cài đặt")
             .onAppear { serverText = app.serverURL.absoluteString; Task { me = try? await app.api.me() } }
