@@ -125,7 +125,8 @@ final class CameraService: NSObject, ObservableObject {
 
         let infos = device.formats.enumerated().map { CameraFormatInfo.describe($0.element, index: $0.offset) }
         DispatchQueue.main.async { self.formats = infos }
-        guard let (chosen, rung) = FormatSelector.select(from: infos, preset: preset) else { throw CameraError.noFormat }
+        guard let selection = FormatSelector.select(from: infos, preset: preset) else { throw CameraError.noFormat }
+        let (chosen, rung) = selection
         let format = device.formats[chosen.index]
 
         try device.lockForConfiguration()

@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// Local recordings (with upload progress) and what the server knows about them.
+@MainActor
 struct LibraryView: View {
     @EnvironmentObject private var app: AppState
     @ObservedObject private var uploads: UploadService
@@ -11,7 +12,7 @@ struct LibraryView: View {
     @State private var error: String?
     private let refresh = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
-    @MainActor init() { let a = AppState.shared; uploads = a.uploadService; recovery = a.recovery }
+    init() { let a = AppState.shared; _uploads = ObservedObject(wrappedValue: a.uploadService); _recovery = ObservedObject(wrappedValue: a.recovery) }
 
     var body: some View {
         NavigationStack {

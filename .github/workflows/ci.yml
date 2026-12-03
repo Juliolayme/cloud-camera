@@ -2,7 +2,12 @@ name: CI
 on:
   push:
   pull_request:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  # ---- Backend + web: typecheck, lint, unit tests, build, CLI bundle
   check:
     runs-on: ubuntu-latest
     env:
@@ -19,7 +24,82 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
+      - run: npm run check
+
+  # ---- Native-app server contract: real fMP4 segments (ffmpeg) through /api/v1 → assemble → ffprobe
+  e2e-segments:
+    runs-on: ubuntu-latest
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [local, s3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: npm ci
       - run: npm run build
+      - run: E2E_BACKEND=${{ matrix.backend }} node tests/e2e/run-segments-e2e.mjs 12
+
+  # ---- Web PWA recorder in headless Chromium (fake 60 fps camera) → multipart → ffprobe
+  e2e-web:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: npm ci
+      - run: npm i --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: node tests/e2e/run-e2e.mjs 20
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-e2e-artifacts
+          path: /tmp/cc-e2e-*/
+          if-no-files-found: ignore
+
+  # ---- iOS app: generate the Xcode project, build for the simulator, run XCTest
+  ios:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: ios/CameraCloud
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s /Applications/Xcode_16.2.app || sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | tail -1)"
+      - run: xcodebuild -version && xcrun simctl list devices available | grep -m1 iPhone
+      - run: brew install xcodegen xcbeautify
+      - run: xcodegen generate
+      - name: Build (iOS Simulator, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -project CameraCloud.xcodeproj -scheme CameraCloud -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            build | xcbeautify --renderer github-actions
+      - name: Unit tests (XCTest on simulator)
+        run: |
+          set -o pipefail
+          DEVICE="$(xcrun simctl list devices available | grep -m1 -o 'iPhone [0-9A-Za-z ]*' | sed 's/ *$//')"
+          echo "simulator: $DEVICE"
+          xcodebuild -project CameraCloud.xcodeproj -scheme CameraCloud -configuration Debug \
+            -destination "platform=iOS Simulator,name=$DEVICE" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            -resultBundlePath build/Tests.xcresult \
+            test | xcbeautify --renderer github-actions
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-test-results
+          path: ios/CameraCloud/build/Tests.xcresult
+          if-no-files-found: ignore

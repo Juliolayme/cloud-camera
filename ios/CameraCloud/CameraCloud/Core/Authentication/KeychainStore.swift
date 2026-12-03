@@ -3,7 +3,8 @@ import Security
 
 /// Minimal Keychain wrapper. Items use `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` so the
 /// background upload session can still read the access token after the phone was locked once.
-final class KeychainStore {
+/// Stateless apart from the service name, so it is safe to use from any actor.
+final class KeychainStore: @unchecked Sendable {
     private let service: String
     init(service: String) { self.service = service }
 

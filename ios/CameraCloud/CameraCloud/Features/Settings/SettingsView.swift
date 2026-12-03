@@ -1,5 +1,6 @@
 import SwiftUI
 
+@MainActor
 struct SettingsView: View {
     @EnvironmentObject private var app: AppState
     @ObservedObject private var settings: AppSettings
@@ -8,7 +9,7 @@ struct SettingsView: View {
     @State private var me: MeResponse?
     @State private var confirmLogout = false
 
-    @MainActor init() { let a = AppState.shared; settings = a.settings; uploads = a.uploadService }
+    init() { let a = AppState.shared; _settings = ObservedObject(wrappedValue: a.settings); _uploads = ObservedObject(wrappedValue: a.uploadService) }
 
     private let quotaOptions: [Int64] = [300, 600, 1200, 2400].map { $0 * 1024 * 1024 }
 

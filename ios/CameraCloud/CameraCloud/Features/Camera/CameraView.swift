@@ -1,6 +1,7 @@
 import SwiftUI
 import AVFoundation
 
+@MainActor
 struct CameraView: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.scenePhase) private var scenePhase
@@ -13,9 +14,9 @@ struct CameraView: View {
     @State private var configuring = false
     @State private var showLog = false
 
-    @MainActor init() {
+    init() {
         let a = AppState.shared
-        recorder = a.recorder; camera = a.camera; uploads = a.uploadService; settings = a.settings
+        _recorder = ObservedObject(wrappedValue: a.recorder); _camera = ObservedObject(wrappedValue: a.camera); _uploads = ObservedObject(wrappedValue: a.uploadService); _settings = ObservedObject(wrappedValue: a.settings)
     }
 
     var body: some View {

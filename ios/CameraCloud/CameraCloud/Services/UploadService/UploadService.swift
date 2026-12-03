@@ -171,9 +171,10 @@ final class UploadService: NSObject, ObservableObject {
 
     /// Register with the server (gets a fresh PUT target when needed) and create the background task.
     private func startUpload(_ seg: LocalSegment, serverId: String, allowCellular: Bool) {
-        var s = seg
-        s.state = .queued
-        store.upsert(s)
+        var queued = seg
+        queued.state = .queued
+        store.upsert(queued)
+        let s = queued   // immutable copy for the detached task
         guard FileManager.default.fileExists(atPath: s.fileURL.path) else {
             markFailed(s, "file segment không còn trên máy", permanent: true); return
         }
@@ -227,8 +228,7 @@ final class UploadService: NSObject, ObservableObject {
     }
 
     private func confirm(_ seg: LocalSegment, serverId: String) {
-        var s = seg
-        s.state = .uploaded   // keep; a second pump() while confirming is harmless (idempotent on server)
+        let s = seg   // a second pump() while confirming is harmless (confirm is idempotent on the server)
         Task.detached { [weak self] in
             guard let self else { return }
             do {
@@ -243,8 +243,9 @@ final class UploadService: NSObject, ObservableObject {
             } catch let e as APIError where e.code == "SIZE_MISMATCH" || e.code == "NOT_UPLOADED" {
                 // Object on storage is wrong/missing: re-register and upload again.
                 self.queue.async {
-                    s.uploadURL = nil; s.state = .queued; s.attempts += 1; s.lastError = e.localizedDescription; s.updatedAt = Date()
-                    self.store.upsert(s)
+                    var u = s
+                    u.uploadURL = nil; u.state = .queued; u.attempts += 1; u.lastError = e.localizedDescription; u.updatedAt = Date()
+                    self.store.upsert(u)
                     Log.upload.ui("upload", "seg \(s.seq) confirm: \(e.code ?? "") → upload lại")
                     self.pumpLocked()
                 }
@@ -303,7 +304,7 @@ final class UploadService: NSObject, ObservableObject {
     }
 
     private func maybeFinishLocked(recordingLocalId: String) {
-        guard var rec = store.recording(recordingLocalId), rec.state == .uploading, let serverId = rec.serverId,
+        guard let rec = store.recording(recordingLocalId), rec.state == .uploading, let serverId = rec.serverId,
               let count = rec.segmentCount, !finishing.contains(recordingLocalId) else { return }
         let segs = store.segments(of: recordingLocalId)
         let done = segs.filter { $0.state.isDone }
@@ -318,10 +319,11 @@ final class UploadService: NSObject, ObservableObject {
             do {
                 let res = try await self.api.finish(recordingId: serverId, FinishRequest(segmentCount: count, durationMs: rec.durationMs, partial: partial))
                 self.queue.async {
-                    rec.state = res.recording.status == "validated" || res.recording.status == "completed" ? .completed : .finishing
-                    rec.serverStatus = res.recording.status
-                    rec.finishedAt = Date()
-                    self.store.update(rec)
+                    var done = rec
+                    done.state = res.recording.status == "validated" || res.recording.status == "completed" ? .completed : .finishing
+                    done.serverStatus = res.recording.status
+                    done.finishedAt = Date()
+                    self.store.update(done)
                     self.finishing.remove(recordingLocalId)
                     Log.upload.ui("upload", "finish \(serverId.prefix(8)): \(res.recording.status), assembling=\(res.assembling)")
                     DispatchQueue.main.async { self.onRecordingFinished?(recordingLocalId, .success(res)) }
@@ -331,8 +333,9 @@ final class UploadService: NSObject, ObservableObject {
                     self.finishing.remove(recordingLocalId)
                     let api = error as? APIError
                     if let api, !api.isRetryable, api.status != 401 {
-                        rec.state = .failed; rec.error = api.localizedDescription
-                        self.store.update(rec)
+                        var failed = rec
+                        failed.state = .failed; failed.error = api.localizedDescription
+                        self.store.update(failed)
                     }
                     Log.upload.ui("upload", "finish lỗi: \(error.localizedDescription)")
                     DispatchQueue.main.async { self.onRecordingFinished?(recordingLocalId, .failure(error)) }

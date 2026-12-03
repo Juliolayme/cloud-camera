@@ -1,5 +1,6 @@
 import SwiftUI
 
+@MainActor
 struct LoginView: View {
     @EnvironmentObject private var app: AppState
     @State private var username = ""

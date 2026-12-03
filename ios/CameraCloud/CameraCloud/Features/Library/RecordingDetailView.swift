@@ -1,6 +1,7 @@
 import SwiftUI
 import AVKit
 
+@MainActor
 struct RecordingDetailView: View {
     @EnvironmentObject private var app: AppState
     let serverId: String?

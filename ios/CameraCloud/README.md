@@ -29,6 +29,11 @@ xcodebuild -project CameraCloud.xcodeproj -scheme CameraCloud -destination 'gene
 xcodebuild -project CameraCloud.xcodeproj -scheme CameraCloud -destination 'platform=iOS Simulator,name=iPhone 15' test   # unit test (không cần camera)
 ```
 
+## CI (GitHub Actions)
+`.github/workflows/ci.yml` job **ios** chạy trên `macos-15`: `xcodegen generate` → build cho iOS Simulator (không ký) → XCTest.
+Kết quả test tải về được ở artifact `ios-test-results` (`.xcresult`). Job này chỉ chứng minh mã **biên dịch và unit test qua**;
+camera/upload nền vẫn phải thử trên iPhone thật.
+
 ## Kiến trúc (xem `docs/adr/0001…0005`, `docs/video-pipeline.md`, `docs/upload-recovery.md`)
 ```
 App/            CameraCloudApp (AppDelegate nhận background URLSession), AppState (DI), RootView
