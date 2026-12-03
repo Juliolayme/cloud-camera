@@ -16,7 +16,8 @@ export default function SupportPage() {
         <h2>Liên hệ</h2>
         <p>
           Email: <a href={`mailto:${info.email}?subject=${subject}`}>{info.email}</a>
-          {info.phone ? <> · Điện thoại: {info.phone}</> : null}. Giờ hỗ trợ: giờ hành chính ({info.country}). Chúng tôi trả lời trong 2 ngày làm việc.
+          {info.phone ? <> · Điện thoại: {info.phone}</> : null}
+          {info.address ? <> · Địa chỉ: {info.address}</> : null}. Giờ hỗ trợ: giờ hành chính ({info.country}). Chúng tôi trả lời trong 2 ngày làm việc.
         </p>
         <h2>Xoá tài khoản và dữ liệu</h2>
         <p>

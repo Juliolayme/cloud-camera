@@ -90,7 +90,11 @@ export default function PrivacyPage() {
       </section>
       <section>
         <h2>10. Liên hệ</h2>
-        <p>{info.orgName} · {info.address} · <a href={`mailto:${info.email}`}>{info.email}</a>{info.phone ? ` · ${info.phone}` : ""}</p>
+        <p>
+          {info.orgName}
+          {info.address ? ` · ${info.address}` : ""} · <a href={`mailto:${info.email}`}>{info.email}</a>
+          {info.phone ? ` · ${info.phone}` : ""}
+        </p>
       </section>
 
       <hr />
@@ -149,7 +153,11 @@ export default function PrivacyPage() {
         <h3>9. Changes</h3>
         <p>When this policy changes we update the date at the top of this page and notify users in the App for material changes.</p>
         <h3>10. Contact</h3>
-        <p>{info.orgName} · {info.address} · <a href={`mailto:${info.email}`}>{info.email}</a>{info.phone ? ` · ${info.phone}` : ""}</p>
+        <p>
+          {info.orgName}
+          {info.address ? ` · ${info.address}` : ""} · <a href={`mailto:${info.email}`}>{info.email}</a>
+          {info.phone ? ` · ${info.phone}` : ""}
+        </p>
       </section>
     </LegalPage>
   );

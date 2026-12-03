@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { LegalInfo } from "@/lib/shared/legal";
+import { contactLine, type LegalInfo } from "@/lib/shared/legal";
 
 /** Shared chrome for the public legal pages (no login required, readable by App Review). */
 export default function LegalPage({ title, titleEn, info, children }: { title: string; titleEn: string; info: LegalInfo; children: React.ReactNode }) {
@@ -21,8 +21,7 @@ export default function LegalPage({ title, titleEn, info, children }: { title: s
         {children}
       </div>
       <p className="muted" style={{ fontSize: 12 }}>
-        © {new Date(info.updatedAt).getFullYear()} {info.orgName}. Liên hệ / Contact: {info.email}
-        {info.phone ? ` · ${info.phone}` : ""} · {info.address}
+        © {new Date(info.updatedAt).getFullYear()} {info.orgName}. Liên hệ / Contact: {contactLine(info).replace(`${info.orgName} · `, "")}
       </p>
     </main>
   );
