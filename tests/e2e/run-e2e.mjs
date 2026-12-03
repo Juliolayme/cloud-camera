@@ -80,7 +80,7 @@ try {
   console.log(`backend: ${backend}`);
 
   await new Promise((resolve, reject) => {
-    const c = spawn("npx", ["tsx", "--conditions=react-server", "scripts/create-user.ts", "tester"], { cwd: root, env: { ...env, CC_USER_PASSWORD: "tester-password-123" }, stdio: "inherit" });
+    const c = spawn("npx", ["tsx", "--conditions=react-server", "scripts/create-user.ts", "tester", "--admin"], { cwd: root, env: { ...env, CC_USER_PASSWORD: "tester-password-123" }, stdio: "inherit" });
     c.on("exit", (code) => (code === 0 ? resolve() : reject(new Error("create-user failed"))));
   });
 
@@ -143,6 +143,47 @@ try {
     if (head.status !== 206 || head.len !== "100") { console.error("E2E FAILED: range download"); process.exit(1); }
     const objects = fs.readdirSync(path.join(work, "videos", "objects"), { recursive: true }).filter((f) => String(f).endsWith(".mp4"));
     console.log("objects on disk:", objects);
+  }
+  // ---- admin: dashboard, playback page, delete ----
+  if (rec) {
+    const ov = await page.evaluate(async () => (await fetch("/api/admin/overview")).json());
+    const adminList = await page.evaluate(async () => (await fetch("/api/admin/recordings")).json());
+    console.log("admin overview:", JSON.stringify(ov));
+    if (!adminList.recordings?.some((r) => r.id === rec.id && r.username === "tester")) throw new Error("admin list missing the recording");
+    await page.goto(`http://localhost:${APP_PORT}/admin`);
+    await page.getByText(/Quản trị/).first().waitFor({ timeout: 15000 });
+    await page.getByRole("link", { name: /Xem/ }).first().waitFor({ timeout: 15000 });
+    await page.screenshot({ path: path.join(work, "05-admin.png") });
+    await page.getByRole("link", { name: /Xem/ }).first().click();
+    await page.locator("video").waitFor({ timeout: 15000 });
+    const media = await page.locator("video").evaluate(
+      (v) =>
+        new Promise((resolve) => {
+          const done = () => resolve({ readyState: v.readyState, duration: v.duration, w: v.videoWidth, h: v.videoHeight, err: v.error?.code ?? null });
+          if (v.readyState >= 1) return done();
+          v.addEventListener("loadedmetadata", done, { once: true });
+          v.addEventListener("error", done, { once: true });
+          setTimeout(done, 15000);
+        }),
+    );
+    console.log("playback metadata:", JSON.stringify(media));
+    await page.screenshot({ path: path.join(work, "06-player.png") });
+    if (media.err !== null || !(media.duration > 0)) throw new Error("player could not load the recording");
+    const del = await page.evaluate(async (id) => {
+      const r = await fetch(`/api/recordings/${id}`, { method: "DELETE" });
+      return { status: r.status, body: await r.json() };
+    }, rec.id);
+    console.log("delete:", JSON.stringify(del));
+    if (del.status !== 200) throw new Error("delete failed");
+    const after = await page.evaluate(async () => (await fetch("/api/admin/recordings")).json());
+    if (after.recordings.some((r) => r.id === rec.id)) throw new Error("recording still listed after delete");
+    if (backend === "local") {
+      const left = fs.readdirSync(path.join(work, "videos", "objects"), { recursive: true }).filter((f) => String(f).endsWith(".mp4"));
+      if (left.length !== 0) throw new Error(`object still on disk after delete: ${left}`);
+      console.log("object removed from disk after delete");
+    }
+    const auditLog = await page.evaluate(async () => (await fetch("/api/admin/audit")).json());
+    if (!auditLog.entries?.some((e) => e.action === "recording.delete")) throw new Error("audit entry missing");
   }
   console.log(`\nartifacts in ${work}`);
 

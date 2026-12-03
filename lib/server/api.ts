@@ -74,6 +74,17 @@ export async function requireUser(req: Request): Promise<AuthUser> {
   return user;
 }
 
+export async function requireAdmin(req: Request): Promise<AuthUser> {
+  const user = await requireUser(req);
+  if (user.role !== "admin") throw new HttpError(403, "FORBIDDEN", "Admin only");
+  return user;
+}
+
+/** Owners see their own recordings; admins see everyone's. */
+export function canAccessRecording(user: AuthUser, rec: { user_id: string }): boolean {
+  return rec.user_id === user.id || user.role === "admin";
+}
+
 export async function enforceRateLimit(scope: string, key: string, policy: { limit: number; windowMs: number }) {
   const r = rateLimit(`${scope}:${key}`, policy.limit, policy.windowMs);
   if (!r.allowed) {

@@ -23,7 +23,7 @@ function buildCsp(): string {
     `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
-    "media-src 'self' blob: mediastream:",
+    `media-src 'self' blob: mediastream: ${r2Origins.join(" ")}`,
     `connect-src 'self' ${r2Origins.join(" ")}`,
     "worker-src 'self' blob:",
     "frame-ancestors 'none'",

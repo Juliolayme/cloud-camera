@@ -185,3 +185,19 @@ pre.log {
 .pwrow { display: flex; gap: 8px; }
 .pwrow input { flex: 1; min-width: 0; }
 .pwrow button { flex: none; padding: 0 14px; }
+
+/* ---------- admin / player ---------- */
+.app.wide { max-width: 960px; }
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+@media (min-width: 640px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
+.tile { background: var(--panel); border-radius: var(--radius); padding: 12px; }
+.tile .label { color: var(--muted); font-size: 12px; }
+.tile .value { font-size: 22px; font-weight: 600; margin-top: 2px; }
+.tile .sub { color: var(--muted); font-size: 12px; }
+.tabs { display: flex; gap: 8px; }
+.tabs button { flex: 1; padding: 10px; }
+button.small { padding: 6px 10px; font-size: 13px; border-radius: 8px; }
+.btn { display: block; padding: 14px 18px; border-radius: var(--radius); background: var(--panel-2); color: var(--text); text-decoration: none; }
+.btn.primary { background: var(--accent); color: #fff; font-weight: 600; }
+.player { background: #000; border-radius: var(--radius); overflow: hidden; }
+.player video { width: 100%; max-height: 70dvh; display: block; background: #000; }

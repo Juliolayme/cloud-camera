@@ -157,7 +157,7 @@ function Hud({ s }: { s: Snapshot }) {
   );
 }
 
-export default function RecorderScreen({ username }: { username: string }) {
+export default function RecorderScreen({ username, isAdmin = false }: { username: string; isAdmin?: boolean }) {
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [ctrl] = useState(() => new RecorderController());
@@ -349,6 +349,7 @@ export default function RecorderScreen({ username }: { username: string }) {
               <strong>{username}</strong>
               <span style={{ display: "flex", gap: 14 }}>
                 <Link href="/recordings">Bản ghi</Link>
+                {isAdmin && <Link href="/admin">Quản trị</Link>}
                 <a
                   href="#"
                   onClick={async (e) => {

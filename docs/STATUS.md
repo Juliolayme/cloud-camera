@@ -28,6 +28,8 @@ Cập nhật: 2026-12-03. Môi trường phát triển: Linux container, Node 22
 - CSP runtime, header bảo mật, không log secret/URL ký.
 - UI camera full màn hình (HUD góc trái, nút quay tròn, đổi camera, chip chất lượng mặc định 1080p60, sheet nhật ký) — e2e đọc log qua sheet.
 - Đo băng thông upload khi mở app (`/api/net-test`), e2e kiểm tra có dòng `net-test: upload ~N Mbps` trong log. Số đo trên Chromium/localhost không nói gì về 4G/Wi-Fi thật.
+- Admin: `/admin` (tổng quan, danh sách video mọi người, lọc, xem/tải/kiểm tra lại/xoá, khoá tài khoản, đổi vai trò, audit log) và trang phát `/recordings/<id>`. E2e: tester là admin, dashboard hiện bản ghi, `<video>` nạp metadata 1920×1080 từ `/download`, DELETE xoá row + file trên đĩa, audit có `recording.delete`.
+- `download`/`status`/`validate` cho phép admin truy cập bản ghi của người khác; người thường vẫn chỉ thấy của mình (404 cho id lạ).
 - `fallingBehind` chỉ bật khi có part thật đang xếp hàng (upload theo part là dạng bùng nổ, uploader rảnh giữa các part là bình thường).
 
 ## Đã triển khai nhưng **chưa thể kiểm chứng** ở đây

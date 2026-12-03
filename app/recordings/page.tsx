@@ -7,5 +7,5 @@ export const dynamic = "force-dynamic";
 export default async function RecordingsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  return <RecordingsList />;
+  return <RecordingsList isAdmin={user.role === "admin"} />;
 }

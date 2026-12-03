@@ -1,5 +1,9 @@
 import type {
+  AdminOverview,
+  AdminRecording,
+  AdminUser,
   ApiError,
+  AuditEntryDto,
   CompleteMultipartRequest,
   CompleteMultipartResponse,
   CreateRecordingRequest,
@@ -68,4 +72,18 @@ export const api = {
   download: (id: string) => call<{ url: string; expiresAt: string }>("GET", `/api/recordings/${id}/download`),
   validate: (id: string) => call<{ queued: boolean }>("POST", `/api/recordings/${id}/validate`, {}),
   storage: () => call<{ backend: "local" | "s3"; freeBytes: number | null; totalBytes: number | null }>("GET", "/api/storage"),
+  getRecording: (id: string) => call<{ recording: RecordingSummary }>("GET", `/api/recordings/${id}`),
+  deleteRecording: (id: string) => call<{ deleted: true; id: string }>("DELETE", `/api/recordings/${id}`, undefined, 60_000),
+  admin: {
+    overview: () => call<AdminOverview>("GET", "/api/admin/overview"),
+    recordings: (q: { user?: string; status?: string; limit?: number; offset?: number } = {}) => {
+      const p = new URLSearchParams();
+      for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== "") p.set(k, String(v));
+      const qs = p.toString();
+      return call<{ recordings: AdminRecording[] }>("GET", `/api/admin/recordings${qs ? `?${qs}` : ""}`);
+    },
+    users: () => call<{ users: AdminUser[] }>("GET", "/api/admin/users"),
+    patchUser: (id: string, body: { disabled?: boolean; role?: "user" | "admin" }) => call<{ user: AdminUser }>("PATCH", `/api/admin/users/${id}`, body),
+    audit: () => call<{ entries: AuditEntryDto[] }>("GET", "/api/admin/audit"),
+  },
 };

@@ -1,0 +1,28 @@
+import { z } from "zod";
+import { clientIp, handle, HttpError, json, parseBody, requireAdmin, routeId } from "@/lib/server/api";
+import { listUsers, setUserDisabled, setUserRole } from "@/lib/server/auth";
+import { audit } from "@/lib/server/audit";
+
+type Ctx = { params: Promise<{ id: string }> };
+const Body = z.object({ disabled: z.boolean().optional(), role: z.enum(["user", "admin"]).optional() });
+
+/** PATCH /api/admin/users/:id — enable/disable a login or change its role. Cannot target yourself. */
+export const PATCH = handle<Ctx>(async (req, ctx) => {
+  const admin = await requireAdmin(req);
+  const id = await routeId(ctx);
+  const body = await parseBody(req, Body);
+  if (id === admin.id) throw new HttpError(400, "SELF", "Cannot change your own account here");
+  const target = listUsers().find((u) => u.id === id);
+  if (!target) throw new HttpError(404, "NOT_FOUND", "User not found");
+  const ip = await clientIp();
+  if (body.disabled !== undefined) {
+    setUserDisabled(id, body.disabled);
+    audit({ actorId: admin.id, action: body.disabled ? "user.disable" : "user.enable", targetType: "user", targetId: id, metadata: { username: target.username }, ip });
+  }
+  if (body.role !== undefined) {
+    setUserRole(id, body.role);
+    audit({ actorId: admin.id, action: "user.role", targetType: "user", targetId: id, metadata: { username: target.username, role: body.role }, ip });
+  }
+  const user = listUsers().find((u) => u.id === id);
+  return json({ user });
+});

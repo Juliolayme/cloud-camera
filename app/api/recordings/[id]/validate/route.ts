@@ -1,5 +1,5 @@
-import { handle, HttpError, json, requireUser, routeId } from "@/lib/server/api";
-import { getOwnedRecording, toSummary } from "@/lib/server/recordings-repo";
+import { canAccessRecording, handle, HttpError, json, requireUser, routeId } from "@/lib/server/api";
+import { getRecording, toSummary } from "@/lib/server/recordings-repo";
 import { enqueueValidation, validationQueueLength } from "@/lib/server/validation/queue";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -8,8 +8,8 @@ type Ctx = { params: Promise<{ id: string }> };
 export const POST = handle<Ctx>(async (req, ctx) => {
   const user = await requireUser(req);
   const id = await routeId(ctx);
-  const rec = getOwnedRecording(id, user.id);
-  if (!rec) throw new HttpError(404, "NOT_FOUND", "Recording not found");
+  const rec = getRecording(id);
+  if (!rec || !canAccessRecording(user, rec)) throw new HttpError(404, "NOT_FOUND", "Recording not found");
   if (!["completed", "validated"].includes(rec.status)) {
     throw new HttpError(409, "BAD_STATE", `Recording is ${rec.status}; only completed recordings can be validated`);
   }

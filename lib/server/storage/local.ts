@@ -160,6 +160,10 @@ export class LocalStorage implements StorageBackend {
     return { etag: `"${uploadId}-${sorted.length}"` };
   }
 
+  async deleteObject(key: string): Promise<void> {
+    await fsp.rm(this.objectPath(key), { force: true });
+  }
+
   async abortMultipartUpload(_key: string, uploadId: string): Promise<void> {
     await fsp.rm(this.uploadDir(uploadId), { recursive: true, force: true });
   }

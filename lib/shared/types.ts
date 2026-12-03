@@ -39,6 +39,46 @@ export interface RecordingSummary {
   errorMessage: string | null;
 }
 
+/** Admin view of a recording: summary plus owner and device info. */
+export interface AdminRecording extends RecordingSummary {
+  userId: string;
+  username: string;
+  device: string | null;
+  qualityMode: string | null;
+}
+
+export interface AdminUser {
+  id: string;
+  username: string;
+  role: string;
+  disabled: boolean;
+  createdAt: string;
+  recordings: number;
+  bytes: number;
+  lastRecordingAt: string | null;
+}
+
+export interface AdminOverview {
+  users: number;
+  disabledUsers: number;
+  recordings: number;
+  activeRecordings: number;
+  storedBytes: number;
+  storage: { backend: "local" | "s3"; freeBytes: number | null; totalBytes: number | null };
+}
+
+export interface AuditEntryDto {
+  id: number;
+  actorId: string | null;
+  actorName: string | null;
+  action: string;
+  targetType: string;
+  targetId: string | null;
+  metadata: Record<string, unknown> | null;
+  ip: string | null;
+  createdAt: string;
+}
+
 export interface UploadedPart {
   partNumber: number;
   etag: string;

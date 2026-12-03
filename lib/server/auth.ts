@@ -66,6 +66,15 @@ export function createUser(
   return { id, username, role };
 }
 
+export function setUserDisabled(userId: string, disabled: boolean, database: Database.Database = getDb()): void {
+  database.prepare("UPDATE users SET disabled_at = ? WHERE id = ?").run(disabled ? new Date().toISOString() : null, userId);
+  if (disabled) database.prepare("DELETE FROM auth_sessions WHERE user_id = ?").run(userId);
+}
+
+export function setUserRole(userId: string, role: "user" | "admin", database: Database.Database = getDb()): void {
+  database.prepare("UPDATE users SET role = ? WHERE id = ?").run(role, userId);
+}
+
 export function setUserPassword(username: string, password: string, database: Database.Database = getDb()): void {
   database.prepare("UPDATE users SET password_hash = ? WHERE username = ?").run(hashPassword(password), username);
 }

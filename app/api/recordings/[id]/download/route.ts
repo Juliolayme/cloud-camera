@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { Readable } from "node:stream";
-import { handle, HttpError, json, requireUser, routeId } from "@/lib/server/api";
-import { getOwnedRecording } from "@/lib/server/recordings-repo";
+import { canAccessRecording, handle, HttpError, json, requireUser, routeId } from "@/lib/server/api";
+import { getRecording } from "@/lib/server/recordings-repo";
 import { getStorage } from "@/lib/server/storage";
 import { extensionForMime } from "@/lib/server/storage/keys";
 
@@ -15,8 +15,8 @@ type Ctx = { params: Promise<{ id: string }> };
 export const GET = handle<Ctx>(async (req, ctx) => {
   const user = await requireUser(req);
   const id = await routeId(ctx);
-  const rec = getOwnedRecording(id, user.id);
-  if (!rec) throw new HttpError(404, "NOT_FOUND", "Recording not found");
+  const rec = getRecording(id);
+  if (!rec || !canAccessRecording(user, rec)) throw new HttpError(404, "NOT_FOUND", "Recording not found");
   if (!["completed", "validating", "validated"].includes(rec.status)) {
     throw new HttpError(409, "BAD_STATE", `Recording is ${rec.status}; no finished object to download`);
   }

@@ -217,6 +217,7 @@ sudo docker compose exec -e CC_USER_PASSWORD='mat-khau-dai-hon-10-ky-tu' app clo
 # cách 3: đưa mật khẩu qua stdin
 echo 'mat-khau-dai-hon-10-ky-tu' | sudo docker compose exec -T app cloud-camera user:create tenuser
 
+# tài khoản --admin mới vào được trang /admin (xem video mọi người, khoá tài khoản, xoá). Cấp quyền sau cũng được trong /admin → Người dùng.
 # đổi / đặt lại mật khẩu (cùng 3 cách nhập), liệt kê user
 sudo docker compose exec -it app cloud-camera user:password tenuser
 sudo docker compose exec -T app cloud-camera user:list

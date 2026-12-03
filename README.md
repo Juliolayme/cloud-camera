@@ -18,7 +18,9 @@ Hai backend lưu trữ, chọn bằng `STORAGE_BACKEND`:
 - Validation sau upload bằng **ffprobe**: đếm packet, phân tích khoảng cách timestamp, phân biệt `avg_frame_rate` / `r_frame_rate`, kết luận `PASS_1080P_60 | PASS_1080P_30 | BELOW_TARGET | VALIDATION_FAILED`.
 - UI kiểu app camera: preview full màn hình, thông số nhỏ góc trên-trái (track/preview FPS, bitrate, tốc độ quay vs upload, part đang gom, hàng đợi, mạng), nút quay tròn, nút đổi camera, chip chất lượng (mặc định 1080p60), sheet thông tin/nhật ký. Không có progress bar giả.
 - Đo băng thông upload khi mở app (POST 2 MiB tới `/api/net-test`) và báo "mạng tốt / sát ngưỡng / yếu" so với bitrate của chế độ đang chọn; đo lại khi có mạng trở lại hoặc bấm "Đo lại".
-- Script dọn multipart bỏ dở, script validate thủ công, script tạo user.
+- Trang xem video `/recordings/<id>`: phát trực tiếp từ server (Range) hoặc qua presigned URL, tải về, xoá (chủ sở hữu hoặc admin).
+- Trang quản trị `/admin` (tài khoản `--admin`): tổng quan (người dùng, bản ghi, dung lượng, đĩa trống), danh sách video của mọi người lọc theo người/trạng thái, xem/tải/kiểm tra lại/xoá, khoá/mở khoá tài khoản, cấp/bỏ quyền admin, nhật ký hành động (audit log).
+- Script dọn multipart bỏ dở, script validate thủ công, script tạo user / đặt lại mật khẩu / liệt kê.
 
 ## Cấu trúc
 

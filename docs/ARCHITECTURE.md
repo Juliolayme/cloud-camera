@@ -108,6 +108,12 @@ PAUSED: trạng thái UI khi recorder pause (upload vẫn chạy)
 | POST | `/api/recordings/:id/multipart/sign-part` | `partNumber`, `size`, `ack[]`; kiểm tra tổng dung lượng; local: kiểm tra đĩa trống |
 | PUT | `/api/recordings/:id/multipart/part/:n` | **local only**: body thô của part, stream ra đĩa, trả `ETag` |
 | GET | `/api/storage` | backend + đĩa trống (UI hiển thị) |
+| GET/DELETE | `/api/recordings/:id` | chi tiết / xoá (chủ sở hữu hoặc admin; abort multipart dở, xoá object, xoá row, ghi audit) |
+| GET | `/api/admin/overview` | số người dùng, bản ghi, dung lượng, đĩa (admin) |
+| GET | `/api/admin/recordings?user=&status=&limit=&offset=` | mọi bản ghi kèm username, thiết bị, chế độ (admin) |
+| GET | `/api/admin/users` | người dùng + số bản ghi / dung lượng (admin) |
+| PATCH | `/api/admin/users/:id` | `{disabled?, role?}`; không tự sửa chính mình; khoá = xoá mọi session (admin) |
+| GET | `/api/admin/audit` | 200 hành động gần nhất (admin) |
 | GET/POST | `/api/net-test` | đo RTT (GET) và băng thông upload (POST tối đa 8 MiB, server drain stream không buffer); rate limit 60/10 phút/user |
 | GET | `/api/recordings/:id/multipart/list-parts` | nguồn sự thật từ R2; đồng bộ DB |
 | POST | `/api/recordings/:id/multipart/complete` | đối chiếu ListParts, yêu cầu 1..N liên tục, part ≥ 5 MiB và cùng kích thước trừ cuối, idempotent nếu đã completed; `partial: true` (chỉ recovery) cho phép bỏ part rời rạc |

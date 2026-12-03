@@ -44,6 +44,8 @@ export interface StorageBackend {
   completeMultipartUpload(key: string, uploadId: string, parts: UploadedPart[]): Promise<{ etag: string | null }>;
   abortMultipartUpload(key: string, uploadId: string): Promise<void>;
   headObject(key: string): Promise<ObjectInfo>;
+  /** Delete the finished object (no-op if absent). */
+  deleteObject(key: string): Promise<void>;
   /** Readable stream of the whole object (validation in "download" mode). */
   getObjectStream(key: string): Promise<{ body: Readable; size: number | null }>;
   /** Local path of the object if it lives on this machine (lets ffprobe read it directly). */

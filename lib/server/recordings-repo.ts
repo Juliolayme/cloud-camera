@@ -104,6 +104,68 @@ export function listRecordingsForUser(userId: string, limit = 50, db: Database.D
   return rows.map(parseRow);
 }
 
+export interface AdminRecordingFilter {
+  userId?: string;
+  status?: RecordingStatus;
+  limit?: number;
+  offset?: number;
+}
+
+/** All recordings (admin), newest first, with the owner's username. */
+export function listAllRecordings(
+  f: AdminRecordingFilter = {},
+  db: Database.Database = getDb(),
+): (RecordingRecord & { username: string })[] {
+  const where: string[] = [];
+  const args: unknown[] = [];
+  if (f.userId) {
+    where.push("r.user_id = ?");
+    args.push(f.userId);
+  }
+  if (f.status) {
+    where.push("r.status = ?");
+    args.push(f.status);
+  }
+  const sql =
+    "SELECT r.*, u.username FROM recordings r JOIN users u ON u.id = r.user_id" +
+    (where.length ? ` WHERE ${where.join(" AND ")}` : "") +
+    " ORDER BY r.created_at DESC LIMIT ? OFFSET ?";
+  args.push(Math.min(Math.max(f.limit ?? 100, 1), 500), Math.max(f.offset ?? 0, 0));
+  const rows = db.prepare(sql).all(...args) as (RecordingRow & { username: string })[];
+  return rows.map((r) => ({ ...parseRow(r), username: r.username }));
+}
+
+export interface UserUsage {
+  userId: string;
+  recordings: number;
+  bytes: number;
+  lastRecordingAt: string | null;
+}
+
+/** Per-user recording count / stored bytes (finished files only), for the admin overview. */
+export function usageByUser(db: Database.Database = getDb()): Map<string, UserUsage> {
+  const rows = db
+    .prepare(
+      "SELECT user_id, COUNT(*) AS n, COALESCE(SUM(file_size), 0) AS bytes, MAX(created_at) AS last FROM recordings GROUP BY user_id",
+    )
+    .all() as { user_id: string; n: number; bytes: number; last: string | null }[];
+  return new Map(rows.map((r) => [r.user_id, { userId: r.user_id, recordings: r.n, bytes: r.bytes, lastRecordingAt: r.last }]));
+}
+
+export function totals(db: Database.Database = getDb()): { recordings: number; bytes: number; active: number } {
+  const r = db
+    .prepare(
+      "SELECT COUNT(*) AS n, COALESCE(SUM(file_size), 0) AS bytes, SUM(CASE WHEN status IN ('created','uploading','completing') THEN 1 ELSE 0 END) AS active FROM recordings",
+    )
+    .get() as { n: number; bytes: number; active: number | null };
+  return { recordings: r.n, bytes: r.bytes, active: r.active ?? 0 };
+}
+
+/** Remove the DB row (parts cascade). The caller deletes the object / aborts the upload first. */
+export function deleteRecordingRow(id: string, db: Database.Database = getDb()) {
+  db.prepare("DELETE FROM recordings WHERE id = ?").run(id);
+}
+
 export function countActiveRecordings(userId: string, db: Database.Database = getDb()): number {
   const r = db
     .prepare(

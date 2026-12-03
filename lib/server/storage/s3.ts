@@ -7,6 +7,7 @@ import {
   CompleteMultipartUploadCommand,
   AbortMultipartUploadCommand,
   HeadObjectCommand,
+  DeleteObjectCommand,
   GetObjectCommand,
   ListMultipartUploadsCommand,
   type CompletedPart,
@@ -110,6 +111,11 @@ export async function completeMultipartUpload(key: string, uploadId: string, par
   return { etag: res.ETag ?? null };
 }
 
+export async function deleteObject(key: string): Promise<void> {
+  const env = getEnv();
+  await getR2().send(new DeleteObjectCommand({ Bucket: env.R2_BUCKET!, Key: key }));
+}
+
 export async function abortMultipartUpload(key: string, uploadId: string) {
   await getR2().send(new AbortMultipartUploadCommand({ Bucket: bucket(), Key: key, UploadId: uploadId }));
 }
@@ -169,6 +175,7 @@ export class S3Storage implements StorageBackend {
   listParts = listParts;
   completeMultipartUpload = completeMultipartUpload;
   abortMultipartUpload = abortMultipartUpload;
+  deleteObject = deleteObject;
   async headObject(key: string): Promise<ObjectInfo> {
     return headObject(key);
   }

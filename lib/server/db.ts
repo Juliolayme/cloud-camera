@@ -67,6 +67,18 @@ CREATE TABLE IF NOT EXISTS recording_parts (
   uploaded_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   PRIMARY KEY (recording_id, part_number)
 );
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  actor_id     TEXT,
+  action       TEXT NOT NULL,
+  target_type  TEXT NOT NULL,
+  target_id    TEXT,
+  metadata     TEXT,
+  ip           TEXT,
+  created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at DESC);
 `;
 
 let db: Database.Database | null = null;
