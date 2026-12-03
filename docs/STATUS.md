@@ -85,7 +85,7 @@ Cập nhật: 2026-12-03. Môi trường phát triển: Linux container, Node 22
 | Hạng mục | Trạng thái | Bằng chứng / giới hạn |
 | --- | --- | --- |
 | Backend v1 cho app (devices, Bearer+refresh, segment PUT/confirm, heartbeat, finish → ffmpeg ghép → ffprobe, playlist HLS, admin live/devices) | **Đã kiểm chứng trên Node** | `tests/app-tokens.test.ts`, `tests/segments.test.ts`, `tests/e2e/run-segments-e2e.mjs` (local + `E2E_BACKEND=s3` mock): 3 segment 1080p60 → `PASS_1080P_60`, refresh reuse, thu hồi thiết bị, playlist live |
-| Mã nguồn app (SwiftUI + AVFoundation, ~3 400 dòng, 6 file XCTest) | **Đã viết, CHƯA biên dịch** | không có Xcode/Swift trong môi trường; có thể còn lỗi biên dịch — build theo `ios/CameraCloud/README.md` |
+| Mã nguồn app (SwiftUI + AVFoundation, ~3 400 dòng, 6 file XCTest) | **Biên dịch OK, 27 unit test pass** trên GitHub Actions (macos-15, Xcode 16.4, iOS Simulator) | chưa chạy trên iPhone thật; camera/upload nền chưa kiểm chứng |
 | 1080p60 trên iPhone 11/12 | **Chưa kiểm chứng** | thiết kế khoá 60 fps + HUD báo FPS thật; cần đo máy thật |
 | Upload nền sau khi khoá máy/đóng app | **Chưa kiểm chứng** | dùng background URLSession theo đúng API; cần test máy thật |
 | Phục hồi sau crash | **Chưa kiểm chứng** | logic + unit test store; mất tối đa 1 segment đang mở (ADR-0001) |

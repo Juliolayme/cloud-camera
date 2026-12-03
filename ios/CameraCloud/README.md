@@ -1,8 +1,8 @@
 # CameraCloud — app iOS native (SwiftUI + AVFoundation)
 
-> **Trạng thái: mã nguồn đã viết xong, CHƯA được build/chạy.** Môi trường tạo ra mã này không có
-> macOS/Xcode, nên chưa có bằng chứng app biên dịch được hay quay được 1080p60 trên iPhone thật.
-> Các bước dưới đây phải chạy trên Mac. Kết quả thật ghi vào `docs/compatibility-report.md`.
+> **Trạng thái: biên dịch thành công và 27 unit test pass trên GitHub Actions (macos-15, Xcode 16.4, iOS Simulator).**
+> Chưa chạy trên iPhone thật, nên chưa có bằng chứng quay được 1080p60, upload nền hay phục hồi sau crash.
+> Các bước dưới đây chạy trên Mac với máy thật. Kết quả ghi vào `docs/compatibility-report.md`.
 
 ## Yêu cầu
 - macOS 14+, Xcode 15.4+ (Swift 5.9), tài khoản Apple Developer (để chạy trên máy thật / TestFlight).
