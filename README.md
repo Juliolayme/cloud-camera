@@ -1,6 +1,6 @@
 # Cloud Camera — quay video trên Safari iPhone, upload theo luồng lên server của bạn
 
-Web app (Next.js 16 + TypeScript) chạy trên Safari iPhone 11/12 (và trình duyệt khác), quay video với **mục tiêu** 1920×1080 @ 60 fps, bitrate 10–12 Mbps, trong 30–60 phút, và **upload theo luồng** (multipart, part 12 MiB) trong lúc đang quay. Không cần cài app native, không giữ toàn bộ video trên máy.
+Web app (Next.js 16 + TypeScript) chạy trên Safari iPhone 11/12 (và trình duyệt khác), quay video với **mục tiêu** 1920×1080 @ 60 fps, bitrate 10–12 Mbps, trong 30–60 phút, và **upload theo luồng** (multipart, part 8 MiB) trong lúc đang quay. Không cần cài app native, không giữ toàn bộ video trên máy.
 
 Hai backend lưu trữ, chọn bằng `STORAGE_BACKEND`:
 - **`local` (mặc định)** — video nằm trên đĩa của chính server (AWS Lightsail / VPS). iPhone PUT part thẳng vào server cùng origin, không CORS, không presigned URL. Hướng dẫn: [docs/LIGHTSAIL.md](docs/LIGHTSAIL.md).
@@ -13,10 +13,11 @@ Hai backend lưu trữ, chọn bằng `STORAGE_BACKEND`:
 - Camera sau mặc định, đổi camera trước/sau, chọn chế độ chất lượng (1080p60, 1080p30, 720p60, 720p30).
 - Bậc thang constraint rõ ràng (exact → ideal → 30 fps → bất kỳ), hiển thị `getSettings()` / `getCapabilities()` thực tế.
 - MediaRecorder với MIME type phát hiện bằng `isTypeSupported()` (Safari: MP4/H.264+AAC), bitrate cấu hình.
-- Upload engine: bounded queue, part 8–16 MiB (mặc định 12 MiB), 1–2 upload đồng thời, backpressure 3 mức (cảnh báo → tự pause recorder → dừng an toàn), retry với exponential backoff + jitter, xử lý offline/online, phục hồi phiên multipart khi reload trang.
+- Upload engine: bounded queue, part 8–16 MiB (mặc định 8 MiB), 1–2 upload đồng thời, backpressure 3 mức (cảnh báo → tự pause recorder → dừng an toàn), retry với exponential backoff + jitter, xử lý offline/online, phục hồi phiên multipart khi reload trang.
 - Backend: multipart create/sign/list/complete/abort trên cả hai backend; local: part stream thẳng ra đĩa (hash MD5 khi ghi, ETag như S3, từ chối khi đĩa gần đầy với HTTP 507); s3: presigned URL hết hạn 15 phút, đối chiếu part với bucket trước khi complete. Kiểm tra ownership, rate limit, auth session cookie thật (scrypt + HttpOnly cookie), không bao giờ đưa secret xuống client.
 - Validation sau upload bằng **ffprobe**: đếm packet, phân tích khoảng cách timestamp, phân biệt `avg_frame_rate` / `r_frame_rate`, kết luận `PASS_1080P_60 | PASS_1080P_30 | BELOW_TARGET | VALIDATION_FAILED`.
-- UI mobile-first cho Safari iPhone, hiển thị trạng thái mạng/cloud/hàng đợi/tốc độ, không có progress bar giả.
+- UI kiểu app camera: preview full màn hình, thông số nhỏ góc trên-trái (track/preview FPS, bitrate, tốc độ quay vs upload, part đang gom, hàng đợi, mạng), nút quay tròn, nút đổi camera, chip chất lượng (mặc định 1080p60), sheet thông tin/nhật ký. Không có progress bar giả.
+- Đo băng thông upload khi mở app (POST 2 MiB tới `/api/net-test`) và báo "mạng tốt / sát ngưỡng / yếu" so với bitrate của chế độ đang chọn; đo lại khi có mạng trở lại hoặc bấm "Đo lại".
 - Script dọn multipart bỏ dở, script validate thủ công, script tạo user.
 
 ## Cấu trúc

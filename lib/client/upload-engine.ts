@@ -50,8 +50,13 @@ export interface UploadEngineOptions {
 export interface UploadStats {
   state: UploadState;
   pressure: PressureLevel;
-  /** Bytes buffered + queued + in flight (not yet acknowledged by R2). */
+  /** Bytes buffered + queued + in flight (not yet acknowledged by storage). */
   pendingBytes: number;
+  /** Bytes of the part currently being assembled (0..partSize). */
+  bufferedBytes: number;
+  partSize: number;
+  /** Bytes of in-flight parts already sent on the wire (for a live progress readout). */
+  inflightSentBytes: number;
   queuedParts: number;
   inflightParts: number;
   uploadedParts: number;
@@ -70,6 +75,7 @@ export interface UploadStats {
 interface InflightEntry {
   part: AssembledPart;
   abort: () => void;
+  sent: number;
 }
 
 export class UploadEngine {
@@ -234,13 +240,18 @@ export class UploadEngine {
       state: this.state,
       pressure: this.pressure,
       pendingBytes: this.pendingBytes(),
+      bufferedBytes: this.assembler?.bufferedBytes ?? 0,
+      partSize: this.partSize,
+      inflightSentBytes: [...this.inflight.values()].reduce((n, e) => n + e.sent, 0),
       queuedParts: this.queue.length,
       inflightParts: this.inflight.size,
       uploadedParts: this.completed.size,
       uploadedBytes: this.uploadedBytes,
       uploadMbps: (up * 8) / 1e6,
       generationMbps: (gen * 8) / 1e6,
-      fallingBehind: isFallingBehind(gen, up),
+      // Parts are bursty: the uploader idles between parts, so a rate comparison alone would cry wolf.
+      // Only report falling behind when a finished part is actually waiting for a slot.
+      fallingBehind: this.queue.length > 0 && isFallingBehind(gen, up),
       online: this.online,
       totalRetries: this.totalRetries,
       lastError: this.lastError,
@@ -303,7 +314,7 @@ export class UploadEngine {
   private async uploadPart(part: AssembledPart): Promise<void> {
     const session = this.session!;
     let attempt = 0;
-    const entry: InflightEntry = { part, abort: () => {} };
+    const entry: InflightEntry = { part, abort: () => {}, sent: 0 };
     this.inflight.set(part.partNumber, entry);
     try {
       for (;;) {
@@ -393,9 +404,10 @@ export class UploadEngine {
       xhr.upload.onprogress = (ev) => {
         if (ev.loaded > lastLoaded) {
           // Throughput is measured as bytes leave the device (progress deltas), so the UI
-          // updates smoothly instead of jumping once per 12 MiB part.
+          // updates smoothly instead of jumping once per part.
           this.uploadRate.add(ev.loaded - lastLoaded);
           lastLoaded = ev.loaded;
+          entry.sent = ev.loaded;
           lastProgressAt = performance.now();
         }
       };

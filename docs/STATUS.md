@@ -26,6 +26,9 @@ Cập nhật: 2026-12-03. Môi trường phát triển: Linux container, Node 22
 - Part cùng kích thước chính xác (quy tắc R2) qua `Blob.slice()`; mock S3 và server kiểm tra.
 - Backend `local`: part stream ra đĩa với MD5/ETag, ghép khi complete, ffprobe đọc tại chỗ, download Range, 507 khi đĩa gần đầy (client dừng an toàn, không retry).
 - CSP runtime, header bảo mật, không log secret/URL ký.
+- UI camera full màn hình (HUD góc trái, nút quay tròn, đổi camera, chip chất lượng mặc định 1080p60, sheet nhật ký) — e2e đọc log qua sheet.
+- Đo băng thông upload khi mở app (`/api/net-test`), e2e kiểm tra có dòng `net-test: upload ~N Mbps` trong log. Số đo trên Chromium/localhost không nói gì về 4G/Wi-Fi thật.
+- `fallingBehind` chỉ bật khi có part thật đang xếp hàng (upload theo part là dạng bùng nổ, uploader rảnh giữa các part là bình thường).
 
 ## Đã triển khai nhưng **chưa thể kiểm chứng** ở đây
 
@@ -39,7 +42,7 @@ Cập nhật: 2026-12-03. Môi trường phát triển: Linux container, Node 22
 | Tích hợp Cloudflare R2 thật (chữ ký content-length, CORS, equal-size rule, ListParts phân trang) | không có tài khoản R2 | chạy 1 bản ghi thật, xem nhật ký; nếu PUT 403 thử `R2_BIND_PART_SIZE=false` |
 | Docker image | không có Docker daemon ở đây; người dùng đã chạy được trên Lightsail (Caddy, healthy) | CLI `cloud-camera` trong image: bundle `dist/cli.cjs` đã test từ thư mục standalone (migrate, user:create env/TTY, cleanup, validate) |
 | Quy trình Lightsail (mount disk, nginx, certbot, systemd) | không có tài khoản AWS ở đây | làm theo LIGHTSAIL.md; các lệnh là chuẩn Ubuntu 24.04 nhưng chưa chạy thử trên Lightsail thật |
-| Nginx `proxy_request_buffering off` + PUT 12 MiB từ Safari | chưa có môi trường | kiểm tra log nginx 413/499 khi test iPhone |
+| Nginx `proxy_request_buffering off` + PUT 8 MiB từ Safari | chưa có môi trường | kiểm tra log nginx 413/499 khi test iPhone |
 | Auto-pause khi Wi-Fi yếu | chỉ có unit test ngưỡng | D7 với router giới hạn băng thông |
 | Phục hồi sau reload với R2 thật | chỉ có logic + mock | D19 |
 

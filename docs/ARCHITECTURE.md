@@ -42,6 +42,11 @@ Lớp trừu tượng: `lib/server/storage/{types,local,s3,index}.ts`; các rout
 - `watchTrack()`: `mute`/`unmute`/`ended`/`devicechange`, trả về hàm unsubscribe.
 - `acquireWakeLock()`: Screen Wake Lock, tự xin lại khi `visibilitychange`.
 
+### `lib/client/net-test.ts`
+- `runNetCheck()`: GET nhỏ để đo RTT, rồi POST 2 MiB ngẫu nhiên bằng XHR; Mbps tính từ byte đầu tiên lên dây đến khi có phản hồi.
+- `requiredMbps(quality)` = (video + audio bitrate) × 1,15 overhead; `netVerdict()` = good (≥1,5×) / marginal (≥1×) / poor.
+- Controller chạy khi mở màn hình, khi `online` quay lại, và theo yêu cầu; **không** chạy khi đang quay (sẽ tranh băng thông với upload thật). Kết quả chỉ mang tính tư vấn; backpressure vẫn là cơ chế bảo vệ thật.
+
 ### `lib/client/recorder-engine.ts`
 - Danh sách MIME ứng viên (MP4/H.264 trước, WebM sau), chọn bằng `isTypeSupported()`; fallback về MIME cơ bản nếu constructor từ chối codecs string.
 - `start(timeslice=1000)`; mỗi `dataavailable` được đẩy ngay cho consumer, **không** tích luỹ.
@@ -50,7 +55,7 @@ Lớp trừu tượng: `lib/server/storage/{types,local,s3,index}.ts`; các rout
 - `stats()`: `mimeType`, `videoBitsPerSecond` trình duyệt chọn, tốc độ sinh dữ liệu 10 s, thời gian ghi trừ pause.
 
 ### `lib/client/upload-engine.ts`
-- `PartAssembler` (`part-assembler.ts`): gom chunk đến khi ≥ `partSize` (mặc định 12 MiB, kẹp 8–16 MiB). Không bao giờ emit part < 5 MiB trừ part cuối. `new Blob(chunks)` chỉ là danh sách tham chiếu, không copy.
+- `PartAssembler` (`part-assembler.ts`): gom chunk đến khi ≥ `partSize` (mặc định 8 MiB, kẹp 8–16 MiB). Không bao giờ emit part < 5 MiB trừ part cuối. `new Blob(chunks)` chỉ là danh sách tham chiếu, không copy.
 - Hàng đợi có giới hạn: `pendingBytes = buffered + queued + inflight`. `classifyPressure()` (có hysteresis):
   - `warn` ≥ 48 MiB: UI "upload chậm"
   - `pause` ≥ 96 MiB: controller `recorder.pause()`; tự resume khi về `ok`
@@ -103,6 +108,7 @@ PAUSED: trạng thái UI khi recorder pause (upload vẫn chạy)
 | POST | `/api/recordings/:id/multipart/sign-part` | `partNumber`, `size`, `ack[]`; kiểm tra tổng dung lượng; local: kiểm tra đĩa trống |
 | PUT | `/api/recordings/:id/multipart/part/:n` | **local only**: body thô của part, stream ra đĩa, trả `ETag` |
 | GET | `/api/storage` | backend + đĩa trống (UI hiển thị) |
+| GET/POST | `/api/net-test` | đo RTT (GET) và băng thông upload (POST tối đa 8 MiB, server drain stream không buffer); rate limit 60/10 phút/user |
 | GET | `/api/recordings/:id/multipart/list-parts` | nguồn sự thật từ R2; đồng bộ DB |
 | POST | `/api/recordings/:id/multipart/complete` | đối chiếu ListParts, yêu cầu 1..N liên tục, part ≥ 5 MiB và cùng kích thước trừ cuối, idempotent nếu đã completed; `partial: true` (chỉ recovery) cho phép bỏ part rời rạc |
 | POST | `/api/recordings/:id/multipart/abort` | |

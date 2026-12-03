@@ -10,8 +10,8 @@ export const S3_MIN_PART_SIZE = 5 * MiB; // every part except the last
 export const S3_MAX_PART_SIZE = 5 * 1024 * MiB;
 export const S3_MAX_PARTS = 10_000;
 
-/** Target part size used by the client (8–16 MiB window). */
-export const DEFAULT_PART_SIZE = 12 * MiB;
+/** Target part size used by the client (8–16 MiB window). 8 MiB so the first bytes leave the phone sooner. */
+export const DEFAULT_PART_SIZE = 8 * MiB;
 export const MIN_TARGET_PART_SIZE = 8 * MiB;
 export const MAX_TARGET_PART_SIZE = 16 * MiB;
 
@@ -46,3 +46,7 @@ export const QUALITY_MODES = {
 export type QualityMode = keyof typeof QUALITY_MODES;
 
 export const DEFAULT_AUDIO_BITS_PER_SECOND = 128_000;
+
+/** Upload-speed probe sent when the camera screen opens (and on demand). */
+export const NET_TEST_BYTES = 2 * MiB;
+export const NET_TEST_MAX_BYTES = 8 * MiB;

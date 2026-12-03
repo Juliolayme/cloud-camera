@@ -1,6 +1,6 @@
 # Deploy lên AWS Lightsail — host web và lưu video ngay trên instance
 
-Cấu hình khuyến nghị: **một instance Lightsail Ubuntu 24.04** chạy Next.js + ffprobe, **một ổ Block Storage** gắn thêm để chứa video (`STORAGE_BACKEND=local`), Nginx + Let's Encrypt cho HTTPS. Không cần Cloudflare R2, không cần CORS, không có presigned URL: iPhone PUT từng part 12 MiB thẳng vào server cùng origin.
+Cấu hình khuyến nghị: **một instance Lightsail Ubuntu 24.04** chạy Next.js + ffprobe, **một ổ Block Storage** gắn thêm để chứa video (`STORAGE_BACKEND=local`), Nginx + Let's Encrypt cho HTTPS. Không cần Cloudflare R2, không cần CORS, không có presigned URL: iPhone PUT từng part 8 MiB thẳng vào server cùng origin.
 
 ## 0. Chọn gói
 
@@ -136,7 +136,7 @@ server {
     listen [::]:80;
     server_name camera.example.com;
 
-    # Part upload 12 MiB (DEFAULT_PART_SIZE) + dự phòng; API JSON nhỏ hơn nhiều
+    # Part upload 8 MiB (DEFAULT_PART_SIZE) + dự phòng; API JSON nhỏ hơn nhiều
     client_max_body_size 32m;
     # Không ghi body ra file tạm, stream thẳng tới Node (tiết kiệm đĩa, nhanh hơn)
     proxy_request_buffering off;

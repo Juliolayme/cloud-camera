@@ -124,7 +124,11 @@ try {
   await page.getByText(/đã xác minh|không đạt 60|Dưới mục tiêu|Không kiểm tra được/).waitFor({ timeout: 180000 }).catch(() => {});
   await page.screenshot({ path: path.join(work, "04-validated.png") });
 
+  // Logs live in the info sheet (ⓘ button, bottom-left) of the camera UI.
+  await page.getByRole("button", { name: /Thông tin & nhật ký/ }).click();
+  await page.locator("pre.log").waitFor({ timeout: 10000 });
   const logs = await page.locator("pre.log").evaluate((el) => el.textContent ?? "");
+  if (!/net-test: upload ~[\d.]+ Mbps/.test(logs)) throw new Error("expected a net-test result line in the log");
   const recordings = await page.evaluate(async () => (await fetch("/api/recordings")).json());
   const rec = recordings.recordings[0];
   console.log("\n=== UPLOAD LOG (tail) ===\n" + logs.split("\n").slice(-25).join("\n"));

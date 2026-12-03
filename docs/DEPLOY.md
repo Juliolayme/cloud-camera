@@ -47,7 +47,7 @@ camera.example.com {
   reverse_proxy app:3000 {
     flush_interval -1
   }
-  request_body { max_size 32MB }   # backend local: mỗi part 12 MiB đi qua server; backend s3 chỉ có JSON
+  request_body { max_size 32MB }   # backend local: mỗi part 8 MiB đi qua server; backend s3 chỉ có JSON
 }
 ```
 

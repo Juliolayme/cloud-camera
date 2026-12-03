@@ -8,8 +8,11 @@ import { QUALITY_MODES, type QualityMode } from "@/lib/shared/constants";
 import { formatBytes, formatDuration, formatMbps } from "@/lib/client/format";
 import ValidationBadge from "./ValidationBadge";
 import { api } from "@/lib/client/api-client";
+import { netVerdict, requiredMbps } from "@/lib/client/net-test";
 
-function uploadStateLabel(s: Snapshot): { cls: string; title: string; sub?: string } {
+const QUALITY_ORDER = Object.keys(QUALITY_MODES) as QualityMode[];
+
+function statusLabel(s: Snapshot): { cls: string; title: string; sub?: string } {
   const u = s.upload;
   switch (s.phase) {
     case "init":
@@ -20,8 +23,21 @@ function uploadStateLabel(s: Snapshot): { cls: string; title: string; sub?: stri
       return { cls: "info", title: "Đang chuẩn bị camera…" };
     case "camera-error":
       return { cls: "danger", title: "Không mở được camera", sub: s.message ?? undefined };
-    case "ready":
-      return { cls: "ok", title: "Sẵn sàng quay", sub: s.message && s.message !== "Sẵn sàng quay." ? s.message : undefined };
+    case "ready": {
+      const n = s.netCheck;
+      const sub = s.message && s.message !== "Sẵn sàng quay." ? s.message : undefined;
+      const need = requiredMbps(s.camera.quality).toFixed(0);
+      if (n.state === "running") return { cls: "info", title: "Sẵn sàng quay · đang đo tốc độ upload…", sub };
+      if (n.state === "failed") return { cls: "warn", title: "Sẵn sàng quay · không đo được mạng", sub: n.error ?? sub };
+      if (n.state === "done" && n.uploadMbps !== null) {
+        const v = netVerdict(n.uploadMbps, s.camera.quality);
+        const up = n.uploadMbps.toFixed(1);
+        if (v === "good") return { cls: "ok", title: `Mạng tốt: upload ~${up} Mb/s, cần ~${need}`, sub: `Đủ cho ${s.camera.quality}. Sẵn sàng quay.` };
+        if (v === "marginal") return { cls: "warn", title: `Mạng sát ngưỡng: upload ~${up} Mb/s, cần ~${need}`, sub: "Có thể bị dồn hàng đợi; cân nhắc hạ chất lượng." };
+        return { cls: "danger", title: `Mạng yếu: upload ~${up} Mb/s, cần ~${need}`, sub: "Không đủ cho chế độ này. Hãy hạ chất lượng hoặc đổi mạng." };
+      }
+      return { cls: "ok", title: "Sẵn sàng quay", sub };
+    }
     case "starting":
       return { cls: "info", title: "Đang tạo phiên upload…" };
     case "recovery":
@@ -49,14 +65,103 @@ function uploadStateLabel(s: Snapshot): { cls: string; title: string; sub?: stri
       return { cls: "warn", title: "Đang phục hồi upload", sub: u?.lastError ?? undefined };
     default:
       if (u?.fallingBehind || s.pressure === "warn") return { cls: "warn", title: "Đang quay — upload chậm hơn tốc độ quay" };
-      return { cls: "ok", title: "Đang quay và upload" };
+      return { cls: "ok", title: "Đang quay và upload song song" };
   }
+}
+
+function Hud({ s }: { s: Snapshot }) {
+  const set = s.camera.settings;
+  const q = QUALITY_MODES[s.camera.quality];
+  const u = s.upload;
+  const isRec = s.phase === "recording" || s.phase === "paused";
+  const previewFps = s.previewFps?.supported ? s.previewFps.fps.toFixed(0) : "n/a";
+  const trackFps = set?.frameRate ?? "?";
+  const meets = s.camera.meetsRequest;
+  const bufPct = u && u.partSize > 0 ? Math.min(100, Math.round((u.bufferedBytes / u.partSize) * 100)) : 0;
+  const online = u ? u.online : typeof navigator !== "undefined" ? navigator.onLine : true;
+  return (
+    <div className="hud-stats" aria-live="off">
+      <div>
+        <span className="k">track </span>
+        <span className={set && !meets ? "warnc" : ""}>{set ? `${set.width}×${set.height}@${trackFps}` : "—"}</span>
+        <span className="k"> / yc {q.width}×{q.height}@{q.frameRate}</span>
+      </div>
+      <div>
+        <span className="k">preview </span>{previewFps} fps
+        <span className="k"> · bitrate </span>{q.videoBitsPerSecond / 1e6} Mb/s
+      </div>
+      {isRec || s.phase === "finishing" ? (
+        <>
+          <div>
+            <span className="k">quay </span>{u ? formatMbps(u.generationMbps) : "—"}
+            <span className="k"> · up </span>
+            <span className={u?.fallingBehind ? "warnc" : "okc"}>{u ? formatMbps(u.uploadMbps) : "—"}</span>
+            {u && u.inflightParts === 0 && <span className="k"> (chờ part)</span>}
+          </div>
+          <div>
+            <span className="k">đã up </span>{formatBytes(u?.uploadedBytes ?? 0)}
+            <span className="k"> ({u?.uploadedParts ?? 0} part)</span>
+            {u && u.inflightParts > 0 && (
+              <>
+                <span className="k"> · đang gửi </span>{formatBytes(u.inflightSentBytes)}
+              </>
+            )}
+          </div>
+          <div>
+            <span className="k">gom part </span>
+            {formatBytes(u?.bufferedBytes ?? 0)}/{formatBytes(u?.partSize ?? 0)} ({bufPct}%)
+          </div>
+          <div>
+            <span className="k">hàng đợi </span>
+            <span className={s.pressure === "pause" || s.pressure === "hard" ? "badc" : s.pressure === "warn" ? "warnc" : ""}>
+              {formatBytes(Math.max(0, (u?.pendingBytes ?? 0) - (u?.bufferedBytes ?? 0)))} · {u?.queuedParts ?? 0} chờ
+            </span>
+            <span className="k"> · </span>
+            <span className={online ? "okc" : "badc"}>{online ? "online" : "offline"}</span>
+            {u?.totalRetries ? <span className="warnc"> · retry {u.totalRetries}</span> : null}
+          </div>
+        </>
+      ) : (
+        <>
+        <div>
+          <span className="k">mạng </span>
+          {s.netCheck.state === "running" ? (
+            "đang đo…"
+          ) : s.netCheck.state === "done" && s.netCheck.uploadMbps !== null ? (
+            <>
+              <span className={{ good: "okc", marginal: "warnc", poor: "badc" }[netVerdict(s.netCheck.uploadMbps, s.camera.quality)]}>
+                up ~{s.netCheck.uploadMbps.toFixed(1)} Mb/s
+              </span>
+              <span className="k"> / cần ~{requiredMbps(s.camera.quality).toFixed(0)} · rtt {s.netCheck.rttMs?.toFixed(0)} ms</span>
+            </>
+          ) : s.netCheck.state === "failed" ? (
+            <span className="badc">không đo được</span>
+          ) : (
+            "—"
+          )}
+        </div>
+        <div>
+          <span className="k">{s.storage?.backend === "local" ? "server" : "cloud"} </span>
+          {s.storage?.backend === "local" && s.storage.freeBytes !== null ? `trống ${formatBytes(s.storage.freeBytes)}` : s.uploadState}
+          <span className="k"> · </span>
+          <span className={online ? "okc" : "badc"}>{online ? "online" : "offline"}</span>
+        </div>
+        </>
+      )}
+      <div>
+        <span className="k">màn hình </span>
+        {s.wakeLock === "active" ? "giữ sáng" : s.wakeLock === "unsupported" ? "tự tắt (ko wake lock)" : "tự tắt"}
+        <span className="k"> · mic </span>{s.camera.audio ? "bật" : "tắt"}
+      </div>
+    </div>
+  );
 }
 
 export default function RecorderScreen({ username }: { username: string }) {
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [ctrl] = useState(() => new RecorderController());
+  const [sheet, setSheet] = useState(false);
   const s = useSyncExternalStore(
     (cb) => ctrl.subscribe(() => cb()),
     () => ctrl.snapshot,
@@ -68,69 +173,58 @@ export default function RecorderScreen({ username }: { username: string }) {
     return () => ctrl.dispose();
   }, [ctrl]);
 
-  const st = uploadStateLabel(s);
+  const st = statusLabel(s);
   const q = QUALITY_MODES[s.camera.quality];
   const set = s.camera.settings;
   const isRec = s.phase === "recording" || s.phase === "paused";
   const canStart = s.phase === "ready";
   const canChange = s.phase === "ready" || s.phase === "camera-error" || s.phase === "completed" || s.phase === "failed";
   const timerMs = s.recorder?.recordedMs ?? 0;
-  const u = s.upload;
+  const showTimer = isRec || s.phase === "finishing";
+  const mirrored = s.camera.facing === "user";
+
+  const cycleQuality = () => {
+    const i = QUALITY_ORDER.indexOf(s.camera.quality);
+    void ctrl.setQuality(QUALITY_ORDER[(i + 1) % QUALITY_ORDER.length]);
+  };
 
   return (
-    <main className="app">
-      <header className="topbar">
-        <h1>Cloud Camera</h1>
-        <div className="links">
-          <Link href="/recordings">Bản ghi</Link>
-          <span className="muted">{username}</span>
-          <a
-            href="#"
-            onClick={async (e) => {
-              e.preventDefault();
-              await api.logout();
-              router.replace("/login");
-            }}
-          >
-            Thoát
-          </a>
-        </div>
-      </header>
+    <main className="cam">
+      <video ref={videoRef} autoPlay muted playsInline style={mirrored ? { transform: "scaleX(-1)" } : undefined} />
 
-      <section className="preview">
-        <video ref={videoRef} autoPlay muted playsInline />
-        {isRec && <div className="badge rec">{s.phase === "paused" ? "PAUSED" : "REC"}</div>}
-        {!isRec && set && (
-          <div className="badge">
-            {set.width}×{set.height} @ {set.frameRate ?? "?"} fps (track)
-          </div>
-        )}
-        {(isRec || s.phase === "finishing") && <div className="timer">{formatDuration(timerMs)}</div>}
-      </section>
-
-      <div className={`status ${st.cls}`}>
-        <span className="dot" />
-        <div>
-          <div>{st.title}</div>
-          {st.sub && <small>{st.sub}</small>}
+      <div className="hud">
+        {s.phase !== "unsupported" && <Hud s={s} />}
+        <div className="hud-right">
+          {showTimer && (
+            <div className={`hud-timer ${s.phase === "paused" ? "paused" : "rec"}`}>
+              {s.phase === "paused" ? "PAUSED " : ""}
+              {formatDuration(timerMs)}
+            </div>
+          )}
+          <button className="hud-chip" onClick={cycleQuality} disabled={!canChange} aria-label="Đổi chất lượng">
+            {s.camera.quality.replace("p", "p·")} · {q.videoBitsPerSecond / 1e6}M
+          </button>
         </div>
       </div>
-      {s.warning && (
-        <div className="status warn">
-          <span className="dot" />
-          <div>{s.warning}</div>
+
+      {s.phase === "unsupported" && (
+        <div className="overlay-card">
+          <strong>Trình duyệt không được hỗ trợ</strong>
+          <div className="muted">{s.message}</div>
+          <Link href="/recordings">Xem bản ghi</Link>
         </div>
       )}
 
       {s.phase === "recovery" && s.recovery && (
-        <div className="card">
+        <div className="overlay-card">
+          <strong>Phiên upload chưa hoàn tất</strong>
           <div>
             Bản ghi <code>{s.recovery.recordingId.slice(0, 8)}</code> bắt đầu lúc {new Date(s.recovery.startedAt).toLocaleString()} có{" "}
             {s.recovery.parts.length} part đã upload ({formatBytes(s.recovery.parts.reduce((n, p) => n + p.size, 0))}).
           </div>
           <div className="muted" style={{ fontSize: 13 }}>
             Phần video còn nằm trong RAM khi trang bị đóng đã mất và không thể khôi phục. Bạn có thể hoàn tất file từ những part đã
-            lên R2 (video sẽ ngắn hơn thực tế) hoặc huỷ để xoá các part dở.
+            upload (video sẽ ngắn hơn thực tế) hoặc huỷ để xoá các part dở.
           </div>
           <div className="row">
             <button className="primary" onClick={() => ctrl.recoverFinalize()}>Hoàn tất phần đã upload</button>
@@ -139,194 +233,212 @@ export default function RecorderScreen({ username }: { username: string }) {
         </div>
       )}
 
-      {s.phase !== "recovery" && s.phase !== "unsupported" && (
-        <>
-          <div className="grid">
-            <label className="stat">
-              <div className="label">Camera</div>
-              <select value={s.camera.facing} disabled={!canChange} onChange={(e) => ctrl.setFacing(e.target.value as "environment" | "user")}>
-                <option value="environment">Sau</option>
-                <option value="user">Trước</option>
-              </select>
-            </label>
-            <label className="stat">
-              <div className="label">Chất lượng (yêu cầu)</div>
-              <select value={s.camera.quality} disabled={!canChange} onChange={(e) => ctrl.setQuality(e.target.value as QualityMode)}>
-                {(Object.keys(QUALITY_MODES) as QualityMode[]).map((k) => (
-                  <option key={k} value={k}>
-                    {k} · {QUALITY_MODES[k].videoBitsPerSecond / 1e6} Mbps
-                  </option>
+      {(s.phase === "completed" || s.phase === "failed") && s.result && (
+        <div className="overlay-card">
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <strong>Kết quả</strong>
+            <ValidationBadge status={s.result.validationStatus} recordingStatus={s.result.status} />
+          </div>
+          <div style={{ fontSize: 13 }}>
+            {s.result.fileSize != null && <div>Kích thước: {formatBytes(s.result.fileSize)}</div>}
+            {s.result.duration != null && <div>Thời lượng: {formatDuration(s.result.duration * 1000)}</div>}
+            {s.result.validationReport?.video && (
+              <>
+                <div>
+                  File: {s.result.validationReport.video.width}×{s.result.validationReport.video.height} {s.result.validationReport.video.codec} · đo được{" "}
+                  {s.result.validationReport.video.measuredFps ?? "?"} fps (avg {s.result.validationReport.video.avgFrameRate ?? "?"}, r{" "}
+                  {s.result.validationReport.video.rFrameRate ?? "?"})
+                </div>
+                {s.result.validationReport.reasons.map((r, i) => (
+                  <div key={i} className="muted">· {r}</div>
                 ))}
-              </select>
-            </label>
+              </>
+            )}
+            {s.result.validationStatus === "VALIDATION_FAILED" && s.result.validationReport?.rawError && (
+              <div className="muted">Lỗi: {s.result.validationReport.rawError}</div>
+            )}
+            {s.phase === "failed" && s.message && <div className="muted">{s.message}</div>}
+          </div>
+          {(s.result.status === "completed" || s.result.status === "validated" || s.result.status === "validating") && (
+            <a href={`/api/recordings/${s.result.id}/download?redirect=1`} target="_blank" rel="noreferrer">
+              Tải file (link hết hạn sau 10 phút)
+            </a>
+          )}
+          <button className="primary" onClick={() => ctrl.reset()}>Quay bản mới</button>
+        </div>
+      )}
+
+      <div className="bottom">
+        <div className={`statusline ${st.cls}`}>
+          <span className="dot" />
+          <div>
+            <div>{st.title}</div>
+            {st.sub && <small>{st.sub}</small>}
+            {s.warning && <small style={{ color: "var(--warn)" }}>{s.warning}</small>}
+          </div>
+        </div>
+
+        <div className="ctl">
+          <div className="left">
+            {isRec ? (
+              s.phase === "recording" ? (
+                <button className="round" onClick={() => ctrl.pause()} aria-label="Tạm dừng" title="Tạm dừng">❚❚</button>
+              ) : (
+                <button className="round" onClick={() => ctrl.resume()} disabled={s.autoPaused} aria-label="Tiếp tục" title="Tiếp tục">▶</button>
+              )
+            ) : (
+              <button className="round" onClick={() => setSheet(true)} aria-label="Thông tin & nhật ký" title="Thông tin">ⓘ</button>
+            )}
           </div>
 
-          <div className="grid three">
-            <div className="stat">
-              <div className="label">Track thực tế</div>
-              <div className="value small">{set ? `${set.width}×${set.height}` : "—"}</div>
-              <div className="sub">{set?.frameRate ? `${set.frameRate} fps` : "fps ?"} · yêu cầu {q.frameRate}</div>
-            </div>
-            <div className="stat">
-              <div className="label">Preview FPS</div>
-              <div className="value">{s.previewFps?.supported ? s.previewFps.fps.toFixed(0) : "n/a"}</div>
-              <div className="sub">{s.previewFps?.supported ? "rVFC đo được" : "không có rVFC"}</div>
-            </div>
-            <div className="stat">
-              <div className="label">File FPS</div>
-              <div className="value">{s.result?.verifiedAvgFps != null ? s.result.verifiedAvgFps.toFixed(1) : "—"}</div>
-              <div className="sub">ffprobe sau upload</div>
-            </div>
-          </div>
-
-          <div className="grid three">
-            <div className="stat">
-              <div className="label">Đã upload</div>
-              <div className="value">{formatBytes(u?.uploadedBytes ?? 0)}</div>
-              <div className="sub">{u?.uploadedParts ?? 0} part</div>
-            </div>
-            <div className="stat">
-              <div className="label">Tốc độ upload</div>
-              <div className="value">{u ? formatMbps(u.uploadMbps) : "—"}</div>
-              <div className="sub">quay: {u ? formatMbps(u.generationMbps) : "—"}</div>
-            </div>
-            <div className="stat">
-              <div className="label">Hàng đợi</div>
-              <div className="value">{formatBytes(u?.pendingBytes ?? 0)}</div>
-              <div className="sub">
-                {u?.queuedParts ?? 0} chờ · {u?.inflightParts ?? 0} đang gửi · {s.pressure}
-              </div>
-            </div>
-          </div>
-
-          <div className="grid three">
-            <div className="stat">
-              <div className="label">Mạng</div>
-              <div className="value small">{u ? (u.online ? "Online" : "Offline") : typeof navigator !== "undefined" && navigator.onLine ? "Online" : "Offline"}</div>
-              <div className="sub">{u?.totalRetries ? `${u.totalRetries} lần thử lại` : "không lỗi"}</div>
-            </div>
-            <div className="stat">
-              <div className="label">{s.storage?.backend === "local" ? "Server" : "Cloud"}</div>
-              <div className="value small">{s.uploadState}</div>
-              <div className="sub">
-                {s.storage?.backend === "local" && s.storage.freeBytes !== null
-                  ? `đĩa trống ${formatBytes(s.storage.freeBytes)}`
-                  : (s.result?.status ?? "—")}
-              </div>
-            </div>
-            <div className="stat">
-              <div className="label">Màn hình</div>
-              <div className="value small">{s.wakeLock === "active" ? "Giữ sáng" : s.wakeLock === "unsupported" ? "Không hỗ trợ" : "Tự tắt"}</div>
-              <div className="sub">{s.wakeLock === "unsupported" ? "Tắt Auto-Lock trong Cài đặt" : "Wake Lock"}</div>
-            </div>
-          </div>
-
-          <div className="controls">
+          <div>
             {canStart && (
-              <button className="primary wide" onClick={() => ctrl.start()} disabled={!s.recorderSupport?.chosen}>
-                ● Bắt đầu quay
+              <button className="shutter" onClick={() => ctrl.start()} disabled={!s.recorderSupport?.chosen} aria-label="Bắt đầu quay" title="Bắt đầu quay">
+                <span className="inner" />
               </button>
             )}
-            {s.phase === "recording" && (
-              <>
-                <button onClick={() => ctrl.pause()}>❚❚ Tạm dừng</button>
-                <button className="danger" onClick={() => ctrl.stop()}>■ Dừng & lưu</button>
-              </>
-            )}
-            {s.phase === "paused" && (
-              <>
-                <button onClick={() => ctrl.resume()} disabled={s.autoPaused}>▶ Tiếp tục</button>
-                <button className="danger" onClick={() => ctrl.stop()}>■ Dừng & lưu</button>
-              </>
-            )}
             {isRec && (
+              <button className="shutter stop" onClick={() => ctrl.stop()} aria-label="Dừng & lưu" title="Dừng & lưu">
+                <span className="inner" />
+              </button>
+            )}
+            {(s.phase === "completed" || s.phase === "failed") && !s.result && (
+              <button className="primary" onClick={() => ctrl.reset()}>Quay bản mới</button>
+            )}
+            {s.phase === "camera-error" && (
+              <button className="primary" onClick={() => ctrl.openCamera()}>Thử mở camera lại</button>
+            )}
+            {(s.phase === "init" || s.phase === "camera-starting" || s.phase === "starting" || s.phase === "finishing") && (
+              <button className="shutter" disabled aria-label="Đang xử lý"><span className="inner" /></button>
+            )}
+          </div>
+
+          <div className="right">
+            {isRec ? (
               <button
-                className="ghost wide"
+                className="round"
                 onClick={() => {
                   if (confirm("Huỷ bản ghi này và xoá dữ liệu đã upload?")) void ctrl.discard();
                 }}
+                aria-label="Huỷ bản ghi"
+                title="Huỷ bản ghi"
               >
-                Huỷ bản ghi
+                ✕
               </button>
-            )}
-            {(s.phase === "completed" || s.phase === "failed") && (
-              <button className="primary wide" onClick={() => ctrl.reset()}>
-                Quay bản mới
-              </button>
-            )}
-            {s.phase === "camera-error" && (
-              <button className="primary wide" onClick={() => ctrl.openCamera()}>
-                Thử mở camera lại
+            ) : (
+              <button
+                className="round"
+                onClick={() => ctrl.setFacing(s.camera.facing === "environment" ? "user" : "environment")}
+                disabled={!canChange}
+                aria-label="Đổi camera"
+                title="Đổi camera trước/sau"
+              >
+                ⟲
               </button>
             )}
           </div>
+        </div>
+      </div>
 
-          {s.result && (
-            <div className="card">
-              <div className="row" style={{ justifyContent: "space-between" }}>
-                <strong>Kết quả</strong>
-                <ValidationBadge status={s.result.validationStatus} recordingStatus={s.result.status} />
-              </div>
-              <div style={{ fontSize: 13 }}>
-                {s.result.fileSize != null && <div>Kích thước: {formatBytes(s.result.fileSize)}</div>}
-                {s.result.duration != null && <div>Thời lượng: {formatDuration(s.result.duration * 1000)}</div>}
-                {s.result.validationReport?.video && (
-                  <>
-                    <div>
-                      File: {s.result.validationReport.video.width}×{s.result.validationReport.video.height}{" "}
-                      {s.result.validationReport.video.codec} · đo được {s.result.validationReport.video.measuredFps ?? "?"} fps (avg_frame_rate{" "}
-                      {s.result.validationReport.video.avgFrameRate ?? "?"}, r_frame_rate {s.result.validationReport.video.rFrameRate ?? "?"})
-                    </div>
-                    {s.result.validationReport.reasons.map((r, i) => (
-                      <div key={i} className="muted">· {r}</div>
-                    ))}
-                  </>
-                )}
-                {s.result.validationStatus === "VALIDATION_FAILED" && s.result.validationReport?.rawError && (
-                  <div className="muted">Lỗi: {s.result.validationReport.rawError}</div>
-                )}
-              </div>
-              {(s.result.status === "completed" || s.result.status === "validated" || s.result.status === "validating") && (
-                <a href={`/api/recordings/${s.result.id}/download?redirect=1`} target="_blank" rel="noreferrer">
-                  Tải file (link hết hạn sau 10 phút)
+      {sheet && (
+        <>
+          <div className="sheet-backdrop" onClick={() => setSheet(false)} />
+          <div className="sheet" role="dialog" aria-label="Thông tin & nhật ký">
+            <div className="grab" />
+            <div className="row" style={{ justifyContent: "space-between" }}>
+              <strong>{username}</strong>
+              <span style={{ display: "flex", gap: 14 }}>
+                <Link href="/recordings">Bản ghi</Link>
+                <a
+                  href="#"
+                  onClick={async (e) => {
+                    e.preventDefault();
+                    await api.logout();
+                    router.replace("/login");
+                  }}
+                >
+                  Thoát
                 </a>
-              )}
+              </span>
             </div>
-          )}
+
+            <h2>Cài đặt</h2>
+            <div className="row">
+              <label>
+                <div className="muted" style={{ fontSize: 12 }}>Chất lượng (yêu cầu)</div>
+                <select value={s.camera.quality} disabled={!canChange} onChange={(e) => ctrl.setQuality(e.target.value as QualityMode)}>
+                  {QUALITY_ORDER.map((k) => (
+                    <option key={k} value={k}>
+                      {k} · {QUALITY_MODES[k].videoBitsPerSecond / 1e6} Mbps
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <div className="muted" style={{ fontSize: 12 }}>Micro</div>
+                <select value={s.camera.audio ? "on" : "off"} disabled={!canChange} onChange={(e) => ctrl.setAudio(e.target.value === "on")}>
+                  <option value="on">Bật</option>
+                  <option value="off">Tắt</option>
+                </select>
+              </label>
+            </div>
+
+            <h2>Mạng</h2>
+            <div className="kv">
+              <span className="k">Upload đo được</span>
+              <span>{s.netCheck.uploadMbps !== null ? `${s.netCheck.uploadMbps.toFixed(1)} Mb/s` : s.netCheck.state === "running" ? "đang đo…" : "—"}</span>
+              <span className="k">Cần cho {s.camera.quality}</span>
+              <span>~{requiredMbps(s.camera.quality).toFixed(1)} Mb/s</span>
+              <span className="k">RTT</span>
+              <span>{s.netCheck.rttMs !== null ? `${s.netCheck.rttMs.toFixed(0)} ms` : "—"}</span>
+              <span className="k">Đo lúc</span>
+              <span>{s.netCheck.at ? new Date(s.netCheck.at).toLocaleTimeString() : "—"}</span>
+            </div>
+            {s.netCheck.error && <div className="muted" style={{ fontSize: 12 }}>Lỗi: {s.netCheck.error}</div>}
+            <button onClick={() => void ctrl.checkNetwork()} disabled={s.netCheck.state === "running" || isRec}>
+              Đo lại tốc độ upload
+            </button>
+
+            <h2>Chi tiết kỹ thuật</h2>
+            <div className="kv">
+              <span className="k">Recorder</span>
+              <span>{s.recorder?.mimeType || s.recorderSupport?.chosen || "—"}</span>
+              <span className="k">Bitrate yêu cầu / chọn</span>
+              <span>
+                {q.videoBitsPerSecond / 1e6} Mbps / {s.recorder?.videoBitsPerSecond ? `${(s.recorder.videoBitsPerSecond / 1e6).toFixed(1)} Mbps` : "n/a"}
+              </span>
+              <span className="k">Track</span>
+              <span>{set ? `${set.width}×${set.height} @ ${set.frameRate ?? "?"} fps` : "—"}</span>
+              <span className="k">Capabilities</span>
+              <span>
+                {s.camera.capabilities?.frameRate
+                  ? `fps ${s.camera.capabilities.frameRate.min}–${s.camera.capabilities.frameRate.max}, max ${s.camera.capabilities.width?.max}×${s.camera.capabilities.height?.max}`
+                  : "—"}
+              </span>
+              <span className="k">Chunks</span>
+              <span>
+                {s.recorder?.chunkCount ?? 0} · {formatBytes(s.recorder?.totalBytes ?? 0)}
+              </span>
+              <span className="k">Part size</span>
+              <span>{formatBytes(s.upload?.partSize ?? 0)}</span>
+              <span className="k">File FPS (ffprobe)</span>
+              <span>{s.result?.verifiedAvgFps != null ? s.result.verifiedAvgFps.toFixed(1) : "chưa đo"}</span>
+            </div>
+            <div className="muted" style={{ fontSize: 12 }}>
+              Bốn chỉ số FPS khác nhau: yêu cầu ({q.frameRate}) · track ({set?.frameRate ?? "?"}) · preview (
+              {s.previewFps?.supported ? s.previewFps.fps.toFixed(0) : "n/a"}) · file ({s.result?.verifiedAvgFps ?? "chưa đo"}). Chỉ chỉ số cuối chứng minh
+              file đạt FPS.
+            </div>
+            {s.camera.notes.length > 0 && (
+              <div className="muted" style={{ fontSize: 12 }}>{s.camera.notes.join(" · ")}</div>
+            )}
+
+            <h2>Nhật ký</h2>
+            <pre className="log">{s.logs.join("\n")}</pre>
+            <button onClick={() => setSheet(false)}>Đóng</button>
+          </div>
         </>
       )}
-
-      <details>
-        <summary>Chi tiết kỹ thuật & nhật ký</summary>
-        <div style={{ marginTop: 8 }}>
-          <div>
-            Recorder: {s.recorder?.mimeType || s.recorderSupport?.chosen || "—"} · bitrate yêu cầu {q.videoBitsPerSecond / 1e6} Mbps · trình duyệt chọn{" "}
-            {s.recorder?.videoBitsPerSecond ? `${(s.recorder.videoBitsPerSecond / 1e6).toFixed(1)} Mbps` : "n/a"}
-          </div>
-          <div>
-            Chunks: {s.recorder?.chunkCount ?? 0} · {formatBytes(s.recorder?.totalBytes ?? 0)} · chunk cuối cách{" "}
-            {s.recorder?.lastChunkAgoMs != null ? `${(s.recorder.lastChunkAgoMs / 1000).toFixed(1)}s` : "—"}
-          </div>
-          {s.camera.capabilities?.frameRate && (
-            <div>
-              Capabilities fps: {s.camera.capabilities.frameRate.min}–{s.camera.capabilities.frameRate.max}; width max {s.camera.capabilities.width?.max}; height
-              max {s.camera.capabilities.height?.max}
-            </div>
-          )}
-          <div className="muted">Audio: {s.camera.audio ? "bật" : "tắt"}{" "}
-            {canChange && (
-              <a href="#" onClick={(e) => { e.preventDefault(); void ctrl.setAudio(!s.camera.audio); }}>
-                ({s.camera.audio ? "tắt" : "bật"})
-              </a>
-            )}
-          </div>
-          <div className="muted" style={{ marginTop: 6 }}>
-            Bốn chỉ số FPS khác nhau: yêu cầu ({q.frameRate}) · track ({set?.frameRate ?? "?"}) · preview ({s.previewFps?.supported ? s.previewFps.fps : "n/a"}) · file
-            ({s.result?.verifiedAvgFps ?? "chưa đo"}). Chỉ chỉ số cuối chứng minh file đạt FPS.
-          </div>
-          <pre className="log">{s.logs.join("\n")}</pre>
-        </div>
-      </details>
     </main>
   );
 }

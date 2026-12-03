@@ -22,6 +22,7 @@ import { detectRecorderSupport, RecorderEngine, type RecorderStats, type Recorde
 import type { PressureLevel } from "./pressure";
 import { clearPersistedSession, loadPersistedSession, type PersistedSession } from "./session-store";
 import { UploadEngine, type UploadStats } from "./upload-engine";
+import { EMPTY_NET_CHECK, netVerdict, runNetCheck, type NetCheck } from "./net-test";
 
 export type Phase =
   | "init"
@@ -65,6 +66,8 @@ export interface Snapshot {
   recovery: PersistedSession | null;
   hidden: boolean;
   storage: { backend: "local" | "s3"; freeBytes: number | null; totalBytes: number | null } | null;
+  /** Upload bandwidth probe run when the screen opens / on demand (never during recording). */
+  netCheck: NetCheck;
   logs: string[];
 }
 
@@ -113,6 +116,7 @@ export class RecorderController {
       recovery: null,
       hidden: false,
       storage: null,
+      netCheck: EMPTY_NET_CHECK,
       logs: [],
     };
   }
@@ -155,6 +159,8 @@ export class RecorderController {
 
     void this.refreshStorage();
     this.storagePoll = window.setInterval(() => void this.refreshStorage(), 15_000);
+    void this.checkNetwork();
+    window.addEventListener("online", this.onOnline);
 
     const recovery = loadPersistedSession();
     if (recovery) {
@@ -184,10 +190,33 @@ export class RecorderController {
     }
   }
 
+  private onOnline = () => {
+    if (this.snap.phase === "ready" || this.snap.phase === "completed" || this.snap.phase === "failed") void this.checkNetwork();
+  };
+
+  /**
+   * Upload bandwidth probe (2 MiB POST to the same server). Skipped while recording, since it would
+   * compete with the real upload. Result is advisory: the recorder still adapts via backpressure.
+   */
+  async checkNetwork(): Promise<void> {
+    if (this.snap.netCheck.state === "running") return;
+    if (this.snap.phase === "recording" || this.snap.phase === "paused" || this.snap.phase === "starting" || this.snap.phase === "finishing") return;
+    this.set({ netCheck: { ...this.snap.netCheck, state: "running", error: null } });
+    const r = await runNetCheck();
+    this.set({ netCheck: r });
+    if (r.state === "done" && r.uploadMbps !== null) {
+      const v = netVerdict(r.uploadMbps, this.snap.camera.quality);
+      this.log(`net-test: upload ~${r.uploadMbps.toFixed(1)} Mbps, rtt ${r.rttMs?.toFixed(0)} ms, verdict=${v} for ${this.snap.camera.quality}`);
+    } else {
+      this.log(`net-test failed: ${r.error}`);
+    }
+  }
+
   dispose(): void {
     if (this.storagePoll !== null) clearInterval(this.storagePoll);
     document.removeEventListener("visibilitychange", this.onVisibility);
     window.removeEventListener("beforeunload", this.onBeforeUnload);
+    window.removeEventListener("online", this.onOnline);
     this.stopStatsLoop();
     this.stopStatusPoll();
     this.stopFpsMeter?.();
