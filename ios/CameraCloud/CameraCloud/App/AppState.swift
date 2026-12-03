@@ -1,0 +1,75 @@
+import Foundation
+import Combine
+
+/// Root object: owns the long-lived services and the authentication state.
+/// Everything is created lazily so the AppDelegate can touch `uploadService` early on a
+/// background relaunch without spinning up the camera.
+@MainActor
+final class AppState: ObservableObject {
+    static let shared = AppState()
+
+    @Published private(set) var session: AuthSession?
+    @Published private(set) var bootstrapped = false
+    @Published var serverURL: URL
+
+    let keychain = KeychainStore(service: "com.example.cameracloud")
+    let settings = AppSettings()
+    let store: RecordingStore
+    lazy var api = APIClient(baseURL: serverURL, tokenProvider: self)
+    lazy var auth = AuthService(api: api, keychain: keychain)
+    lazy var uploadService: UploadService = {
+        let u = UploadService(api: api, store: store, settings: settings)
+        let kc = keychain
+        u.accessTokenProvider = { AuthService.cachedAccessToken(keychain: kc) }
+        return u
+    }()
+    lazy var recovery = RecoveryService(api: api, store: store, uploads: uploadService)
+    lazy var camera = CameraService()
+    lazy var recorder = RecordingService(camera: camera, api: api, store: store, settings: settings, uploads: uploadService)
+
+    var deviceInfo: DeviceInfoDTO { DeviceIdentity.info(keychain: keychain) }
+
+    private init() {
+        serverURL = AppSettings.loadServerURL()
+        store = RecordingStore(url: FileLayout.databaseURL)
+    }
+
+    func bootstrap() async {
+        guard !bootstrapped else { return }
+        session = auth.restoreSession()
+        api.baseURL = serverURL
+        bootstrapped = true
+        if session != nil {
+            await recovery.reconcileOnLaunch()
+            uploadService.resume()
+        }
+    }
+
+    func signedIn(_ s: AuthSession) {
+        session = s
+        uploadService.resume()
+        Task { await recovery.reconcileOnLaunch() }
+    }
+
+    func signOut() async {
+        await auth.logout()
+        session = nil
+    }
+
+    func setServerURL(_ url: URL) {
+        serverURL = url
+        AppSettings.saveServerURL(url)
+        api.baseURL = url
+    }
+}
+
+/// APIClient asks the AppState for tokens and for a refresh when a request returns 401.
+extension AppState: TokenProviding {
+    nonisolated func currentAccessToken() -> String? { AuthService.cachedAccessToken(keychain: keychain) }
+
+    func refreshAccessToken() async -> String? {
+        let refreshed = await auth.refresh()
+        if refreshed == nil { session = nil } // refresh rejected (revoked/expired): back to login
+        return refreshed
+    }
+}

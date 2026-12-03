@@ -1,4 +1,5 @@
 import type {
+  AdminLiveRecording,
   AdminOverview,
   AdminRecording,
   AdminUser,
@@ -8,8 +9,10 @@ import type {
   CompleteMultipartResponse,
   CreateRecordingRequest,
   CreateRecordingResponse,
+  DeviceDto,
   ListPartsResponse,
   MultipartCreateResponse,
+  PlaybackInfo,
   RecordingSummary,
   SignPartRequest,
   SignPartResponse,
@@ -73,6 +76,7 @@ export const api = {
   validate: (id: string) => call<{ queued: boolean }>("POST", `/api/recordings/${id}/validate`, {}),
   storage: () => call<{ backend: "local" | "s3"; freeBytes: number | null; totalBytes: number | null }>("GET", "/api/storage"),
   getRecording: (id: string) => call<{ recording: RecordingSummary }>("GET", `/api/recordings/${id}`),
+  playback: (id: string) => call<PlaybackInfo>("GET", `/api/v1/recordings/${id}/playback`),
   deleteRecording: (id: string) => call<{ deleted: true; id: string }>("DELETE", `/api/recordings/${id}`, undefined, 60_000),
   admin: {
     overview: () => call<AdminOverview>("GET", "/api/admin/overview"),
@@ -85,5 +89,8 @@ export const api = {
     users: () => call<{ users: AdminUser[] }>("GET", "/api/admin/users"),
     patchUser: (id: string, body: { disabled?: boolean; role?: "user" | "admin" }) => call<{ user: AdminUser }>("PATCH", `/api/admin/users/${id}`, body),
     audit: () => call<{ entries: AuditEntryDto[] }>("GET", "/api/admin/audit"),
+    live: () => call<{ recordings: AdminLiveRecording[]; devices: DeviceDto[] }>("GET", "/api/admin/live"),
+    devices: () => call<{ devices: DeviceDto[] }>("GET", "/api/admin/devices"),
+    patchDevice: (id: string, body: { revoked: boolean }) => call<{ device: DeviceDto }>("PATCH", `/api/admin/devices/${id}`, body),
   },
 };

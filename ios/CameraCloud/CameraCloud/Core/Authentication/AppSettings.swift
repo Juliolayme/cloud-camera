@@ -1,0 +1,31 @@
+import Foundation
+import Combine
+
+/// User-adjustable settings (UserDefaults). Nothing secret lives here.
+final class AppSettings: ObservableObject {
+    @Published var quality: QualityPreset { didSet { d.set(quality.rawValue, forKey: "quality") } }
+    @Published var audioEnabled: Bool { didSet { d.set(audioEnabled, forKey: "audio") } }
+    @Published var wifiOnly: Bool { didSet { d.set(wifiOnly, forKey: "wifiOnly") } }
+    /// Local pending quota (bytes of closed-but-unverified segments) before recording stops safely.
+    @Published var pendingQuotaBytes: Int64 { didSet { d.set(pendingQuotaBytes, forKey: "pendingQuota") } }
+    @Published var segmentIntervalSec: Int { didSet { d.set(segmentIntervalSec, forKey: "segmentInterval") } }
+    @Published var allowQualityDowngradeHint: Bool { didSet { d.set(allowQualityDowngradeHint, forKey: "downgradeHint") } }
+
+    private let d = UserDefaults.standard
+
+    init() {
+        quality = QualityPreset(rawValue: d.string(forKey: "quality") ?? "") ?? .p1080f60
+        audioEnabled = d.object(forKey: "audio") as? Bool ?? true
+        wifiOnly = d.bool(forKey: "wifiOnly")
+        pendingQuotaBytes = d.object(forKey: "pendingQuota") as? Int64 ?? 600 * 1024 * 1024
+        segmentIntervalSec = d.object(forKey: "segmentInterval") as? Int ?? 20
+        allowQualityDowngradeHint = d.object(forKey: "downgradeHint") as? Bool ?? true
+    }
+
+    static func loadServerURL() -> URL {
+        if let s = UserDefaults.standard.string(forKey: "serverURL"), let u = URL(string: s) { return u }
+        if let s = Bundle.main.infoDictionary?["CAMERA_CLOUD_API_BASE_URL"] as? String, let u = URL(string: s), u.host != nil { return u }
+        return URL(string: "https://cloud-camera.duckdns.org")!
+    }
+    static func saveServerURL(_ u: URL) { UserDefaults.standard.set(u.absoluteString, forKey: "serverURL") }
+}

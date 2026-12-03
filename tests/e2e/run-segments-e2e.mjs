@@ -196,6 +196,16 @@ try {
   const cookie = loginWeb.headers.get("set-cookie").split(";")[0];
   const adminLive = await fetch(`${base}/api/admin/live`, { headers: { Cookie: cookie } }).then((r) => r.json());
   assert(adminLive.recordings.some((r) => r.id === rec.id && r.liveStats?.measuredFps === 59.9), "admin live monitor shows heartbeat");
+  assert(adminLive.devices.some((d) => d.id === device.deviceId && d.model === "iPhone12,1" && d.revoked === false), "admin live lists the device");
+  // web (cookie) session can fetch the live playlist + a segment for the admin HLS player
+  const plWeb = await fetch(`${base}/api/v1/recordings/${rec.id}/playlist.m3u8`, { headers: { Cookie: cookie } });
+  assert(plWeb.status === 200, "playlist via cookie session");
+  const segWeb = await fetch(`${base}/api/v1/recordings/${rec.id}/segments/0/blob`, { headers: { Cookie: cookie }, redirect: "manual" });
+  assert(segWeb.status === 200 || segWeb.status === 302, `init segment via cookie session (${segWeb.status})`);
+  const pbWeb = await fetch(`${base}/api/v1/recordings/${rec.id}/playback`, { headers: { Cookie: cookie } }).then((r) => r.json());
+  assert(pbWeb.type === "hls" && pbWeb.live === true, "playback = live hls for the web player");
+  const devList = await fetch(`${base}/api/admin/devices`, { headers: { Cookie: cookie } }).then((r) => r.json());
+  assert(devList.devices.some((d) => d.id === device.deviceId), "admin devices list");
 
   for (const f of files.slice(2)) await uploadSegment(f);
   // re-registering a verified segment reports alreadyVerified
@@ -223,6 +233,19 @@ try {
   assert(pb2.data.type === "mp4", "playback now mp4");
   const dl = await fetch(`${base}${pb2.data.url}`, { headers: { Authorization: `Bearer ${accessToken}`, Range: "bytes=0-99" } });
   assert(dl.status === 206, `download range (${dl.status})`);
+
+  // admin revokes the device: bearer + refresh die, re-login on that device is refused until re-enabled
+  const rv = await fetch(`${base}/api/admin/devices/${device.deviceId}`, { method: "PATCH", headers: { "Content-Type": "application/json", Cookie: cookie, Origin: base }, body: JSON.stringify({ revoked: true }) }).then((r) => r.json());
+  assert(rv.device?.revoked === true, "admin revoke device");
+  assert((await api("GET", "/api/v1/me", undefined, accessToken)).status === 401, "revoked device: access token rejected");
+  assert((await api("POST", "/api/v1/auth/refresh", { refreshToken })).status === 401, "revoked device: refresh rejected");
+  const loginRevoked = await api("POST", "/api/v1/auth/login", { username: "tester", password: "tester-password-123", device });
+  assert(loginRevoked.status === 403 || loginRevoked.status === 401, `revoked device cannot log in (${loginRevoked.status})`);
+  const un = await fetch(`${base}/api/admin/devices/${device.deviceId}`, { method: "PATCH", headers: { "Content-Type": "application/json", Cookie: cookie, Origin: base }, body: JSON.stringify({ revoked: false }) }).then((r) => r.json());
+  assert(un.device?.revoked === false, "admin re-enables device");
+  const login3 = await api("POST", "/api/v1/auth/login", { username: "tester", password: "tester-password-123", device });
+  assert(login3.status === 200, "re-enabled device logs in again");
+  accessToken = login3.data.tokens.accessToken;
 
   // logout revokes the device tokens
   const lo = await api("POST", "/api/v1/auth/logout", {}, accessToken);

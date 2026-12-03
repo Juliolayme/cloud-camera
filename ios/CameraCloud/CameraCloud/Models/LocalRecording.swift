@@ -1,0 +1,50 @@
+import Foundation
+
+/// Recording state on the phone. `serverId` is the backend's recording id once created.
+enum LocalRecordingState: String, Codable {
+    case creating        // POST /recordings in flight
+    case recording       // capture running
+    case stopping        // writer finishing (last segment pending)
+    case uploading       // capture done; segments still being uploaded/verified
+    case finishing       // all local segments verified; finish sent / waiting for server assembly
+    case completed       // server assembled (+ validated or validating)
+    case failed
+    case aborted
+    case interrupted     // app died while recording; needs user decision (finish partial / abort)
+
+    var isActiveCapture: Bool { self == .creating || self == .recording || self == .stopping }
+    var label: String {
+        switch self {
+        case .creating: return "Đang tạo phiên"
+        case .recording: return "Đang quay"
+        case .stopping: return "Đang dừng"
+        case .uploading: return "Đang upload"
+        case .finishing: return "Chờ máy chủ ghép"
+        case .completed: return "Hoàn tất"
+        case .failed: return "Thất bại"
+        case .aborted: return "Đã huỷ"
+        case .interrupted: return "Bị gián đoạn"
+        }
+    }
+}
+
+struct LocalRecording: Identifiable, Equatable {
+    var localId: String
+    var serverId: String?
+    var state: LocalRecordingState
+    var createdAt: Date
+    var width: Int
+    var height: Int
+    var requestedFps: Int
+    var bitrate: Int
+    var segmentIntervalSec: Int
+    var segmentCount: Int?       // media segments produced (known once the writer finished)
+    var durationMs: Int64
+    var finishedAt: Date?
+    var error: String?
+    var serverStatus: String?
+    var validationStatus: String?
+    var fileSize: Int64?
+
+    var id: String { localId }
+}

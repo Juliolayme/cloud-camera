@@ -1,0 +1,74 @@
+# XcodeGen spec — run `xcodegen generate` on a Mac, then open CameraCloud.xcodeproj.
+name: CameraCloud
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""            # điền Team ID của bạn (hoặc chọn trong Xcode > Signing)
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"     # iPhone only
+    SWIFT_STRICT_CONCURRENCY: minimal
+targets:
+  CameraCloud:
+    type: application
+    platform: iOS
+    sources:
+      - path: CameraCloud
+    info:
+      path: CameraCloud/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Camera Cloud
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIRequiresFullScreen: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        NSCameraUsageDescription: "Ứng dụng cần camera để quay video công việc. Video chỉ được quay khi bạn bấm nút Quay."
+        NSMicrophoneUsageDescription: "Ứng dụng cần micro để ghi âm thanh cùng video. Bạn có thể tắt âm thanh trong Cài đặt."
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: false
+        UIBackgroundModes: []       # Không khai báo background recording: MVP chỉ quay khi app ở foreground.
+        ITSAppUsesNonExemptEncryption: false
+        CAMERA_CLOUD_API_BASE_URL: $(CAMERA_CLOUD_API_BASE_URL)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.cameracloud
+        # Server URL mặc định; đổi trong Settings của app hoặc ở đây.
+        CAMERA_CLOUD_API_BASE_URL: https://cloud-camera.duckdns.org
+        ENABLE_USER_SCRIPT_SANDBOXING: false
+    entitlements:
+      path: CameraCloud/Resources/CameraCloud.entitlements
+      properties:
+        keychain-access-groups: ["$(AppIdentifierPrefix)com.example.cameracloud"]
+  CameraCloudTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: CameraCloud
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.cameracloud.tests
+schemes:
+  CameraCloud:
+    build:
+      targets:
+        CameraCloud: all
+        CameraCloudTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [CameraCloudTests]
+    archive:
+      config: Release

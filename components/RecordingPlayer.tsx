@@ -1,41 +1,106 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/client/api-client";
-import type { RecordingSummary } from "@/lib/shared/types";
+import type { PlaybackInfo, RecordingSummary } from "@/lib/shared/types";
 import { formatBytes, formatDuration } from "@/lib/client/format";
 import ValidationBadge from "./ValidationBadge";
 
+const LIVE_POLL_MS = 5_000;
+
 /**
- * Plays one finished recording straight from /api/recordings/:id/download (local backend streams
- * with Range support; s3 backend 302s to a short-lived presigned URL). Owner or admin.
+ * Plays one recording. The server decides what is playable right now (/api/v1/recordings/:id/playback):
+ *  - mp4: finished file via /api/recordings/:id/download (Range streaming or 302 to a presigned URL)
+ *  - hls: segment recording still in progress / not yet assembled → fMP4 playlist. Safari plays it
+ *    natively; other browsers load hls.js on demand. While live, the playlist is EVENT-type without
+ *    ENDLIST so the player keeps polling for new segments (≈ one segment interval of delay).
  */
 export default function RecordingPlayer({ id, isAdmin }: { id: string; isAdmin: boolean }) {
   const router = useRouter();
   const [rec, setRec] = useState<RecordingSummary | null>(null);
+  const [play, setPlay] = useState<PlaybackInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
+  const [engine, setEngine] = useState<"native" | "hls.js" | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const hlsRef = useRef<{ destroy: () => void } | null>(null);
+  const attachedRef = useRef<string | null>(null);
 
-  useEffect(() => {
-    const t = setTimeout(() => {
-      api
-        .getRecording(id)
-        .then((r) => setRec(r.recording))
-        .catch((e) => setError((e as Error).message));
-    }, 0);
-    return () => clearTimeout(t);
+  const load = useCallback(async () => {
+    try {
+      const [r, p] = await Promise.all([api.getRecording(id), api.playback(id)]);
+      setRec(r.recording);
+      setPlay(p);
+      setError(null);
+    } catch (e) {
+      setError((e as Error).message);
+    }
   }, [id]);
 
-  const playable = rec && ["completed", "validating", "validated"].includes(rec.status);
-  const src = `/api/recordings/${id}/download?redirect=1`;
+  useEffect(() => {
+    const t = setTimeout(() => void load(), 0);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  // Keep polling while the recording is live or the server is still assembling.
+  const polling = !!rec && ["created", "recording", "finishing", "assembling", "completed", "validating"].includes(rec.status);
+  useEffect(() => {
+    if (!polling) return;
+    const t = setInterval(() => void load(), LIVE_POLL_MS);
+    return () => clearInterval(t);
+  }, [polling, load]);
+
+  // Attach the media source once per (type,url); hls.js handles live playlist refreshes itself.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !play || play.type === "none" || !play.url) return;
+    const key = `${play.type}:${play.url}`;
+    if (attachedRef.current === key) return;
+    attachedRef.current = key;
+    hlsRef.current?.destroy();
+    hlsRef.current = null;
+    let cancelled = false;
+    // State updates happen asynchronously (after the source is attached), not inside the effect body.
+    const announce = (e: "native" | "hls.js") => queueMicrotask(() => { if (!cancelled) { setMediaError(null); setEngine(e); } });
+    if (play.type === "mp4" || video.canPlayType("application/vnd.apple.mpegurl")) {
+      video.src = play.url;
+      announce("native");
+      return () => {
+        cancelled = true;
+      };
+    }
+    import("hls.js").then(({ default: Hls }) => {
+      if (cancelled || !Hls.isSupported()) {
+        if (!cancelled) setMediaError("Trình duyệt này không phát được HLS; dùng Safari hoặc chờ file hoàn chỉnh.");
+        return;
+      }
+      const hls = new Hls({ lowLatencyMode: false, liveSyncDurationCount: 2, xhrSetup: (xhr) => { xhr.withCredentials = true; } });
+      hls.on(Hls.Events.ERROR, (_e, data) => {
+        if (data.fatal) setMediaError(`HLS lỗi: ${data.details}`);
+      });
+      hls.loadSource(play.url!);
+      hls.attachMedia(video);
+      hlsRef.current = hls;
+      announce("hls.js");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [play]);
+
+  useEffect(() => () => hlsRef.current?.destroy(), []);
+
+  const playable = !!play && play.type !== "none";
+  const finished = !!rec && ["completed", "validating", "validated"].includes(rec.status);
+  const segmentsMode = rec?.mode === "segments";
 
   return (
     <main className="app">
       <header className="topbar">
-        <h1>Xem bản ghi</h1>
+        <h1>{play?.live ? "Đang quay (live)" : "Xem bản ghi"}</h1>
         <div className="links">
           <Link href="/recordings">Bản ghi</Link>
           {isAdmin && <Link href="/admin">Quản trị</Link>}
@@ -49,15 +114,27 @@ export default function RecordingPlayer({ id, isAdmin }: { id: string; isAdmin: 
           {playable ? (
             <div className="player">
               <video
+                ref={videoRef}
                 controls
                 playsInline
+                autoPlay={!!play?.live}
+                muted={!!play?.live}
                 preload="metadata"
-                src={src}
                 onError={() => setMediaError("Trình duyệt không phát được file này (codec/container). Hãy tải về để xem.")}
               />
             </div>
           ) : (
-            <div className="status warn"><span className="dot" /><div>Bản ghi đang ở trạng thái {rec.status}, chưa có file hoàn chỉnh để phát.</div></div>
+            <div className="status warn">
+              <span className="dot" />
+              <div>
+                {play?.live ? "Đang quay, chưa có segment nào được xác nhận để xem." : `Bản ghi đang ở trạng thái ${rec.status}, chưa có gì để phát.`}
+              </div>
+            </div>
+          )}
+          {play?.type === "hls" && (
+            <div className="muted" style={{ fontSize: 12 }}>
+              {play.live ? "Live" : "Xem trước"} từ {play.segments ?? "?"} segment đã xác nhận ({play.durationMs ? formatDuration(play.durationMs) : "?"}) · {engine ?? "…"} · độ trễ ≈ 1–2 segment
+            </div>
           )}
           {mediaError && <div className="status warn"><span className="dot" /><div>{mediaError}</div></div>}
           <div className="card">
@@ -66,14 +143,33 @@ export default function RecordingPlayer({ id, isAdmin }: { id: string; isAdmin: 
               <ValidationBadge status={rec.validationStatus} recordingStatus={rec.status} />
             </div>
             <div className="kv">
-              <span className="k">Kích thước</span><span>{rec.fileSize != null ? formatBytes(rec.fileSize) : `${formatBytes(rec.uploadedBytes)} (${rec.uploadedParts} part)`}</span>
-              <span className="k">Thời lượng</span><span>{rec.duration != null ? formatDuration(rec.duration * 1000) : "—"}</span>
+              <span className="k">Kích thước</span>
+              <span>{rec.fileSize != null ? formatBytes(rec.fileSize) : segmentsMode ? `${formatBytes(rec.uploadedBytes)} (${rec.segmentsVerified ?? 0}${rec.segmentCount != null ? `/${rec.segmentCount}` : ""} segment)` : `${formatBytes(rec.uploadedBytes)} (${rec.uploadedParts} part)`}</span>
+              <span className="k">Thời lượng</span><span>{rec.duration != null ? formatDuration(rec.duration * 1000) : rec.liveStats ? formatDuration(rec.liveStats.elapsedMs) : "—"}</span>
               <span className="k">Video</span>
               <span>
                 {rec.width && rec.height ? `${rec.width}×${rec.height}` : "—"} · track {rec.actualTrackFps ?? "?"} fps · mục tiêu {rec.targetFps ?? "?"} fps
                 {rec.verifiedAvgFps != null ? ` · file ${rec.verifiedAvgFps.toFixed(1)} fps` : ""}
               </span>
-              <span className="k">MIME</span><span>{rec.mimeType ?? "—"}</span>
+              {segmentsMode ? (
+                <>
+                  <span className="k">Nguồn</span><span>App iOS · segment {rec.segmentIntervalSec ?? "?"} s{rec.partial ? " · ghép một phần" : ""}</span>
+                </>
+              ) : (
+                <>
+                  <span className="k">MIME</span><span>{rec.mimeType ?? "—"}</span>
+                </>
+              )}
+              {rec.liveStats && !finished && (
+                <>
+                  <span className="k">Máy</span>
+                  <span>
+                    {rec.liveStats.measuredFps != null ? `${rec.liveStats.measuredFps.toFixed(1)} fps` : "?"} · rớt {rec.liveStats.droppedFrames ?? 0} · chờ {formatBytes(rec.liveStats.pendingBytes)} ·{" "}
+                    {rec.liveStats.uploadMbps != null ? `${rec.liveStats.uploadMbps.toFixed(1)} Mb/s` : "?"} · {rec.liveStats.network ?? "?"} · pin{" "}
+                    {rec.liveStats.batteryLevel != null ? `${Math.round(rec.liveStats.batteryLevel * 100)}%` : "?"} · nhiệt {rec.liveStats.thermalState ?? "?"}
+                  </span>
+                </>
+              )}
               {rec.validationReport?.video && (
                 <>
                   <span className="k">ffprobe</span>
@@ -90,7 +186,7 @@ export default function RecordingPlayer({ id, isAdmin }: { id: string; isAdmin: 
               <div key={i} className="muted" style={{ fontSize: 12 }}>· {x}</div>
             ))}
             <div className="row">
-              {playable && <a className="center" href={`/api/recordings/${id}/download`}>Tải file</a>}
+              {finished && <a className="center" href={`/api/recordings/${id}/download`}>Tải file</a>}
               <button
                 className="danger"
                 disabled={busy}
