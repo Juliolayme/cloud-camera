@@ -16,7 +16,9 @@ export const GET = handle<Ctx>(async (req, ctx) => {
   const rec = getRecording(id);
   if (!rec || !canAccessRecording(user, rec)) throw new HttpError(404, "NOT_FOUND", "Recording not found");
   if (["completed", "validating", "validated"].includes(rec.status)) {
-    return json({ type: "mp4", url: `/api/recordings/${id}/download?redirect=1`, live: false });
+    // Library files keep their own format (HEIC, MOV, JPG…); "file" tells the client to download, not play.
+    const type = rec.mode === "file" && !(rec.mime_type ?? "").startsWith("video/") ? "file" : "mp4";
+    return json({ type, url: `/api/recordings/${id}/download?redirect=1`, live: false });
   }
   if (rec.mode === "segments") {
     const p = segmentProgress(id, rec.segment_count);

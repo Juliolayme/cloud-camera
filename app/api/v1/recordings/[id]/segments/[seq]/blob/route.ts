@@ -5,6 +5,7 @@ import { RATE_POLICIES } from "@/lib/server/rate-limit";
 import { getRecording } from "@/lib/server/recordings-repo";
 import { getSegment, markSegmentVerified } from "@/lib/server/segments-repo";
 import { getLocalStorage, getStorage } from "@/lib/server/storage";
+import { segmentContentType } from "@/lib/server/storage/keys";
 import { SEGMENT_MAX_BYTES, SEGMENT_MAX_COUNT } from "@/lib/shared/constants";
 
 type Ctx = { params: Promise<{ id: string; seq: string }> };
@@ -38,7 +39,7 @@ export const PUT = handle<Ctx>(async (req, ctx) => {
   if (size !== seg.declared_size) throw new HttpError(409, "SIZE_MISMATCH", `Registered ${seg.declared_size} B, body is ${size} B; re-register the segment`);
   if (!req.body) throw new HttpError(400, "NO_BODY", "Empty body");
   const body = Readable.fromWeb(req.body as import("node:stream/web").ReadableStream);
-  const written = await local.writeObject(seg.object_key, body, size, seq === 0 ? "video/mp4" : "video/iso.segment");
+  const written = await local.writeObject(seg.object_key, body, size, segmentContentType(rec, seq));
   markSegmentVerified(id, seq, written.size, written.etag);
   return new Response(null, { status: 200, headers: { ETag: written.etag, "Cache-Control": "no-store" } });
 });

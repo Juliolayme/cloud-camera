@@ -40,8 +40,10 @@ export interface RecordingSummary {
   uploadedParts: number;
   uploadedBytes: number;
   errorMessage: string | null;
-  /** "multipart" (web) or "segments" (native app). */
-  mode: "multipart" | "segments";
+  /** "multipart" (web), "segments" (native app recording) or "file" (photo/video uploaded from the phone's library). */
+  mode: "multipart" | "segments" | "file";
+  /** mode "file": the original file name on the phone (e.g. IMG_0123.MOV). */
+  originalName: string | null;
   deviceId: string | null;
   segmentIntervalSec: number | null;
   /** Declared by the app at finish; null while recording. */

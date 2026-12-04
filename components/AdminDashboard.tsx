@@ -240,7 +240,9 @@ export default function AdminDashboard({ username }: { username: string }) {
           {recs?.map((r) => {
             const finished = ["completed", "validating", "validated"].includes(r.status);
             const segments = r.mode === "segments";
+            const isFile = r.mode === "file";
             const previewable = segments && ["recording", "finishing", "assembling"].includes(r.status) && (r.segmentsVerified ?? 0) > 1;
+            const playable = !isFile || (r.mimeType ?? "").startsWith("video/");
             return (
               <div className="card" key={r.id}>
                 <div className="row" style={{ justifyContent: "space-between" }}>
@@ -252,28 +254,36 @@ export default function AdminDashboard({ username }: { username: string }) {
                 <div className="kv">
                   <span className="k">Thiết bị</span>
                   <span title={r.device ?? undefined}>
-                    {segments ? `App iOS · ${shortModel(devices.find((d) => d.id === r.deviceId)?.model ?? null)}` : shortDevice(r.device)} · {r.qualityMode ?? "?"}
+                    {isFile
+                      ? `App iOS · ${shortModel(devices.find((d) => d.id === r.deviceId)?.model ?? null)} · tải lên từ Thư viện`
+                      : `${segments ? `App iOS · ${shortModel(devices.find((d) => d.id === r.deviceId)?.model ?? null)}` : shortDevice(r.device)} · ${r.qualityMode ?? "?"}`}
                     {r.partial ? " · ghép một phần" : ""}
                   </span>
                   <span className="k">Kích thước</span>
                   <span>
                     {r.fileSize != null
                       ? formatBytes(r.fileSize)
-                      : segments
-                        ? `${formatBytes(r.uploadedBytes)} (${r.segmentsVerified ?? 0}${r.segmentCount != null ? `/${r.segmentCount}` : ""} segment)`
+                      : segments || isFile
+                        ? `${formatBytes(r.uploadedBytes)} (${r.segmentsVerified ?? 0}${r.segmentCount != null ? `/${r.segmentCount}` : ""} ${isFile ? "phần" : "segment"})`
                         : `${formatBytes(r.uploadedBytes)} (${r.uploadedParts} part)`}
                   </span>
                   <span className="k">Thời lượng</span><span>{r.duration != null ? formatDuration(r.duration * 1000) : "—"}</span>
-                  <span className="k">Video</span>
-                  <span>
-                    {r.width && r.height ? `${r.width}×${r.height}` : "—"} · track {r.actualTrackFps ?? "?"} · file {r.verifiedAvgFps != null ? r.verifiedAvgFps.toFixed(1) : "?"} fps
-                  </span>
+                  {isFile ? (
+                    <><span className="k">Tệp</span><span>{r.originalName ?? "—"} · {r.mimeType ?? "?"}</span></>
+                  ) : (
+                    <>
+                      <span className="k">Video</span>
+                      <span>
+                        {r.width && r.height ? `${r.width}×${r.height}` : "—"} · track {r.actualTrackFps ?? "?"} · file {r.verifiedAvgFps != null ? r.verifiedAvgFps.toFixed(1) : "?"} fps
+                      </span>
+                    </>
+                  )}
                   {r.errorMessage && (<><span className="k">Lỗi</span><span>{r.errorMessage}</span></>)}
                 </div>
                 <div className="row">
-                  {(finished || previewable) && <Link className="btn primary center" href={`/recordings/${r.id}`}>▶ {finished ? "Xem" : "Xem live"}</Link>}
+                  {(finished || previewable) && playable && <Link className="btn primary center" href={`/recordings/${r.id}`}>▶ {finished ? "Xem" : "Xem live"}</Link>}
                   {finished && <a className="btn center" href={`/api/recordings/${r.id}/download`}>Tải</a>}
-                  {(r.status === "completed" || r.status === "validated") && (
+                  {!isFile && (r.status === "completed" || r.status === "validated") && (
                     <button disabled={busy === r.id} onClick={() => act(r.id, () => api.validate(r.id))}>Kiểm tra lại</button>
                   )}
                   <button

@@ -1,4 +1,5 @@
 import "server-only";
+import { contentDisposition } from "./keys";
 import {
   S3Client,
   CreateMultipartUploadCommand,
@@ -159,7 +160,7 @@ export async function presignDownload(key: string, filename?: string) {
   const cmd = new GetObjectCommand({
     Bucket: bucket(),
     Key: key,
-    ...(filename ? { ResponseContentDisposition: `attachment; filename="${filename.replace(/"/g, "")}"` } : {}),
+    ...(filename ? { ResponseContentDisposition: contentDisposition("attachment", filename) } : {}),
   });
   const url = await getSignedUrl(getR2(), cmd, { expiresIn: PRESIGN_DOWNLOAD_EXPIRES_SECONDS });
   return { url, expiresAt: new Date(Date.now() + PRESIGN_DOWNLOAD_EXPIRES_SECONDS * 1000) };

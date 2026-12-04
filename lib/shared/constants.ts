@@ -57,4 +57,8 @@ export const SEGMENT_MAX_INTERVAL_SEC = 120;
 /** A media segment at 15 Mbps × 120 s ≈ 225 MB; anything above this is rejected as a sign of a bug. */
 export const SEGMENT_MAX_BYTES = 512 * MiB;
 export const SEGMENT_MAX_COUNT = 4000;
+/** Library-file uploads (POST /api/v1/files): chunk size the app must cut the original into. */
+export const FILE_CHUNK_BYTES = 16 * MiB;
+/** Largest single library file accepted (same ceiling as a recording). */
+export const MAX_FILE_BYTES = MAX_RECORDING_BYTES;
 export const PRESIGN_SEGMENT_EXPIRES_SECONDS = 15 * 60;

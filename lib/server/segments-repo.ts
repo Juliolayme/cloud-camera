@@ -100,6 +100,14 @@ export function segmentProgress(recordingId: string, declaredCount: number | nul
   };
 }
 
+/**
+ * Every declared piece is verified, so the server can build the final object.
+ * Recordings need the init segment too; library files ("file" mode) are plain byte chunks 1…n.
+ */
+export function readyToAssemble(mode: string, p: SegmentProgress, declaredCount: number): boolean {
+  return (mode === "file" || p.initVerified) && p.contiguous >= declaredCount;
+}
+
 export function toSegmentDto(s: SegmentRecord) {
   return {
     seq: s.seq,

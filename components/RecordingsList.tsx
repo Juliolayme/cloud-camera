@@ -64,13 +64,17 @@ export default function RecordingsList({ isAdmin = false }: { isAdmin?: boolean 
               <tr><th>Trạng thái</th><td>{r.status}{r.errorMessage ? ` — ${r.errorMessage}` : ""}</td></tr>
               <tr><th>Kích thước</th><td>{r.fileSize != null ? formatBytes(r.fileSize) : `${formatBytes(r.uploadedBytes)} (${r.uploadedParts} part)`}</td></tr>
               <tr><th>Thời lượng</th><td>{r.duration != null ? formatDuration(r.duration * 1000) : "—"}</td></tr>
-              <tr>
-                <th>Video</th>
-                <td>
-                  {r.width && r.height ? `${r.width}×${r.height}` : "—"} · track {r.actualTrackFps ?? "?"} fps · mục tiêu {r.targetFps ?? "?"} fps
-                  {r.verifiedAvgFps != null ? ` · file ${r.verifiedAvgFps.toFixed(1)} fps` : ""}
-                </td>
-              </tr>
+              {r.mode === "file" ? (
+                <tr><th>Tệp</th><td>{r.originalName ?? "—"} · {r.mimeType ?? "?"} · tải lên từ Thư viện iPhone</td></tr>
+              ) : (
+                <tr>
+                  <th>Video</th>
+                  <td>
+                    {r.width && r.height ? `${r.width}×${r.height}` : "—"} · track {r.actualTrackFps ?? "?"} fps · mục tiêu {r.targetFps ?? "?"} fps
+                    {r.verifiedAvgFps != null ? ` · file ${r.verifiedAvgFps.toFixed(1)} fps` : ""}
+                  </td>
+                </tr>
+              )}
               {r.validationReport && (
                 <tr>
                   <th>ffprobe</th>
@@ -89,11 +93,11 @@ export default function RecordingsList({ isAdmin = false }: { isAdmin?: boolean 
           <div className="row">
             {(r.status === "completed" || r.status === "validated" || r.status === "validating") && (
               <>
-                <Link className="btn primary center" href={`/recordings/${r.id}`}>▶ Xem</Link>
+                {(r.mode !== "file" || (r.mimeType ?? "").startsWith("video/")) && <Link className="btn primary center" href={`/recordings/${r.id}`}>▶ Xem</Link>}
                 <a className="btn center" href={`/api/recordings/${r.id}/download`}>Tải file</a>
               </>
             )}
-            {(r.status === "completed" || r.status === "validated") && (
+            {r.mode !== "file" && (r.status === "completed" || r.status === "validated") && (
               <button disabled={busy === r.id} onClick={() => act(r.id, () => api.validate(r.id))}>Kiểm tra lại</button>
             )}
             {(r.status === "created" || r.status === "uploading" || r.status === "failed") && (

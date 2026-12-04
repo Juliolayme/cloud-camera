@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { handle, HttpError, json, parseBody, requireDeviceUser, routeId } from "@/lib/server/api";
 import { getRecording, markFinishing, toSummary } from "@/lib/server/recordings-repo";
-import { segmentProgress } from "@/lib/server/segments-repo";
+import { readyToAssemble, segmentProgress } from "@/lib/server/segments-repo";
+import { FILE_CHUNK_BYTES } from "@/lib/shared/constants";
 import { enqueueAssembly } from "@/lib/server/assembly/queue";
 import { SEGMENT_MAX_COUNT } from "@/lib/shared/constants";
 
@@ -24,10 +25,16 @@ export const POST = handle<Ctx>(async (req, ctx) => {
   const rec = getRecording(id);
   if (!rec || rec.user_id !== user.id || rec.device_id !== user.deviceId) throw new HttpError(404, "NOT_FOUND", "Recording not found");
   if (!["recording", "finishing"].includes(rec.status)) throw new HttpError(409, "BAD_STATE", `Recording is ${rec.status}`);
-  markFinishing(id, body.segmentCount, body.durationMs ?? null);
+  const isFile = rec.mode === "file";
+  if (isFile && body.segmentCount !== Math.ceil((rec.declared_size ?? 0) / FILE_CHUNK_BYTES)) {
+    throw new HttpError(400, "BAD_COUNT", "segmentCount does not match the declared file size");
+  }
+  markFinishing(id, body.segmentCount, isFile ? null : body.durationMs ?? null);
   const p = segmentProgress(id, body.segmentCount);
-  const complete = p.initVerified && p.contiguous >= body.segmentCount;
+  const complete = readyToAssemble(rec.mode, p, body.segmentCount);
+  // A partial file is useless; partial assembly is only for interrupted recordings.
+  const partial = !isFile && body.partial === true && p.initVerified && p.contiguous >= 1;
   if (complete) enqueueAssembly(id);
-  else if (body.partial && p.initVerified && p.contiguous >= 1) enqueueAssembly(id, true);
-  return json({ recording: toSummary(getRecording(id)!), progress: p, assembling: complete || (body.partial === true && p.contiguous >= 1) });
+  else if (partial) enqueueAssembly(id, true);
+  return json({ recording: toSummary(getRecording(id)!), progress: p, assembling: complete || partial });
 });

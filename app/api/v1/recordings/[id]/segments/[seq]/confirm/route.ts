@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { handle, HttpError, json, parseBody, requireDeviceUser, routeId } from "@/lib/server/api";
 import { getRecording } from "@/lib/server/recordings-repo";
-import { getSegment, markSegmentFailed, markSegmentVerified, segmentProgress, toSegmentDto } from "@/lib/server/segments-repo";
+import { getSegment, markSegmentFailed, markSegmentVerified, readyToAssemble, segmentProgress, toSegmentDto } from "@/lib/server/segments-repo";
 import { getStorage } from "@/lib/server/storage";
 import { enqueueAssembly } from "@/lib/server/assembly/queue";
 import { SEGMENT_MAX_COUNT } from "@/lib/shared/constants";
@@ -42,7 +42,7 @@ export const POST = handle<Ctx>(async (req, ctx) => {
   const verified = getSegment(id, seqRaw)!;
   if (rec.status === "finishing" && rec.segment_count !== null) {
     const p = segmentProgress(id, rec.segment_count);
-    if (p.initVerified && p.contiguous >= rec.segment_count) enqueueAssembly(id);
+    if (readyToAssemble(rec.mode, p, rec.segment_count)) enqueueAssembly(id);
   }
   return json({ segment: toSegmentDto(verified) });
 });

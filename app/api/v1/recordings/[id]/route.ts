@@ -10,6 +10,6 @@ export const GET = handle<Ctx>(async (req, ctx) => {
   const id = await routeId(ctx);
   const rec = getRecording(id);
   if (!rec || !canAccessRecording(user, rec)) throw new HttpError(404, "NOT_FOUND", "Recording not found");
-  const progress = rec.mode === "segments" ? segmentProgress(id, rec.segment_count) : null;
+  const progress = rec.mode !== "multipart" ? segmentProgress(id, rec.segment_count) : null;
   return json({ recording: toSummary(rec), segments: listSegments(id).map(toSegmentDto), progress });
 });

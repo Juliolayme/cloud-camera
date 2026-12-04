@@ -8,7 +8,7 @@ import type { Readable } from "node:stream";
 import { getEnv } from "../env";
 import { getStorage } from "../storage";
 import { getRecording, markAssembled, setStatus } from "../recordings-repo";
-import { listSegments, segmentProgress } from "../segments-repo";
+import { listSegments, markSegmentPurged, segmentProgress } from "../segments-repo";
 import { enqueueValidation } from "../validation/queue";
 
 /**
@@ -24,6 +24,7 @@ export async function assembleRecording(recordingId: string, opts: { allowPartia
   const env = getEnv();
   const rec = getRecording(recordingId);
   if (!rec) throw new Error("Recording not found");
+  if (rec.mode === "file") return assembleFile(recordingId);
   if (rec.mode !== "segments") throw new Error("Not a segment recording");
   if (!["finishing", "assembling"].includes(rec.status)) throw new Error(`Recording status ${rec.status} cannot be assembled`);
 
@@ -63,6 +64,57 @@ export async function assembleRecording(recordingId: string, opts: { allowPartia
     markAssembled(recordingId, { fileSize: size, duration: durationSec, partial });
     console.info(`[assemble] ${recordingId}: ${progress.contiguous} segments → ${size} B${partial ? " (partial)" : ""}`);
     if (env.VALIDATION_AUTO) enqueueValidation(recordingId);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    setStatus(recordingId, "finishing", { errorMessage: `assemble: ${msg.slice(0, 300)}` });
+    throw e;
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Library file: join chunks 1…n byte-for-byte into the final object (no ffmpeg, no validation), check the
+ * joined size equals the size the app declared, then delete the chunks. The app only offers to delete
+ * the original from the phone once it sees `completed` with fileSize === its own size.
+ */
+async function assembleFile(recordingId: string): Promise<void> {
+  const env = getEnv();
+  const rec = getRecording(recordingId)!;
+  if (!["finishing", "assembling"].includes(rec.status)) throw new Error(`File status ${rec.status} cannot be assembled`);
+  const count = rec.segment_count ?? 0;
+  const progress = segmentProgress(recordingId, count);
+  if (count < 1 || progress.contiguous < count) throw new Error(`Missing chunks: ${progress.missing.slice(0, 20).join(",")}`);
+
+  setStatus(recordingId, "assembling", { errorMessage: null });
+  const dir = path.join(env.ASSEMBLY_TMP_DIR ?? os.tmpdir(), `cc-file-${recordingId}`);
+  fs.mkdirSync(dir, { recursive: true });
+  const joined = path.join(dir, "joined.bin");
+  const storage = getStorage();
+  const segs = listSegments(recordingId);
+  try {
+    const out = fs.createWriteStream(joined, { flags: "w" });
+    for (let seq = 1; seq <= count; seq++) {
+      const s = segs.find((x) => x.seq === seq);
+      if (!s || s.status !== "verified") throw new Error(`chunk ${seq} not verified`);
+      const local = storage.localPath(s.object_key);
+      const body: Readable = local ? fs.createReadStream(local) : ((await storage.getObjectStream(s.object_key)).body as unknown as Readable);
+      await new Promise<void>((resolve, reject) => {
+        body.on("error", reject);
+        body.on("end", resolve);
+        body.pipe(out, { end: false });
+      });
+    }
+    await new Promise<void>((resolve, reject) => out.end((e?: Error | null) => (e ? reject(e) : resolve())));
+    const size = (await fs.promises.stat(joined)).size;
+    if (rec.declared_size != null && size !== rec.declared_size) throw new Error(`joined ${size} B, declared ${rec.declared_size} B`);
+    const stored = await storage.putObjectFromFile(rec.object_key, joined, rec.mime_type ?? "application/octet-stream");
+    markAssembled(recordingId, { fileSize: stored.size, duration: null, partial: false });
+    for (const s of segs) {
+      await storage.deleteObject(s.object_key).catch(() => undefined);
+      markSegmentPurged(recordingId, s.seq);
+    }
+    console.info(`[assemble] file ${recordingId}: ${count} chunks → ${stored.size} B`);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     setStatus(recordingId, "finishing", { errorMessage: `assemble: ${msg.slice(0, 300)}` });

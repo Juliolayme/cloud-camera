@@ -163,6 +163,8 @@ const COLUMN_MIGRATIONS: { table: string; column: string; ddl: string }[] = [
   { table: "recordings", column: "heartbeat_at", ddl: "TEXT" },
   { table: "recordings", column: "live_stats", ddl: "TEXT" },
   { table: "recordings", column: "partial", ddl: "INTEGER NOT NULL DEFAULT 0" },
+  { table: "recordings", column: "original_name", ddl: "TEXT" }, // mode 'file'
+  { table: "recordings", column: "declared_size", ddl: "INTEGER" }, // mode 'file': size the app announced
 ];
 
 export function applyColumnMigrations(database: Database.Database): string[] {

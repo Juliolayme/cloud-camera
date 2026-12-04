@@ -28,7 +28,7 @@ export const DELETE = handle<Ctx>(async (req, ctx) => {
   if (rec.upload_id && ["created", "uploading", "completing"].includes(rec.status)) {
     await storage.abortMultipartUpload(rec.object_key, rec.upload_id).catch(() => undefined);
   }
-  if (rec.mode === "segments") {
+  if (rec.mode === "segments" || rec.mode === "file") {
     for (const s of listSegments(rec.id)) await storage.deleteObject(s.object_key).catch(() => undefined);
   }
   await storage.deleteObject(rec.object_key);

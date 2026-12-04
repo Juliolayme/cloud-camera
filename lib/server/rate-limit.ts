@@ -48,6 +48,8 @@ export function rateLimit(key: string, limit: number, windowMs: number): RateLim
 export const RATE_POLICIES = {
   login: { limit: 10, windowMs: 15 * 60_000 },
   createRecording: { limit: 30, windowMs: 60 * 60_000 },
+  /** Library uploads: one per picked photo/video, so a 50-item selection must fit comfortably. */
+  createFile: { limit: 300, windowMs: 60 * 60_000 },
   signPart: { limit: 1200, windowMs: 60 * 60_000 }, // ~1 part/3s for an hour, with retries
   generic: { limit: 600, windowMs: 60_000 },
 } as const;

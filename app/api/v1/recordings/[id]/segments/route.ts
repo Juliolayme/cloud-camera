@@ -4,9 +4,9 @@ import { RATE_POLICIES } from "@/lib/server/rate-limit";
 import { getRecording, markRecordingStarted } from "@/lib/server/recordings-repo";
 import { getSegment, listSegments, toSegmentDto, upsertSegment } from "@/lib/server/segments-repo";
 import { getStorage } from "@/lib/server/storage";
-import { prefixFromFinalKey, segmentKey } from "@/lib/server/storage/keys";
+import { segmentContentType, segmentObjectKey } from "@/lib/server/storage/keys";
 import { getEnv } from "@/lib/server/env";
-import { MAX_RECORDING_BYTES, SEGMENT_MAX_BYTES, SEGMENT_MAX_COUNT } from "@/lib/shared/constants";
+import { FILE_CHUNK_BYTES, MAX_RECORDING_BYTES, SEGMENT_MAX_BYTES, SEGMENT_MAX_COUNT } from "@/lib/shared/constants";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -32,10 +32,18 @@ export const POST = handle<Ctx>(async (req, ctx) => {
   const body = await parseBody(req, Body);
   const rec = getRecording(id);
   if (!rec || rec.user_id !== user.id) throw new HttpError(404, "NOT_FOUND", "Recording not found");
-  if (rec.mode !== "segments") throw new HttpError(409, "BAD_MODE", "Not a segment recording");
+  if (rec.mode !== "segments" && rec.mode !== "file") throw new HttpError(409, "BAD_MODE", "Not a segment recording");
   if (rec.device_id !== user.deviceId) throw new HttpError(403, "DEVICE_MISMATCH", "Recording belongs to another device");
   if (!["created", "recording", "finishing"].includes(rec.status)) throw new HttpError(409, "BAD_STATE", `Recording is ${rec.status}`);
   if ((body.kind === "init") !== (body.seq === 0)) throw new HttpError(400, "BAD_SEQ", "seq 0 is the init segment; media segments start at 1");
+  if (rec.mode === "file") {
+    // Byte chunks of the original: chunk n covers [(n-1)·C, min(n·C, size)).
+    const declared = rec.declared_size ?? 0;
+    const count = Math.ceil(declared / FILE_CHUNK_BYTES);
+    if (body.seq < 1 || body.seq > count) throw new HttpError(400, "BAD_SEQ", `File has chunks 1…${count}`);
+    const expected = body.seq < count ? FILE_CHUNK_BYTES : declared - (count - 1) * FILE_CHUNK_BYTES;
+    if (body.size !== expected) throw new HttpError(400, "BAD_CHUNK_SIZE", `Chunk ${body.seq} must be ${expected} B`);
+  }
 
   const existing = getSegment(id, body.seq);
   if (existing && (existing.status === "verified" || existing.status === "purged")) {
@@ -45,9 +53,9 @@ export const POST = handle<Ctx>(async (req, ctx) => {
   const soFar = listSegments(id).reduce((n, s) => n + (s.size ?? s.declared_size), 0);
   if (soFar + body.size > maxBytes) throw new HttpError(413, "RECORDING_TOO_LARGE", `Recording would exceed ${maxBytes} bytes`);
 
-  const key = segmentKey(prefixFromFinalKey(rec.object_key), body.seq);
+  const key = segmentObjectKey(rec, body.seq);
   const seg = upsertSegment({ recordingId: id, seq: body.seq, kind: body.kind, objectKey: key, declaredSize: body.size, durationMs: body.durationMs, ptsStartMs: body.ptsStartMs, ptsEndMs: body.ptsEndMs, sha256: body.sha256 });
-  const target = await getStorage().objectUploadTarget(key, body.size, body.kind === "init" ? "video/mp4" : "video/iso.segment", { recordingId: id, seq: body.seq });
+  const target = await getStorage().objectUploadTarget(key, body.size, segmentContentType(rec, body.seq), { recordingId: id, seq: body.seq });
   if (rec.status === "created") markRecordingStarted(id);
   return json({ segment: toSegmentDto(seg), upload: { url: target.url, method: target.method, headers: target.headers, expiresAt: target.expiresAt.toISOString() } }, { status: 201 });
 });

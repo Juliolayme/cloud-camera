@@ -27,6 +27,18 @@ export async function cleanupRecordingsCommand(args: string[]): Promise<void> {
     if (!dryRun) db.prepare("UPDATE recordings SET status='failed', error_message='no heartbeat; marked failed by cleanup', updated_at=? WHERE id=?").run(new Date().toISOString(), r.id);
   }
 
+  // Library-file uploads send no heartbeat: stale = no chunk registered/verified (and no row update) since the cutoff.
+  const staleFiles = db
+    .prepare(
+      `SELECT r.id FROM recordings r WHERE r.mode = 'file' AND r.status IN ('created','recording','finishing')
+         AND MAX(r.updated_at, COALESCE((SELECT MAX(COALESCE(s.verified_at, s.created_at)) FROM recording_segments s WHERE s.recording_id = r.id), '')) < ?`,
+    )
+    .all(cutoff) as { id: string }[];
+  for (const r of staleFiles) {
+    console.log(`${dryRun ? "[dry-run] " : ""}fail file upload ${r.id} (no chunk activity)`);
+    if (!dryRun) db.prepare("UPDATE recordings SET status='failed', error_message='upload abandoned; marked failed by cleanup', updated_at=? WHERE id=?").run(new Date().toISOString(), r.id);
+  }
+
   const stuck = db
     .prepare("SELECT id FROM recordings WHERE mode = 'segments' AND status = 'finishing' AND updated_at < ?")
     .all(cutoff) as { id: string }[];
@@ -36,7 +48,7 @@ export async function cleanupRecordingsCommand(args: string[]): Promise<void> {
   }
 
   const old = db
-    .prepare("SELECT id FROM recordings WHERE mode = 'segments' AND status IN ('failed','aborted') AND updated_at < ?")
+    .prepare("SELECT id FROM recordings WHERE mode IN ('segments','file') AND status IN ('failed','aborted') AND updated_at < ?")
     .all(new Date(Date.now() - 24 * 3600 * 1000).toISOString()) as { id: string }[];
   let purged = 0;
   for (const r of old) {
@@ -49,7 +61,7 @@ export async function cleanupRecordingsCommand(args: string[]): Promise<void> {
       purged += 1;
     }
   }
-  console.log(`failed ${stale.length}, partial-assembled ${stuck.length}, purged objects ${purged}`);
+  console.log(`failed ${stale.length + staleFiles.length}, partial-assembled ${stuck.length}, purged objects ${purged}`);
   // Let the in-process assembly queue drain before the CLI exits.
   if (!dryRun && stuck.length > 0) await new Promise((r) => setTimeout(r, 60_000));
 }

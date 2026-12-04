@@ -34,7 +34,7 @@ interface RecordingRow {
   client_info: string | null;
   error_message: string | null;
   updated_at: string;
-  mode: "multipart" | "segments";
+  mode: "multipart" | "segments" | "file";
   device_id: string | null;
   segment_interval_sec: number | null;
   segment_count: number | null;
@@ -43,6 +43,8 @@ interface RecordingRow {
   heartbeat_at: string | null;
   live_stats: string | null;
   partial: number;
+  original_name: string | null;
+  declared_size: number | null;
 }
 
 export interface RecordingRecord extends Omit<RecordingRow, "validation_report" | "client_info" | "live_stats"> {
@@ -82,6 +84,21 @@ export function insertSegmentRecording(
   ).run(
     input.id, input.userId, input.objectKey, input.width ?? null, input.height ?? null, input.targetFps ?? null, input.bitrate ?? null,
     input.clientInfo ? JSON.stringify(input.clientInfo) : null, input.deviceId, input.segmentIntervalSec,
+  );
+  return getRecording(input.id, db)!;
+}
+
+/** (file mode) A photo/video from the phone's library, uploaded as byte chunks and joined as-is. */
+export function insertFileRecording(
+  input: { id: string; userId: string; deviceId: string; objectKey: string; mimeType: string; originalName: string; size: number; clientInfo?: Record<string, unknown> },
+  db: Database.Database = getDb(),
+): RecordingRecord {
+  db.prepare(
+    `INSERT INTO recordings (id, user_id, object_key, status, mime_type, client_info, mode, device_id, segment_interval_sec, original_name, declared_size)
+     VALUES (?, ?, ?, 'created', ?, ?, 'file', ?, 0, ?, ?)`,
+  ).run(
+    input.id, input.userId, input.objectKey, input.mimeType, input.clientInfo ? JSON.stringify(input.clientInfo) : null,
+    input.deviceId, input.originalName, input.size,
   );
   return getRecording(input.id, db)!;
 }
@@ -236,7 +253,7 @@ export function deleteRecordingRow(id: string, db: Database.Database = getDb()) 
 export function countActiveRecordings(userId: string, db: Database.Database = getDb()): number {
   const r = db
     .prepare(
-      "SELECT COUNT(*) AS n FROM recordings WHERE user_id = ? AND status IN ('created','uploading','completing','recording','finishing','assembling')",
+      "SELECT COUNT(*) AS n FROM recordings WHERE user_id = ? AND mode != 'file' AND status IN ('created','uploading','completing','recording','finishing','assembling')",
     )
     .get(userId) as { n: number };
   return r.n;
@@ -340,8 +357,9 @@ export function replaceParts(recordingId: string, parts: UploadedPart[], db: Dat
 /* ---------- API shape ---------- */
 
 export function toSummary(rec: RecordingRecord, db: Database.Database = getDb()): RecordingSummary {
-  const agg = rec.mode === "segments" ? { parts: 0, bytes: 0 } : sumPartBytes(rec.id, db);
-  const seg = rec.mode === "segments" ? segmentProgress(rec.id, rec.segment_count, db) : { verified: 0, bytes: 0 };
+  const usesSegments = rec.mode === "segments" || rec.mode === "file";
+  const agg = usesSegments ? { parts: 0, bytes: 0 } : sumPartBytes(rec.id, db);
+  const seg = usesSegments ? segmentProgress(rec.id, rec.segment_count, db) : { verified: 0, bytes: 0 };
   return {
     id: rec.id,
     status: rec.status,
@@ -360,8 +378,8 @@ export function toSummary(rec: RecordingRecord, db: Database.Database = getDb())
     completedAt: rec.completed_at,
     validationStatus: rec.validation_status,
     validationReport: rec.validation_report,
-    uploadedParts: rec.mode === "segments" ? seg.verified : agg.parts,
-    uploadedBytes: rec.mode === "segments" ? seg.bytes : agg.bytes,
+    uploadedParts: usesSegments ? seg.verified : agg.parts,
+    uploadedBytes: usesSegments ? seg.bytes : agg.bytes,
     errorMessage: rec.error_message,
     mode: rec.mode,
     deviceId: rec.device_id,
@@ -373,5 +391,6 @@ export function toSummary(rec: RecordingRecord, db: Database.Database = getDb())
     startedAt: rec.started_at,
     endedAt: rec.ended_at,
     partial: rec.partial === 1,
+    originalName: rec.original_name ?? null,
   };
 }
