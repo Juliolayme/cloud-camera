@@ -13,6 +13,10 @@ struct RecordingDetailView: View {
     @State private var busy = false
     @State private var segments: [LocalSegment] = []
     @State private var confirmDelete = false
+    @State private var confirmAbort = false
+
+    /// Statuses `POST /api/v1/recordings/:id/abort` accepts.
+    static let abortableStatuses: Set<String> = ["created", "recording", "finishing"]
 
     var body: some View {
         List {
@@ -47,6 +51,14 @@ struct RecordingDetailView: View {
                     row("Kích thước", d.recording.fileSize.map(Fmt.bytes) ?? "-")
                     if let p = d.progress { row("Segment xác nhận", "\(p.verified) (liên tục \(p.contiguous))\(p.missing.isEmpty ? "" : " · thiếu \(p.missing.prefix(10).map(String.init).joined(separator: ","))")") }
                     if let e = d.recording.errorMessage { row("Lỗi", e) }
+                    // A server session the phone no longer drives (lost local row, crash between create and save,
+                    // another install) still counts toward TOO_MANY_ACTIVE; without this the user is stuck.
+                    if Self.abortableStatuses.contains(d.recording.status), local?.state.isActiveCapture != true {
+                        Button("Huỷ phiên trên máy chủ", role: .destructive) { confirmAbort = true }
+                            .confirmationDialog("Huỷ phiên này trên máy chủ? Phần đã upload sẽ bị xoá.", isPresented: $confirmAbort, titleVisibility: .visible) {
+                                Button("Huỷ phiên", role: .destructive) { Task { await abortOnServer() } }
+                            }
+                    }
                 }
             }
             if let error { Section { Text(error).foregroundStyle(.red).font(.footnote) } }
@@ -83,6 +95,18 @@ struct RecordingDetailView: View {
             }
             error = nil
         } catch { self.error = error.localizedDescription }
+    }
+
+    private func abortOnServer() async {
+        guard let serverId else { return }
+        busy = true
+        if let l = local { await app.recovery.abort(l); local = app.store.recording(l.localId) }
+        else {
+            do { _ = try await app.api.abort(recordingId: serverId) }
+            catch { self.error = "Không huỷ được: \(error.localizedDescription)" }
+        }
+        busy = false
+        await load()
     }
 
     /// Same-origin media (local backend / HLS playlist) needs our Bearer token; AVFoundation accepts it via

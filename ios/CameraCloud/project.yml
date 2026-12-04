@@ -61,6 +61,18 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ronganminh.cameracloud.tests
         GENERATE_INFOPLIST_FILE: YES   # Xcode 26+ không tự sinh Info.plist cho test bundle
+  CameraCloudUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: CameraCloud
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ronganminh.cameracloud.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: CameraCloud
 schemes:
   CameraCloud:
     build:
@@ -74,3 +86,11 @@ schemes:
       targets: [CameraCloudTests]
     archive:
       config: Release
+  CameraCloudDeviceQA:   # chỉ chạy trên iPhone thật, thủ công (xem UITests/DeviceQATests.swift)
+    build:
+      targets:
+        CameraCloud: all
+        CameraCloudUITests: [test]
+    test:
+      config: Debug
+      targets: [CameraCloudUITests]

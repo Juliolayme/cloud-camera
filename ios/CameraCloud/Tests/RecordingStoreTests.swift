@@ -66,6 +66,17 @@ final class RecordingStoreTests: XCTestCase {
         XCTAssertNil(store.segment(taskId: 42), "only uploading segments resolve by task id")
     }
 
+    func testUpdatingRecordingKeepsItsSegments() {
+        var r = rec("a")
+        store.insert(r)
+        store.upsert(seg("a", 0, state: .closed))
+        store.upsert(seg("a", 1, state: .queued))
+        r.state = .uploading; r.durationMs = 40_000
+        store.update(r)
+        XCTAssertEqual(store.segments(of: "a").map(\.seq), [0, 1], "updating a recording must not cascade-delete its segments")
+        XCTAssertEqual(store.recording("a")?.state, .uploading)
+    }
+
     func testCascadeDelete() {
         store.insert(rec("a"))
         store.upsert(seg("a", 0, state: .closed))

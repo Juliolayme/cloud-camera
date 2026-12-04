@@ -79,7 +79,9 @@ final class RecordingService: ObservableObject {
             rec.serverId = res.recording.id
             rec.segmentIntervalSec = res.segmentIntervalSec
         } catch {
-            fail("Không tạo được phiên quay trên máy chủ: \(error.localizedDescription)", abortLocal: true); return
+            let msg = error.localizedDescription
+            let hint = msg.contains("TOO_MANY_ACTIVE") ? "\nVào Thư viện › Máy chủ, mở phiên đang treo và bấm \"Huỷ phiên trên máy chủ\"." : ""
+            fail("Không tạo được phiên quay trên máy chủ: \(msg)\(hint)", abortLocal: true); return
         }
 
         let cfg = WriterConfig(width: width, height: height, fps: fps, videoBitrate: bitrate, segmentIntervalSec: rec.segmentIntervalSec,
