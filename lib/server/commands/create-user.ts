@@ -1,9 +1,9 @@
 import { stdin, stdout } from "node:process";
 import { createUser, setUserPassword, listUsers } from "../auth";
 import { getDb } from "../db";
+import { MIN_PASSWORD_LENGTH, passwordPolicyError } from "../../shared/password-policy";
 
 const USERNAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$/;
-const MIN_PASSWORD = 10;
 
 function checkUsername(username: string | undefined, usage: string): string {
   if (!username) throw new Error(usage);
@@ -65,7 +65,7 @@ async function obtainPassword(username: string): Promise<string> {
   let password = process.env.CC_USER_PASSWORD;
   if (!password) {
     if (stdin.isTTY) {
-      password = await readHidden(`Password for ${username} (min ${MIN_PASSWORD} chars, not echoed): `);
+      password = await readHidden(`Password for ${username} (min ${MIN_PASSWORD_LENGTH} chars, not echoed): `);
       const again = await readHidden("Repeat password: ");
       if (password !== again) throw new Error("Passwords do not match (hai lần nhập không khớp)");
     } else {
@@ -77,7 +77,8 @@ async function obtainPassword(username: string): Promise<string> {
       }
     }
   }
-  if (password.length < MIN_PASSWORD) throw new Error(`Password must be at least ${MIN_PASSWORD} characters (mật khẩu tối thiểu ${MIN_PASSWORD} ký tự)`);
+  const policyError = passwordPolicyError(password);
+  if (policyError) throw new Error(policyError);
   return password;
 }
 

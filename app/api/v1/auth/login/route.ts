@@ -5,10 +5,11 @@ import { RATE_POLICIES } from "@/lib/server/rate-limit";
 import { upsertDevice, toDeviceDto } from "@/lib/server/devices-repo";
 import { audit } from "@/lib/server/audit";
 import { DeviceInfo, tokensDto } from "@/lib/server/v1";
+import { MAX_PASSWORD_LENGTH } from "@/lib/shared/password-policy";
 
 const Body = z.object({
   username: z.string().min(1).max(64),
-  password: z.string().min(1).max(256),
+  password: z.string().min(1).max(MAX_PASSWORD_LENGTH),
   device: DeviceInfo,
 });
 

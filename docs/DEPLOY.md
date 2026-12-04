@@ -79,4 +79,4 @@ pm2 start npm --name cloud-camera -- start
 - [ ] Backend s3: bucket private, CORS chỉ có origin thật, token giới hạn đúng bucket. Backend local: thư mục video chỉ user chạy app đọc/ghi được, cổng 3000 không mở ra ngoài.
 - [ ] `.env` không nằm trong git/image (đã có `.gitignore`, `.dockerignore`).
 - [ ] Lifecycle rule abort multipart đã bật.
-- [ ] Tài khoản người dùng tạo bằng `user:create`, mật khẩu ≥ 10 ký tự.
+- [ ] Tài khoản người dùng tạo bằng `user:create`, mật khẩu ≥ 4 ký tự (không yêu cầu hoa/thường/số/ký tự đặc biệt).

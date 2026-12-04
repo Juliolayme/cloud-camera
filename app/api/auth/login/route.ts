@@ -3,10 +3,11 @@ import { cookies } from "next/headers";
 import { authenticate, createSession, sessionCookieOptions, assertSameOrigin } from "@/lib/server/auth";
 import { clientIp, enforceRateLimit, handle, HttpError, json, parseBody } from "@/lib/server/api";
 import { RATE_POLICIES } from "@/lib/server/rate-limit";
+import { MAX_PASSWORD_LENGTH } from "@/lib/shared/password-policy";
 
 const Body = z.object({
   username: z.string().min(1).max(64),
-  password: z.string().min(1).max(256),
+  password: z.string().min(1).max(MAX_PASSWORD_LENGTH),
 });
 
 export const POST = handle(async (req) => {

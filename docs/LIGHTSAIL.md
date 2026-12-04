@@ -93,7 +93,7 @@ cd /opt/cloud-camera
 sudo -u camera npm ci
 sudo -u camera npm run build
 sudo -u camera npm run db:migrate
-sudo -u camera env CC_USER_PASSWORD='mat-khau-dai-hon-10-ky-tu' npm run user:create -- tenuser
+sudo -u camera env CC_USER_PASSWORD='mat-khau' npm run user:create -- tenuser   # mật khẩu ≥ 4 ký tự
 ```
 
 ## 5. systemd service
@@ -213,9 +213,9 @@ Các lệnh vận hành chạy **trong container** qua CLI đã bundle sẵn (`/
 # tạo user — cách 1: nhập mật khẩu trên terminal (không hiện ký tự, hỏi 2 lần)
 sudo docker compose exec -it app cloud-camera user:create tenuser
 # cách 2: mật khẩu qua biến môi trường (không lưu vào lịch sử shell nếu để khoảng trắng đầu dòng / HISTCONTROL=ignorespace)
-sudo docker compose exec -e CC_USER_PASSWORD='mat-khau-dai-hon-10-ky-tu' app cloud-camera user:create tenuser --admin
+sudo docker compose exec -e CC_USER_PASSWORD='mat-khau' app cloud-camera user:create tenuser --admin
 # cách 3: đưa mật khẩu qua stdin
-echo 'mat-khau-dai-hon-10-ky-tu' | sudo docker compose exec -T app cloud-camera user:create tenuser
+echo 'mat-khau' | sudo docker compose exec -T app cloud-camera user:create tenuser
 
 # tài khoản --admin mới vào được trang /admin (xem video mọi người, khoá tài khoản, xoá). Cấp quyền sau cũng được trong /admin → Người dùng.
 # đổi / đặt lại mật khẩu (cùng 3 cách nhập), liệt kê user
@@ -226,8 +226,8 @@ sudo docker compose exec -T app cloud-camera user:list
 docker compose exec -T app cloud-camera cleanup:multipart --older-than-hours 24 --dry-run
 docker compose exec -T app cloud-camera cleanup:multipart --older-than-hours 24
 
-# Quy tắc: tên đăng nhập 3–64 ký tự, chỉ chữ/số/._- (không dấu, không khoảng trắng); mật khẩu ≥ 10 ký tự.
-# Lỗi hay gặp: "No TTY" → thêm -it; "already exists" → dùng user:password; mật khẩu < 10 ký tự bị từ chối.
+# Quy tắc: tên đăng nhập 3–64 ký tự, chỉ chữ/số/._- (không dấu, không khoảng trắng); mật khẩu ≥ 4 ký tự, không yêu cầu hoa/thường/số/ký tự đặc biệt (quy tắc trong lib/shared/password-policy.ts).
+# Lỗi hay gặp: "No TTY" → thêm -it; "already exists" → dùng user:password; mật khẩu < 4 ký tự bị từ chối.
 
 # validate lại một bản ghi, áp schema DB
 docker compose exec -T app cloud-camera validate <recordingId>

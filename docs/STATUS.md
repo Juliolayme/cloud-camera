@@ -65,7 +65,7 @@ Cập nhật: 2026-12-03. Môi trường phát triển: Linux container, Node 22
 | Rate limit | login/IP, create/user, sign-part/user; 429 kèm `retryAfterSeconds` |
 | CSRF | Origin/Referer check trên mọi POST + cookie SameSite=Strict |
 | Cookie | HttpOnly, Secure (production), token 256-bit lưu HMAC |
-| Mật khẩu | scrypt N=16384, so sánh timing-safe, dummy hash cho user không tồn tại |
+| Mật khẩu | scrypt N=16384, so sánh timing-safe, dummy hash cho user không tồn tại; chính sách: ≥ 4 ký tự, không yêu cầu phức tạp (`lib/shared/password-policy.ts`) |
 | Không public bucket | tải về qua presigned GET 10 phút |
 | Log | không log URL ký, body, secret; lỗi 500 chỉ log message ngắn |
 | CORS API | không mở; R2 CORS giới hạn origin |

@@ -118,7 +118,7 @@ External testing / App Store: xem `docs/testflight-release.md` và `docs/app-sto
 
 ## 6. Kiểm thử trên máy thật (bắt buộc, chưa có số liệu)
 
-Đăng nhập bằng tài khoản do admin tạo trên server (`docker compose exec -e CC_USER_PASSWORD='…' app cloud-camera user:create <tên>`).
+Đăng nhập bằng tài khoản do admin tạo trên server (`docker compose exec -e CC_USER_PASSWORD='…' app cloud-camera user:create <tên>`; mật khẩu ≥ 4 ký tự, không yêu cầu phức tạp).
 Chạy ma trận Q1–Q14 trong `docs/testflight-release.md` §5, tối thiểu:
 1. HUD hiện *Camera 1920×1080 khoá 60 fps*, *Writer ≈ 59–60 fps* khi quay 1080p60.
 2. Quay 2 phút → Thư viện › chi tiết › máy chủ `PASS_1080P_60`; admin web `https://cloud-camera.duckdns.org/admin` › Live thấy heartbeat khi đang quay.
