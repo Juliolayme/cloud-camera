@@ -1,7 +1,7 @@
 # Deploy: chức năng "Tải lên" (upload ảnh/video từ Thư viện iPhone)
 
 Dành cho người/agent có quyền SSH vào server `cloud-camera.duckdns.org` (AWS, IP 13.54.180.84, Caddy → Next.js).
-Mã đã có trên nhánh `claude/sleepy-knuth-lmm2k3` (commit `980e364` trở về sau). App iOS build 5 trở lên cần API này;
+Mã đã có trên nhánh `claude/sleepy-knuth-lmm2k3` (commit `47eb1b5` trở về sau). App iOS build 5 trở lên cần API này;
 server cũ trả 404 cho `POST /api/v1/files`.
 
 ## Prompt dán cho agent trên server
@@ -10,7 +10,7 @@ server cũ trả 404 cho `POST /api/v1/files`.
 Bạn đang ở trên server chạy Cloud Camera (https://cloud-camera.duckdns.org, Caddy reverse proxy → Next.js app,
 SQLite, video lưu trên đĩa — STORAGE_BACKEND=local). Nhiệm vụ: deploy bản mới có API upload file
 (POST /api/v1/files) từ nhánh claude/sleepy-knuth-lmm2k3 của https://github.com/Juliolayme/cloud-camera
-(commit 980e364 hoặc mới hơn trên nhánh đó). Đọc docs/DEPLOY-FILE-UPLOAD.md trong repo để biết chi tiết.
+(commit 47eb1b5 hoặc mới hơn trên nhánh đó). Đọc docs/DEPLOY-FILE-UPLOAD.md trong repo để biết chi tiết.
 
 Quy tắc: không đổi .env/secret, không đổi domain/Caddy TLS, không xoá dữ liệu/video, không đổi mật khẩu user.
 Trước mỗi lệnh khởi động lại dịch vụ, nói rõ sẽ làm gì. Nếu có gì khác với mô tả dưới đây, dừng lại và báo.
