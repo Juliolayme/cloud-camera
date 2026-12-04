@@ -23,6 +23,8 @@ final class UploadService: NSObject, ObservableObject {
     @Published private(set) var network: String = "unknown"   // wifi | cellular | none | unknown
     @Published private(set) var lastError: String?
     @Published private(set) var lastVerifiedSeq: Int?
+    /// Bytes already sent for segments still in flight, keyed "recordingLocalId#seq" (live progress; ≤ 2 updates/s).
+    @Published private(set) var inFlightSent: [String: Int64] = [:]
 
     /// Called (main thread) when a recording's finish request was accepted or failed definitively.
     var onRecordingFinished: ((String, Result<FinishResponse, Error>) -> Void)?
@@ -38,6 +40,8 @@ final class UploadService: NSObject, ObservableObject {
     private var retryTimer: DispatchSourceTimer?
     private let monitor = NWPathMonitor()
     private var rateWindow: [(Date, Int64)] = []
+    private var sentByTask: [String: Int64] = [:]     // queue-confined source of inFlightSent
+    private var lastSentPublish = Date.distantPast
     private var inFlight: Set<Int> = []
     private var finishing: Set<String> = []
     /// Segments with a register (→ task) or confirm request in flight. Their persisted state is still
@@ -389,12 +393,26 @@ final class UploadService: NSObject, ObservableObject {
 
 extension UploadService: URLSessionDelegate, URLSessionTaskDelegate, URLSessionDataDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64, totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
-        queue.async { self.recordSent(bytesSent) }
+        queue.async {
+            self.recordSent(bytesSent)
+            if let key = task.taskDescription { self.sentByTask[key] = totalBytesSent }
+            self.publishInFlight(force: false)
+        }
+    }
+
+    /// Push the per-segment byte counters to the UI, throttled.
+    private func publishInFlight(force: Bool) {
+        let now = Date()
+        guard force || now.timeIntervalSince(lastSentPublish) >= 0.5 else { return }
+        lastSentPublish = now
+        let snapshot = sentByTask
+        DispatchQueue.main.async { self.inFlightSent = snapshot }
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         queue.async {
             self.inFlight.remove(task.taskIdentifier)
+            if let key = task.taskDescription, self.sentByTask.removeValue(forKey: key) != nil { self.publishInFlight(force: true) }
             guard let seg = self.store.segment(taskId: task.taskIdentifier) ?? self.segmentFromDescription(task.taskDescription) else {
                 Log.upload.ui("upload", "task \(task.taskIdentifier) hoàn tất nhưng không khớp segment nào")
                 self.refreshCounters()

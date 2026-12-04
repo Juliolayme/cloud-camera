@@ -60,6 +60,23 @@ final class DeviceQATests: XCTestCase {
         app.swipeDown(); pause(4); snap("sau-khi-huy")
     }
 
+    /// Tab "Tải lên": vuốt trái › Huỷ mọi tệp đang tải (huỷ phiên trên máy chủ + xoá phần tạm trên máy).
+    func testCancelFileUploads() {
+        app.launch()
+        openTab("Tải lên"); pause(4); snap("tai-len-truoc")
+        let active = NSPredicate(format: "label IN %@", ["Đang chuẩn bị", "Đang chia & gửi", "Đang gửi phần cuối"])
+        for i in 1...10 {
+            let status = app.staticTexts.matching(active).firstMatch
+            guard status.waitForExistence(timeout: 3) else { break }
+            let cell = app.cells.containing(.staticText, identifier: status.label).firstMatch
+            (cell.exists ? cell : status).swipeLeft()
+            let cancel = app.buttons["Huỷ"].firstMatch
+            guard cancel.waitForExistence(timeout: 3) else { snap("khong-thay-huy-\(i)"); break }
+            cancel.tap(); pause(3)
+        }
+        pause(2); snap("tai-len-sau")
+    }
+
     func testFullDeviceScenario() {
         app.launch()
         // 0. Bản ghi có segment lỗi từ lần trước → "Thử upload lại"

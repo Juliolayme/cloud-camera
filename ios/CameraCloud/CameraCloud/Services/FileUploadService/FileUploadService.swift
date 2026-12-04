@@ -108,12 +108,20 @@ final class FileUploadService: ObservableObject {
     var deletable: [LocalRecording] { items.filter(FileChunkPlan.canDeleteOriginal) }
     var deletableBytes: Int64 { deletable.reduce(0) { $0 + ($1.totalBytes ?? 0) } }
 
-    /// Fraction of the original confirmed by the server (0…1).
+    /// Fraction of the original sent (0…1): chunks the server confirmed plus bytes already sent for chunks in
+    /// flight, so the bar moves continuously instead of jumping every 16 MB.
     func progress(_ r: LocalRecording) -> Double {
         guard let total = r.totalBytes, total > 0 else { return 0 }
         if r.state == .completed || r.state == .finishing { return 1 }
-        let done = store.segments(of: r.localId).filter { $0.state.isDone }.reduce(Int64(0)) { $0 + $1.size }
-        return min(1, Double(done) / Double(total))
+        let segs = store.segments(of: r.localId)
+        let done = segs.filter { $0.state.isDone }.reduce(Int64(0)) { $0 + $1.size }
+        let doneSeqs = Set(segs.filter { $0.state.isDone }.map(\.seq))
+        let prefix = r.localId + "#"
+        let sending = uploads.inFlightSent.reduce(Int64(0)) { sum, kv in
+            guard kv.key.hasPrefix(prefix), let seq = Int(kv.key.dropFirst(prefix.count)), !doneSeqs.contains(seq) else { return sum }
+            return sum + kv.value
+        }
+        return min(1, Double(done + sending) / Double(total))
     }
 
     func hasFailedChunks(_ r: LocalRecording) -> Bool { store.segments(of: r.localId).contains { $0.state == .failed } }

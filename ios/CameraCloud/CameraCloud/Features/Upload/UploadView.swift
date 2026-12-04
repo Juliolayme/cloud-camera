@@ -85,10 +85,19 @@ struct UploadView: View {
             case .authorized, .limited:
                 PhotosPicker(selection: $picked, maxSelectionCount: 50, matching: .any(of: [.videos, .images]),
                              preferredItemEncoding: .current, photoLibrary: .shared()) {
-                    HStack {
-                        Label("Chọn ảnh / video để tải lên", systemImage: "photo.on.rectangle.angled")
-                        if adding { Spacer(); ProgressView() }
+                    HStack(spacing: 14) {
+                        Image(systemName: "arrow.up.circle.fill")
+                            .font(.system(size: 34))
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(.white, Color.accentColor)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Chọn ảnh / video để tải lên").font(.headline)
+                            Text("Từ Thư viện Ảnh trên iPhone").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if adding { ProgressView() } else { Image(systemName: "chevron.right").foregroundStyle(.tertiary) }
                     }
+                    .padding(.vertical, 6)
                 }
                 if files.authorization == .limited {
                     Text("Bạn chỉ cho phép một số ảnh. Mục ngoài danh sách đó sẽ không đọc được — chọn \"Toàn bộ ảnh\" trong Cài đặt.")
@@ -102,8 +111,6 @@ struct UploadView: View {
                     if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
                 }
             }
-        } footer: {
-            Text("Tệp gốc được đọc từng phần, không chép cả tệp ra máy. Chỉ khi máy chủ xác nhận đủ dung lượng mới cho xoá khỏi iPhone.")
         }
     }
 
