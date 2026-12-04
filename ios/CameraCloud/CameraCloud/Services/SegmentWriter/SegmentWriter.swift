@@ -1,5 +1,6 @@
 import AVFoundation
 import UniformTypeIdentifiers
+import VideoToolbox
 
 /// ADR-0001 option B2: one AVAssetWriter in Apple-HLS fMP4 mode. The writer emits an
 /// initialization segment followed by media segments every `segmentIntervalSec` seconds, each
@@ -23,6 +24,11 @@ final class SegmentWriter: NSObject, SegmentWriting, AVAssetWriterDelegate {
     private var nextSeq = 0
     private var droppedForBackpressure = 0
 
+    /// HEVC ≈ half the bytes of H.264 at the same quality, so the upload backlog on (often nearly full) phones
+    /// stays small. Every iPhone since A10 encodes HEVC in hardware; fall back to H.264 otherwise.
+    static let usesHEVC: Bool = AVOutputSettingsAssistant(preset: .hevc1920x1080) != nil
+    static var codecName: String { usesHEVC ? "hevc" : "h264" }
+
     init(config: WriterConfig, outputDir: URL) {
         self.config = config
         self.outputDir = outputDir
@@ -35,23 +41,31 @@ final class SegmentWriter: NSObject, SegmentWriting, AVAssetWriterDelegate {
         w.initialSegmentStartTime = .zero   // replaced with the first video PTS in startSession(at:)
         w.delegate = self
 
-        let compression: [String: Any] = [
-            AVVideoAverageBitRateKey: config.videoBitrate,
-            AVVideoExpectedSourceFrameRateKey: config.fps,
-            // Keyframe at every segment boundary (required for clean fMP4 segments).
-            AVVideoMaxKeyFrameIntervalDurationKey: config.segmentIntervalSec,
-            AVVideoMaxKeyFrameIntervalKey: config.segmentIntervalSec * config.fps,
-            AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
-            AVVideoAllowFrameReorderingKey: false,  // no B-frames: lower latency, simpler timestamps
-            AVVideoH264EntropyModeKey: AVVideoH264EntropyModeCABAC,
-        ]
-        let videoSettings: [String: Any] = [
-            AVVideoCodecKey: AVVideoCodecType.h264,
-            AVVideoWidthKey: config.width,
-            AVVideoHeightKey: config.height,
-            AVVideoCompressionPropertiesKey: compression,
-        ]
-        let vi = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
+        func videoSettings(hevc: Bool) -> [String: Any] {
+            var compression: [String: Any] = [
+                AVVideoAverageBitRateKey: config.videoBitrate,
+                AVVideoExpectedSourceFrameRateKey: config.fps,
+                // Keyframe at every segment boundary (required for clean fMP4 segments).
+                AVVideoMaxKeyFrameIntervalDurationKey: config.segmentIntervalSec,
+                AVVideoMaxKeyFrameIntervalKey: config.segmentIntervalSec * config.fps,
+                AVVideoAllowFrameReorderingKey: false,  // no B-frames: lower latency, simpler timestamps
+            ]
+            if hevc {
+                compression[AVVideoProfileLevelKey] = kVTProfileLevel_HEVC_Main_AutoLevel as String
+            } else {
+                compression[AVVideoProfileLevelKey] = AVVideoProfileLevelH264HighAutoLevel
+                compression[AVVideoH264EntropyModeKey] = AVVideoH264EntropyModeCABAC
+            }
+            return [
+                AVVideoCodecKey: hevc ? AVVideoCodecType.hevc : AVVideoCodecType.h264,
+                AVVideoWidthKey: config.width,
+                AVVideoHeightKey: config.height,
+                AVVideoCompressionPropertiesKey: compression,
+            ]
+        }
+        var hevc = Self.usesHEVC
+        if hevc, !w.canApply(outputSettings: videoSettings(hevc: true), forMediaType: .video) { hevc = false }
+        let vi = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings(hevc: hevc))
         vi.expectsMediaDataInRealTime = true
         vi.transform = config.transform
         guard w.canAdd(vi) else { throw WriterError.cannotAddInput("video") }
@@ -72,7 +86,7 @@ final class SegmentWriter: NSObject, SegmentWriting, AVAssetWriterDelegate {
         }
         writer = w
         videoInput = vi
-        Log.writer.ui("writer", "AVAssetWriter fMP4: \(config.width)×\(config.height)@\(config.fps) \(config.videoBitrate / 1_000_000) Mb/s, segment \(config.segmentIntervalSec) s, audio \(config.audio)")
+        Log.writer.ui("writer", "AVAssetWriter fMP4 \(hevc ? "HEVC" : "H.264"): \(config.width)×\(config.height)@\(config.fps) \(config.videoBitrate / 1_000_000) Mb/s, segment \(config.segmentIntervalSec) s, audio \(config.audio)")
     }
 
     func append(_ sampleBuffer: CMSampleBuffer, type: AVMediaType) {

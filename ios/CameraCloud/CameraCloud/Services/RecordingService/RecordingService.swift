@@ -73,13 +73,15 @@ final class RecordingService: ObservableObject {
 
         do {
             let info = CreateRecordingRequest.ClientInfo(model: deviceInfo.model, osVersion: deviceInfo.osVersion, appVersion: deviceInfo.appVersion,
-                                                         qualityMode: preset.rawValue, formatDescription: sel.format.description, codec: "h264")
+                                                         qualityMode: preset.rawValue, formatDescription: sel.format.description, codec: SegmentWriter.codecName)
             let res = try await api.createRecording(CreateRecordingRequest(width: width, height: height, targetFps: Double(fps), videoBitrate: bitrate,
                                                                            audio: settings.audioEnabled, segmentIntervalSec: settings.segmentIntervalSec, clientInfo: info))
             rec.serverId = res.recording.id
             rec.segmentIntervalSec = res.segmentIntervalSec
         } catch {
-            fail("Không tạo được phiên quay trên máy chủ: \(error.localizedDescription)", abortLocal: true); return
+            let msg = error.localizedDescription
+            let hint = msg.contains("TOO_MANY_ACTIVE") ? "\nVào Thư viện › Máy chủ, mở phiên đang treo và bấm \"Huỷ phiên trên máy chủ\"." : ""
+            fail("Không tạo được phiên quay trên máy chủ: \(msg)\(hint)", abortLocal: true); return
         }
 
         let cfg = WriterConfig(width: width, height: height, fps: fps, videoBitrate: bitrate, segmentIntervalSec: rec.segmentIntervalSec,

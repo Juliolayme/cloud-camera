@@ -37,11 +37,19 @@ final class RecordingStore {
 
     // MARK: recordings
 
+    /// Upsert. Must NOT be `INSERT OR REPLACE`: with `foreign_keys = ON`, REPLACE deletes the old row and the
+    /// `ON DELETE CASCADE` wipes every segment of the recording on each update (found on device: segments 0/0,
+    /// uploads never finish, server sessions stuck in `recording` → TOO_MANY_ACTIVE).
     func insert(_ r: LocalRecording) {
         sync {
             try? db.run("""
-            INSERT OR REPLACE INTO recordings (local_id, server_id, state, created_at, width, height, fps, bitrate, segment_interval, segment_count, duration_ms, finished_at, error, server_status, validation_status, file_size)
+            INSERT INTO recordings (local_id, server_id, state, created_at, width, height, fps, bitrate, segment_interval, segment_count, duration_ms, finished_at, error, server_status, validation_status, file_size)
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            ON CONFLICT(local_id) DO UPDATE SET
+              server_id = excluded.server_id, state = excluded.state, created_at = excluded.created_at, width = excluded.width,
+              height = excluded.height, fps = excluded.fps, bitrate = excluded.bitrate, segment_interval = excluded.segment_interval,
+              segment_count = excluded.segment_count, duration_ms = excluded.duration_ms, finished_at = excluded.finished_at, error = excluded.error,
+              server_status = excluded.server_status, validation_status = excluded.validation_status, file_size = excluded.file_size
             """, [.text(r.localId), r.serverId.map { .text($0) } ?? .null, .text(r.state.rawValue), .double(r.createdAt.timeIntervalSince1970),
                   .int(Int64(r.width)), .int(Int64(r.height)), .int(Int64(r.requestedFps)), .int(Int64(r.bitrate)), .int(Int64(r.segmentIntervalSec)),
                   r.segmentCount.map { .int(Int64($0)) } ?? .null, .int(r.durationMs), r.finishedAt.map { .double($0.timeIntervalSince1970) } ?? .null,
