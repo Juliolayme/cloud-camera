@@ -13,7 +13,7 @@ import Combine
 /// When every segment of a recording is verified and the recording is `uploading`, `finish` is sent.
 final class UploadService: NSObject, ObservableObject {
     static let sessionIdentifier = "com.ronganminh.cameracloud.upload"
-    static let maxConcurrent = 2
+    static let maxConcurrent = 3
 
     @Published private(set) var pendingBytes: Int64 = 0
     @Published private(set) var pendingCount = 0

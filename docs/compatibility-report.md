@@ -37,6 +37,18 @@ Wi‑Fi debugging; số liệu lấy từ chữ HUD, sheet *Nhật ký*, trang T
    ghi đè `deletedLocal` → retry thấy mất file → `BỎ CUỘC`, bản ghi kẹt 25/26. Sửa: theo dõi segment đang đăng ký/xác nhận, bỏ qua kết quả
    cũ, và hỏi server trước khi bỏ cuộc vì mất file (*Thử upload lại* đã cứu được bản kẹt → `PASS_1080P_60`).
 
+### HEVC 6 Mb/s + 3 upload song song (build 4) — đo cùng máy, cùng cảnh gần như tĩnh, 2 phút 1080p60
+
+| Bản ghi | Codec / bitrate mục tiêu | Tạo thực tế | File trên server | Hàng chờ trên máy cao nhất | Upload | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| 13:43 | H.264 / 12 Mb/s, 2 song song | ~4 Mb/s | 61.5 MB | 48 MB | 1–7 Mb/s | `PASS_1080P_60` 59.9 fps |
+| 13:53 | H.264 / 12 Mb/s, 2 song song | ~5 Mb/s | 81.5 MB | 67 MB | 1–7 Mb/s | `PASS_1080P_60` 59.9 fps |
+| 14:14 | **HEVC / 6 Mb/s, 3 song song** | 6.0 Mb/s | 94.8 MB | **35 MB** (về 0 ~1.5 phút sau khi dừng) | 3.4–9.7 Mb/s | `PASS_1080P_60` 59.9 fps |
+
+Cảnh tĩnh: H.264 chỉ dùng 4–5 Mb/s nên HEVC 6 Mb/s không nhỏ hơn. Lợi ích HEVC nằm ở trần: cảnh chuyển động H.264 lên tới
+12 Mb/s (~90 MB/phút), HEVC dừng ở 6 Mb/s (~45 MB/phút) — **chưa đo cảnh chuyển động thật**. Chủ dự án chọn giữ 6 Mb/s (ưu tiên chất lượng).
+Writer 60.0 fps, rớt 3 frame (giây đầu). Server ghép và kiểm định HEVC bình thường.
+
 ### Cần theo dõi phía server
 - 2 lần `HTTP 502` khi PUT segment (reverse proxy?) — app tự retry thành công.
 - Tốc độ upload Wi‑Fi đo được 1–7 Mb/s, thấp hơn tốc độ tạo 4–5 Mb/s ở 1080p60 → cảnh báo "Mạng upload chậm hơn tốc độ quay" suốt khi quay.

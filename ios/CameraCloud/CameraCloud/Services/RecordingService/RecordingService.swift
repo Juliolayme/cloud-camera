@@ -73,7 +73,7 @@ final class RecordingService: ObservableObject {
 
         do {
             let info = CreateRecordingRequest.ClientInfo(model: deviceInfo.model, osVersion: deviceInfo.osVersion, appVersion: deviceInfo.appVersion,
-                                                         qualityMode: preset.rawValue, formatDescription: sel.format.description, codec: "h264")
+                                                         qualityMode: preset.rawValue, formatDescription: sel.format.description, codec: SegmentWriter.codecName)
             let res = try await api.createRecording(CreateRecordingRequest(width: width, height: height, targetFps: Double(fps), videoBitrate: bitrate,
                                                                            audio: settings.audioEnabled, segmentIntervalSec: settings.segmentIntervalSec, clientInfo: info))
             rec.serverId = res.recording.id

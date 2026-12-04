@@ -12,13 +12,14 @@ enum QualityPreset: String, CaseIterable, Identifiable {
     var width: Int { self == .p1080f60 || self == .p1080f30 ? 1920 : 1280 }
     var height: Int { self == .p1080f60 || self == .p1080f30 ? 1080 : 720 }
     var fps: Int { self == .p1080f60 || self == .p720f60 ? 60 : 30 }
-    /// Default video bitrate (bits/s); user-adjustable in Settings within 6–15 Mbps for 1080p.
+    /// Target average video bitrate (bits/s), sized for HEVC (≈ H.264 at twice the rate). Kept low on purpose:
+    /// the app exists for phones that are nearly full, and every Mb/s above the upload rate piles up on disk.
     var defaultBitrate: Int {
         switch self {
-        case .p1080f60: return 12_000_000
-        case .p1080f30: return 8_000_000
-        case .p720f60: return 8_000_000
-        case .p720f30: return 5_000_000
+        case .p1080f60: return 6_000_000
+        case .p1080f30: return 4_000_000
+        case .p720f60: return 4_000_000
+        case .p720f30: return 3_000_000
         }
     }
     var label: String { "\(height)p · \(fps) fps · \(defaultBitrate / 1_000_000) Mb/s" }
