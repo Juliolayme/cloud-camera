@@ -55,14 +55,14 @@ struct LibraryView: View {
                 }
             }
             .refreshable { await loadServer() }
-            .onAppear { local = app.store.recordings(); Task { await loadServer() } }
-            .onReceive(refresh) { _ in local = app.store.recordings() }
+            .onAppear { local = app.store.recordings().filter { $0.kind == .video }; Task { await loadServer() } }
+            .onReceive(refresh) { _ in local = app.store.recordings().filter { $0.kind == .video } }
         }
     }
 
     private func loadServer() async {
         loading = true; defer { loading = false }
-        do { server = try await app.api.recordings().recordings; error = nil }
+        do { server = try await app.api.recordings().recordings.filter { $0.mode != "file" }; error = nil }
         catch { self.error = error.localizedDescription }
     }
 }

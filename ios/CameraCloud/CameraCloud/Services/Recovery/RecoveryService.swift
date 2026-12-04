@@ -17,6 +17,8 @@ final class RecoveryService: ObservableObject {
     func reconcileOnLaunch() async {
         var needDecision: [LocalRecording] = []
         for var rec in store.recordings() {
+            // File uploads resume cutting chunks on their own (FileUploadService); "recording" there means "chunking".
+            if rec.kind == .file, rec.state == .recording { continue }
             switch rec.state {
             case .creating:
                 // Never got a server id: nothing to keep.

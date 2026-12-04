@@ -138,9 +138,27 @@ struct RecordingDTO: Codable {
     var uploadedBytes: Int64?
     var errorMessage: String?
     var segmentIntervalSec: Int?
+    var originalName: String?
+    var mimeType: String?
     var segmentCount: Int?
     var segmentsVerified: Int?
     var partial: Bool?
+}
+
+/// POST /api/v1/files — an existing photo/video from the library, uploaded as byte chunks through the
+/// same segment endpoints (seq 1…n, kind "media") and joined byte-for-byte by the server at finish.
+struct CreateFileRequest: Codable {
+    var name: String
+    var contentType: String
+    var size: Int64
+    var mediaType: String          // video | photo
+    var takenAt: String?           // asset creation date (ISO 8601)
+    var clientInfo: CreateRecordingRequest.ClientInfo?
+}
+
+struct CreateFileResponse: Codable {
+    var recording: RecordingDTO
+    var chunkSize: Int
 }
 
 struct CreateRecordingResponse: Codable {

@@ -68,6 +68,9 @@ final class APIClient {
     func createRecording(_ req: CreateRecordingRequest) async throws -> CreateRecordingResponse {
         try await send("POST", "/api/v1/recordings", body: req)
     }
+    func createFile(_ req: CreateFileRequest) async throws -> CreateFileResponse {
+        try await send("POST", "/api/v1/files", body: req)
+    }
     func registerSegment(recordingId: String, _ req: RegisterSegmentRequest) async throws -> RegisterSegmentResponse {
         try await send("POST", "/api/v1/recordings/\(recordingId)/segments", body: req)
     }

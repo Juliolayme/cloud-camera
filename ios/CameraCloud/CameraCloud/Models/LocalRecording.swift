@@ -45,6 +45,20 @@ struct LocalRecording: Identifiable, Equatable {
     var serverStatus: String?
     var validationStatus: String?
     var fileSize: Int64?
+    // File uploads from the photo library (kind == .file). Videos recorded in-app leave these at defaults.
+    var kind: LocalRecordingKind = .video
+    var fileName: String? = nil
+    var contentType: String? = nil
+    var assetId: String? = nil          // PHAsset.localIdentifier
+    var totalBytes: Int64? = nil        // size of the original file
+    var producedBytes: Int64 = 0        // bytes already cut into chunk files (resume point)
+    var chunkSize: Int = 0              // bytes per chunk, chosen by the server
+    var assetDeleted: Bool = false      // removed from the photo library after a verified upload
 
     var id: String { localId }
+}
+
+enum LocalRecordingKind: String, Codable {
+    case video   // recorded by this app (fMP4 segments)
+    case file    // existing photo/video from the library, uploaded in byte chunks
 }

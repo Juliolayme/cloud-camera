@@ -23,6 +23,8 @@ struct MainTabs: View {
                 .tabItem { Label("Quay", systemImage: "video.fill") }
             LibraryView()
                 .tabItem { Label("Thư viện", systemImage: "film.stack") }
+            UploadView()
+                .tabItem { Label("Tải lên", systemImage: "icloud.and.arrow.up") }
             SettingsView()
                 .tabItem { Label("Cài đặt", systemImage: "gearshape") }
         }

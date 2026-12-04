@@ -328,7 +328,7 @@ final class UploadService: NSObject, ObservableObject {
               let count = rec.segmentCount, !finishing.contains(recordingLocalId) else { return }
         let segs = store.segments(of: recordingLocalId)
         let done = segs.filter { $0.state.isDone }
-        let haveInit = done.contains { $0.seq == 0 }
+        let haveInit = rec.kind == .file || done.contains { $0.seq == 0 }   // byte-chunk uploads have no init segment
         let mediaDone = Set(done.filter { $0.seq > 0 }.map(\.seq))
         let expected = count > 0 ? Set(1...count) : Set<Int>()
         guard haveInit, expected.isSubset(of: mediaDone) else { return }

@@ -24,6 +24,11 @@ final class AppState: ObservableObject {
         return u
     }()
     lazy var recovery = RecoveryService(api: api, store: store, uploads: uploadService)
+    lazy var files: FileUploadService = {
+        let f = FileUploadService(api: api, store: store, uploads: uploadService, recovery: recovery)
+        f.isRecordingVideo = { [unowned self] in self.recorder.isRecording }
+        return f
+    }()
     lazy var camera = CameraService()
     lazy var recorder = RecordingService(camera: camera, api: api, store: store, settings: settings, uploads: uploadService)
 
@@ -42,13 +47,14 @@ final class AppState: ObservableObject {
         if session != nil {
             await recovery.reconcileOnLaunch()
             uploadService.resume()
+            files.start()
         }
     }
 
     func signedIn(_ s: AuthSession) {
         session = s
         uploadService.resume()
-        Task { await recovery.reconcileOnLaunch() }
+        Task { await recovery.reconcileOnLaunch(); files.start() }
     }
 
     func signOut() async {
