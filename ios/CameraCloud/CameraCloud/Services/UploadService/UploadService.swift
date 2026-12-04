@@ -40,6 +40,14 @@ final class UploadService: NSObject, ObservableObject {
     private var rateWindow: [(Date, Int64)] = []
     private var inFlight: Set<Int> = []
     private var finishing: Set<String> = []
+    /// Segments with a register (→ task) or confirm request in flight. Their persisted state is still
+    /// `queued`/`uploaded`, so without this every pump() started them again (found on device: duplicate
+    /// PUTs, the loser overwrote `deletedLocal` with `queued`, then "file không còn" → failed forever).
+    private var starting: Set<String> = []
+    private var confirming: Set<String> = []
+    private func key(_ s: LocalSegment) -> String { "\(s.recordingLocalId)#\(s.seq)" }
+    /// True when the stored copy is already verified/deleted: results from a stale copy must not overwrite it.
+    private func alreadyDone(_ s: LocalSegment) -> Bool { store.segment(s.recordingLocalId, seq: s.seq)?.state.isDone ?? false }
     private var cancellables: Set<AnyCancellable> = []
 
     init(api: APIClient, store: RecordingStore, settings: AppSettings) {
@@ -132,7 +140,7 @@ final class UploadService: NSObject, ObservableObject {
         defer { pumping = false }
         let now = Date()
         var nextDue: Date?
-        var uploading = store.pendingSegments().filter { $0.state == .uploading }.count
+        var uploading = store.pendingSegments().filter { $0.state == .uploading }.count + starting.count
         let allowCellular = !settings.wifiOnly
         if settings.wifiOnly, network == "cellular" {
             scheduleRetry(at: now.addingTimeInterval(30)); refreshCounters(); return
@@ -143,6 +151,7 @@ final class UploadService: NSObject, ObservableObject {
             case .failed:
                 continue
             case .closed, .queued:
+                if starting.contains(key(s)) { continue }
                 if s.attempts > 0 {
                     let due = Backoff.nextRetryDate(attempt: s.attempts, from: s.updatedAt)
                     if due > now { nextDue = min(nextDue ?? due, due); continue }
@@ -171,23 +180,27 @@ final class UploadService: NSObject, ObservableObject {
 
     /// Register with the server (gets a fresh PUT target when needed) and create the background task.
     private func startUpload(_ seg: LocalSegment, serverId: String, allowCellular: Bool) {
+        guard starting.insert(key(seg)).inserted else { return }
         var queued = seg
         queued.state = .queued
         store.upsert(queued)
         let s = queued   // immutable copy for the detached task
-        guard FileManager.default.fileExists(atPath: s.fileURL.path) else {
-            markFailed(s, "file segment không còn trên máy", permanent: true); return
-        }
+        // A missing file may still be on the server (e.g. verified by an earlier duplicate upload): ask before giving up.
+        let fileMissing = !FileManager.default.fileExists(atPath: s.fileURL.path)
         Task.detached { [weak self] in
             guard let self else { return }
             do {
-                let needsTarget = s.uploadURL == nil || (s.uploadExpiresAt ?? .distantPast) < Date().addingTimeInterval(60)
+                let needsTarget = fileMissing || s.uploadURL == nil || (s.uploadExpiresAt ?? .distantPast) < Date().addingTimeInterval(60)
                 var target: UploadTargetDTO?
                 if needsTarget {
                     let res = try await self.api.registerSegment(recordingId: serverId, RegisterSegmentRequest(
                         seq: s.seq, kind: s.kind, size: s.size, durationMs: s.durationMs, ptsStartMs: s.ptsStartMs, ptsEndMs: s.ptsEndMs, sha256: nil))
                     if res.alreadyVerified == true || res.segment.status == "verified" || res.segment.status == "purged" {
                         self.queue.async { self.markVerified(s, etag: res.segment.etag) }
+                        return
+                    }
+                    if fileMissing {
+                        self.queue.async { self.markFailed(s, "file segment không còn trên máy", permanent: true) }
                         return
                     }
                     target = res.upload
@@ -211,6 +224,7 @@ final class UploadService: NSObject, ObservableObject {
                 let task = self.session.uploadTask(with: req, fromFile: s.fileURL)
                 task.taskDescription = "\(s.recordingLocalId)#\(s.seq)"
                 self.queue.async {
+                    self.starting.remove(self.key(s))
                     var u = s
                     u.state = .uploading; u.taskId = task.taskIdentifier
                     u.uploadURL = t.url; u.uploadMethod = t.method; u.uploadHeaders = t.headers
@@ -228,7 +242,8 @@ final class UploadService: NSObject, ObservableObject {
     }
 
     private func confirm(_ seg: LocalSegment, serverId: String) {
-        let s = seg   // a second pump() while confirming is harmless (confirm is idempotent on the server)
+        guard confirming.insert(key(seg)).inserted else { return }
+        let s = seg
         Task.detached { [weak self] in
             guard let self else { return }
             do {
@@ -243,6 +258,7 @@ final class UploadService: NSObject, ObservableObject {
             } catch let e as APIError where e.code == "SIZE_MISMATCH" || e.code == "NOT_UPLOADED" {
                 // Object on storage is wrong/missing: re-register and upload again.
                 self.queue.async {
+                    self.confirming.remove(self.key(s))
                     var u = s
                     u.uploadURL = nil; u.state = .queued; u.attempts += 1; u.lastError = e.localizedDescription; u.updatedAt = Date()
                     self.store.upsert(u)
@@ -256,6 +272,8 @@ final class UploadService: NSObject, ObservableObject {
     }
 
     private func markVerified(_ seg: LocalSegment, etag: String?) {
+        starting.remove(key(seg)); confirming.remove(key(seg))
+        if store.segment(seg.recordingLocalId, seq: seg.seq)?.state == .deletedLocal { return }
         var s = seg
         s.state = .verified; s.etag = etag ?? s.etag; s.taskId = nil; s.lastError = nil; s.updatedAt = Date()
         store.upsert(s)
@@ -284,6 +302,8 @@ final class UploadService: NSObject, ObservableObject {
     }
 
     private func markFailed(_ seg: LocalSegment, _ message: String, permanent: Bool) {
+        starting.remove(key(seg)); confirming.remove(key(seg))
+        if alreadyDone(seg) { refreshCounters(); return }
         var s = seg
         s.attempts += 1
         s.lastError = message
@@ -386,6 +406,7 @@ extension UploadService: URLSessionDelegate, URLSessionTaskDelegate, URLSessionD
             }
             let http = task.response as? HTTPURLResponse
             let status = http?.statusCode ?? 0
+            if self.alreadyDone(seg) { self.refreshCounters(); return }
             if (200..<300).contains(status) {
                 var s = seg
                 s.state = .uploaded; s.taskId = nil
