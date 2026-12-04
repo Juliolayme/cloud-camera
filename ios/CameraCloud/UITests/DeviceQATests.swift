@@ -40,8 +40,39 @@ final class DeviceQATests: XCTestCase {
         let t = XCTAttachment(string: app.debugDescription); t.name = "thu-vien-cay"; t.lifetime = .keepAlways; add(t)
     }
 
+    /// Huỷ các phiên đang treo ("Đang upload" mà không còn segment) bằng nút "Huỷ phiên trên máy chủ".
+    func testAbortStuckSessions() {
+        app.launch()
+        openTab("Thư viện"); pause(5); snap("truoc-khi-huy")
+        for i in 1...5 {
+            let row = app.staticTexts["Đang upload"].firstMatch
+            guard row.waitForExistence(timeout: 5) else { break }
+            row.tap(); pause(4)
+            let abort = app.buttons["Huỷ phiên trên máy chủ"]
+            if !abort.exists { app.swipeUp(); pause(1) }
+            guard abort.waitForExistence(timeout: 5) else { snap("khong-co-nut-huy-\(i)"); break }
+            abort.tap()
+            let confirm = app.buttons["Huỷ phiên"]
+            guard confirm.waitForExistence(timeout: 5) else { snap("khong-co-xac-nhan-\(i)"); break }
+            confirm.tap(); pause(4); snap("da-huy-\(i)")
+            app.navigationBars.buttons.firstMatch.tap(); pause(3)
+        }
+        app.swipeDown(); pause(4); snap("sau-khi-huy")
+    }
+
     func testFullDeviceScenario() {
         app.launch()
+        // 0. Bản ghi có segment lỗi từ lần trước → "Thử upload lại"
+        openTab("Thư viện"); pause(4)
+        let errRow = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'lỗi'")).firstMatch
+        if errRow.waitForExistence(timeout: 3) {
+            errRow.tap(); pause(3)
+            let retry = app.buttons["Thử upload lại"]
+            if !retry.exists { app.swipeUp(); pause(1) }
+            if retry.waitForExistence(timeout: 3) { retry.tap(); pause(20); snap("thu-upload-lai") }
+            app.navigationBars.buttons.firstMatch.tap(); pause(2)
+        }
+        openTab("Quay")
         XCTAssertTrue(waitEnabled(recordButton, 30), "Nút quay không sẵn sàng (chưa đăng nhập/chưa có quyền?)")
         pause(5); snap("san-sang")
 
@@ -81,5 +112,6 @@ final class DeviceQATests: XCTestCase {
         if keep.waitForExistence(timeout: 5) { keep.tap(); pause(30); snap("phuc-hoi-da-giu") }
         else { let t = XCTAttachment(string: app.debugDescription); t.name = "khong-thay-giu-phan-da-quay"; t.lifetime = .keepAlways; add(t) }
         pause(30); app.swipeDown(); pause(5); snap("ket-thuc")
+        pause(60); app.swipeDown(); pause(5); snap("ket-thuc-sau-60s")
     }
 }
