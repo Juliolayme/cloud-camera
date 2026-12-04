@@ -22,8 +22,10 @@ final class AppSettings: ObservableObject {
         allowQualityDowngradeHint = d.object(forKey: "downgradeHint") as? Bool ?? true
     }
 
+    /// The server is fixed (no UI to change it): staff must never end up pointed at a wrong host.
+    /// A URL saved by older builds is dropped.
     static func loadServerURL() -> URL {
-        if let s = UserDefaults.standard.string(forKey: "serverURL"), let u = URL(string: s) { return u }
+        UserDefaults.standard.removeObject(forKey: "serverURL")
         if let s = Bundle.main.infoDictionary?["CAMERA_CLOUD_API_BASE_URL"] as? String, let u = URL(string: s), u.host != nil { return u }
         return URL(string: "https://cloud-camera.duckdns.org")!
     }

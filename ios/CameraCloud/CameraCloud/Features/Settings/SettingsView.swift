@@ -5,7 +5,6 @@ struct SettingsView: View {
     @EnvironmentObject private var app: AppState
     @ObservedObject private var settings: AppSettings
     @ObservedObject private var uploads: UploadService
-    @State private var serverText = ""
     @State private var me: MeResponse?
     @State private var confirmLogout = false
 
@@ -47,12 +46,6 @@ struct SettingsView: View {
                             Button("Đăng xuất", role: .destructive) { Task { await app.signOut() } }
                         }
                 }
-                Section {
-                    TextField("https://…", text: $serverText).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    Button("Lưu địa chỉ") {
-                        if let u = URL(string: serverText.trimmingCharacters(in: .whitespaces)), u.scheme == "https" { app.setServerURL(u) }
-                    }.disabled(serverText == app.serverURL.absoluteString)
-                } header: { Text("Máy chủ") } footer: { Text("Đổi máy chủ sẽ cần đăng nhập lại.") }
                 Section("Về ứng dụng") {
                     Link("Chính sách quyền riêng tư", destination: app.serverURL.appendingPathComponent("privacy"))
                     Link("Điều khoản sử dụng", destination: app.serverURL.appendingPathComponent("terms"))
@@ -60,7 +53,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Cài đặt")
-            .onAppear { serverText = app.serverURL.absoluteString; Task { me = try? await app.api.me() } }
+            .onAppear { Task { me = try? await app.api.me() } }
         }
     }
 }
