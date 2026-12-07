@@ -128,6 +128,11 @@ final class RecordingStore {
         sync { ((try? db.query("SELECT * FROM segments WHERE recording_local_id = ? ORDER BY seq", [.text(localId)])) ?? []).map(Self.segment(from:)) }
     }
 
+    /// Drop every segment row of a recording (after abort: its files are gone, so nothing is pending).
+    func deleteSegments(of localId: String) {
+        sync { try? db.run("DELETE FROM segments WHERE recording_local_id = ?", [.text(localId)]) }
+    }
+
     func segment(_ localId: String, seq: Int) -> LocalSegment? {
         sync { (try? db.query("SELECT * FROM segments WHERE recording_local_id = ? AND seq = ?", [.text(localId), .int(Int64(seq))]))?.first.map(Self.segment(from:)) }
     }

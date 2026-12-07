@@ -37,7 +37,15 @@ final class RecoveryService: ObservableObject {
                 await refreshFromServer(rec)
             case .completed:
                 try? FileManager.default.removeItem(at: FileLayout.recordingDir(rec.localId))
-            case .failed, .aborted:
+            case .aborted:
+                // Builds ≤ 5 kept the segment rows of aborted uploads: they showed as "chờ … MB" forever and
+                // counted toward the pending quota that stops recording. Their files are already gone.
+                if !store.segments(of: rec.localId).isEmpty {
+                    store.deleteSegments(of: rec.localId)
+                    try? FileManager.default.removeItem(at: FileLayout.recordingDir(rec.localId))
+                    Log.app.ui("recovery", "\(rec.localId.prefix(8)): dọn phần chờ của bản đã huỷ")
+                }
+            case .failed:
                 break
             }
         }
@@ -117,6 +125,7 @@ final class RecoveryService: ObservableObject {
         uploads.cancel(recordingLocalId: r.localId)
         if let id = r.serverId { _ = try? await api.abort(recordingId: id) }
         try? FileManager.default.removeItem(at: FileLayout.recordingDir(r.localId))
+        store.deleteSegments(of: r.localId)   // files are gone: nothing left to upload
         r.state = .aborted
         store.update(r)
         interrupted.removeAll { $0.localId == r.localId }

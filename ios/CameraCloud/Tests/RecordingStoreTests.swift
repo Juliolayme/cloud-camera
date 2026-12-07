@@ -77,6 +77,17 @@ final class RecordingStoreTests: XCTestCase {
         XCTAssertEqual(store.recording("a")?.state, .uploading)
     }
 
+    func testDeleteSegmentsClearsPendingCounters() {
+        store.insert(rec("a", state: .aborted))
+        store.upsert(seg("a", 1, state: .queued))
+        store.upsert(seg("a", 2, state: .queued))
+        XCTAssertEqual(store.pendingCount(), 2)
+        store.deleteSegments(of: "a")
+        XCTAssertEqual(store.pendingCount(), 0)
+        XCTAssertEqual(store.pendingBytes(), 0)
+        XCTAssertNotNil(store.recording("a"), "the recording row (history) stays")
+    }
+
     func testCascadeDelete() {
         store.insert(rec("a"))
         store.upsert(seg("a", 0, state: .closed))
