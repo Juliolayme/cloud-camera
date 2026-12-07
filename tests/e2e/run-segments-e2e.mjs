@@ -234,6 +234,29 @@ try {
   const dl = await fetch(`${base}${pb2.data.url}`, { headers: { Authorization: `Bearer ${accessToken}`, Range: "bytes=0-99" } });
   assert(dl.status === 206, `download range (${dl.status})`);
 
+  // admin dashboard: thumbnail (ffmpeg, cached), guest account with a 3-char password, filter by account
+  const th = await fetch(`${base}/api/recordings/${rec.id}/thumbnail`, { headers: { Cookie: cookie } });
+  const thBytes = new Uint8Array(await th.arrayBuffer());
+  assert(th.status === 200 && th.headers.get("content-type") === "image/jpeg" && thBytes[0] === 0xff && thBytes[1] === 0xd8, `thumbnail is a JPEG (${th.status})`);
+  const th2 = await fetch(`${base}/api/recordings/${rec.id}/thumbnail`, { headers: { Cookie: cookie } });
+  assert(th2.status === 200, "cached thumbnail served again");
+  assert((await fetch(`${base}/api/recordings/${rec.id}/thumbnail`)).status === 401, "thumbnail needs a login");
+  const adminPost = (body) => fetch(`${base}/api/admin/users`, { method: "POST", headers: { "Content-Type": "application/json", Cookie: cookie, Origin: base }, body: JSON.stringify(body) });
+  assert((await adminPost({ username: "khach1", password: "ab", role: "guest" })).status === 400, "guest password < 3 refused");
+  assert((await adminPost({ username: "staff9", password: "abc", role: "user" })).status === 400, "staff password < 4 refused");
+  const g = await adminPost({ username: "khach1", password: "abc", role: "guest" });
+  const gData = await g.json();
+  assert(g.status === 201 && gData.user.role === "guest", `guest created (${g.status} ${JSON.stringify(gData)})`);
+  assert((await adminPost({ username: "KHACH1", password: "abc", role: "guest" })).status === 409, "duplicate username refused");
+  const gLogin = await fetch(`${base}/api/auth/login`, { method: "POST", headers: { "Content-Type": "application/json", Origin: base }, body: JSON.stringify({ username: "khach1", password: "abc" }) });
+  assert(gLogin.status === 200, `guest logs in with 3-char password (${gLogin.status})`);
+  const gCookie = gLogin.headers.get("set-cookie").split(";")[0];
+  assert((await fetch(`${base}/api/recordings/${rec.id}/thumbnail`, { headers: { Cookie: gCookie } })).status === 404, "guest cannot see others' thumbnails");
+  assert((await fetch(`${base}/api/admin/users`, { headers: { Cookie: gCookie } })).status === 403, "guest is not admin");
+  const mine = await fetch(`${base}/api/admin/recordings?user=${login.data.user.id}`, { headers: { Cookie: cookie } }).then((r) => r.json());
+  const guestRecs = await fetch(`${base}/api/admin/recordings?user=${gData.user.id}`, { headers: { Cookie: cookie } }).then((r) => r.json());
+  assert(mine.recordings.some((x) => x.id === rec.id) && guestRecs.recordings.length === 0, "admin filter by account");
+
   // admin revokes the device: bearer + refresh die, re-login on that device is refused until re-enabled
   const rv = await fetch(`${base}/api/admin/devices/${device.deviceId}`, { method: "PATCH", headers: { "Content-Type": "application/json", Cookie: cookie, Origin: base }, body: JSON.stringify({ revoked: true }) }).then((r) => r.json());
   assert(rv.device?.revoked === true, "admin revoke device");

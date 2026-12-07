@@ -29,6 +29,7 @@ Cập nhật: 2026-12-03. Môi trường phát triển: Linux container, Node 22
 - UI camera full màn hình (HUD góc trái, nút quay tròn, đổi camera, chip chất lượng mặc định 1080p60, sheet nhật ký) — e2e đọc log qua sheet.
 - Đo băng thông upload khi mở app (`/api/net-test`), e2e kiểm tra có dòng `net-test: upload ~N Mbps` trong log. Số đo trên Chromium/localhost không nói gì về 4G/Wi-Fi thật.
 - Admin: `/admin` (tổng quan, danh sách video mọi người, lọc, xem/tải/kiểm tra lại/xoá, khoá tài khoản, đổi vai trò, audit log) và trang phát `/recordings/<id>`. E2e: tester là admin, dashboard hiện bản ghi, `<video>` nạp metadata 1920×1080 từ `/download`, DELETE xoá row + file trên đĩa, audit có `recording.delete`.
+- Admin › Video: ảnh thu nhỏ cho mỗi bản ghi/tệp đã xong (`GET /api/recordings/:id/thumbnail`, ffmpeg lấy 1 khung hình, cache `VIDEO_STORAGE_DIR/thumbs/<id>.jpg`, tối đa 2 ffmpeg cùng lúc, xoá khi xoá bản ghi; không trích được khung thì hiện biểu tượng). Hàng nút lọc theo tài khoản kèm số bản ghi; ở tab Người dùng bấm số bản ghi để lọc. E2e kiểm JPEG, cache, quyền truy cập, tài khoản khách mật khẩu 3 ký tự, lọc theo tài khoản.
 - `download`/`status`/`validate` cho phép admin truy cập bản ghi của người khác; người thường vẫn chỉ thấy của mình (404 cho id lạ).
 - `fallingBehind` chỉ bật khi có part thật đang xếp hàng (upload theo part là dạng bùng nổ, uploader rảnh giữa các part là bình thường).
 
@@ -65,7 +66,7 @@ Cập nhật: 2026-12-03. Môi trường phát triển: Linux container, Node 22
 | Rate limit | login/IP, create/user, sign-part/user; 429 kèm `retryAfterSeconds` |
 | CSRF | Origin/Referer check trên mọi POST + cookie SameSite=Strict |
 | Cookie | HttpOnly, Secure (production), token 256-bit lưu HMAC |
-| Mật khẩu | scrypt N=16384, so sánh timing-safe, dummy hash cho user không tồn tại; chính sách: ≥ 4 ký tự, không yêu cầu phức tạp (`lib/shared/password-policy.ts`) |
+| Mật khẩu | scrypt N=16384, so sánh timing-safe, dummy hash cho user không tồn tại; chính sách: ≥ 4 ký tự, khách ≥ 3, không yêu cầu phức tạp (`lib/shared/password-policy.ts`); admin tạo tài khoản khách/nhân viên trên web (`POST /api/admin/users`, ghi audit `user.create`) |
 | Không public bucket | tải về qua presigned GET 10 phút |
 | Log | không log URL ký, body, secret; lỗi 500 chỉ log message ngắn |
 | CORS API | không mở; R2 CORS giới hạn origin |

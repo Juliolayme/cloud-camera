@@ -226,7 +226,8 @@ sudo docker compose exec -T app cloud-camera user:list
 docker compose exec -T app cloud-camera cleanup:multipart --older-than-hours 24 --dry-run
 docker compose exec -T app cloud-camera cleanup:multipart --older-than-hours 24
 
-# Quy tắc: tên đăng nhập 3–64 ký tự, chỉ chữ/số/._- (không dấu, không khoảng trắng); mật khẩu ≥ 4 ký tự, không yêu cầu hoa/thường/số/ký tự đặc biệt (quy tắc trong lib/shared/password-policy.ts).
+# Quy tắc: tên đăng nhập 3–64 ký tự, chỉ chữ/số/._- (không dấu, không khoảng trắng); mật khẩu ≥ 4 ký tự (khách --guest: ≥ 3), không yêu cầu hoa/thường/số/ký tự đặc biệt (quy tắc trong lib/shared/password-policy.ts).
+# Admin cũng tạo tài khoản khách/nhân viên trên web: /admin › Người dùng › Tạo tài khoản.
 # Lỗi hay gặp: "No TTY" → thêm -it; "already exists" → dùng user:password; mật khẩu < 4 ký tự bị từ chối.
 
 # validate lại một bản ghi, áp schema DB

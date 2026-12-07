@@ -6,7 +6,7 @@ import { migrateCommand } from "./migrate";
 
 export const USAGE = `cloud-camera <command> [args]
 
-  user:create <username> [--admin]           create a login (password: CC_USER_PASSWORD env, piped stdin, or hidden TTY prompt)
+  user:create <username> [--admin|--guest]  create a login (guest: password min 3) (password: CC_USER_PASSWORD env, piped stdin, or hidden TTY prompt)
   user:password <username>                   reset a login's password (same password sources)
   user:list                                  list logins
   cleanup:multipart [--older-than-hours N] [--dry-run]

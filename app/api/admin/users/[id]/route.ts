@@ -4,7 +4,7 @@ import { listUsers, setUserDisabled, setUserRole } from "@/lib/server/auth";
 import { audit } from "@/lib/server/audit";
 
 type Ctx = { params: Promise<{ id: string }> };
-const Body = z.object({ disabled: z.boolean().optional(), role: z.enum(["user", "admin"]).optional() });
+const Body = z.object({ disabled: z.boolean().optional(), role: z.enum(["user", "admin", "guest"]).optional() });
 
 /** PATCH /api/admin/users/:id — enable/disable a login or change its role. Cannot target yourself. */
 export const PATCH = handle<Ctx>(async (req, ctx) => {

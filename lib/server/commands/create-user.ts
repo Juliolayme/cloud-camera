@@ -1,9 +1,7 @@
 import { stdin, stdout } from "node:process";
 import { createUser, setUserPassword, listUsers } from "../auth";
 import { getDb } from "../db";
-import { MIN_PASSWORD_LENGTH, passwordPolicyError } from "../../shared/password-policy";
-
-const USERNAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$/;
+import { minPasswordLength, passwordPolicyError, USERNAME_RE, type AccountRole } from "../../shared/password-policy";
 
 function checkUsername(username: string | undefined, usage: string): string {
   if (!username) throw new Error(usage);
@@ -61,11 +59,11 @@ async function readPipedLine(): Promise<string> {
   return data.split(/\r?\n/)[0] ?? "";
 }
 
-async function obtainPassword(username: string): Promise<string> {
+async function obtainPassword(username: string, role: AccountRole = "user"): Promise<string> {
   let password = process.env.CC_USER_PASSWORD;
   if (!password) {
     if (stdin.isTTY) {
-      password = await readHidden(`Password for ${username} (min ${MIN_PASSWORD_LENGTH} chars, not echoed): `);
+      password = await readHidden(`Password for ${username} (min ${minPasswordLength(role)} chars, not echoed): `);
       const again = await readHidden("Repeat password: ");
       if (password !== again) throw new Error("Passwords do not match (hai lần nhập không khớp)");
     } else {
@@ -77,7 +75,7 @@ async function obtainPassword(username: string): Promise<string> {
       }
     }
   }
-  const policyError = passwordPolicyError(password);
+  const policyError = passwordPolicyError(password, role);
   if (policyError) throw new Error(policyError);
   return password;
 }
@@ -89,15 +87,15 @@ async function obtainPassword(username: string): Promise<string> {
 export async function createUserCommand(args: string[]): Promise<void> {
   const username = checkUsername(
     args.find((a) => !a.startsWith("--")),
-    "usage: user:create <username> [--admin]",
+    "usage: user:create <username> [--admin|--guest]",
   );
-  const admin = args.includes("--admin");
+  const role: AccountRole = args.includes("--admin") ? "admin" : args.includes("--guest") ? "guest" : "user";
   getDb();
   if (listUsers().some((u) => u.username === username)) {
     throw new Error(`User "${username}" already exists (đã tồn tại). Use user:password ${username} to reset the password.`);
   }
-  const password = await obtainPassword(username);
-  const user = createUser(username, password, admin ? "admin" : "user");
+  const password = await obtainPassword(username, role);
+  const user = createUser(username, password, role);
   console.log(`Created user ${user.username} (${user.role}) id=${user.id}`);
 }
 
@@ -105,8 +103,9 @@ export async function createUserCommand(args: string[]): Promise<void> {
 export async function setPasswordCommand(args: string[]): Promise<void> {
   const username = checkUsername(args.find((a) => !a.startsWith("--")), "usage: user:password <username>");
   getDb();
-  if (!listUsers().some((u) => u.username === username)) throw new Error(`User "${username}" not found`);
-  const password = await obtainPassword(username);
+  const existing = listUsers().find((u) => u.username === username);
+  if (!existing) throw new Error(`User "${username}" not found`);
+  const password = await obtainPassword(username, existing.role === "guest" ? "guest" : "user");
   setUserPassword(username, password);
   console.log(`Password updated for ${username}`);
 }

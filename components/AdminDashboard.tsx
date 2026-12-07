@@ -1,11 +1,74 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { api } from "@/lib/client/api-client";
 import type { AdminLiveRecording, AdminOverview, AdminRecording, AdminUser, AuditEntryDto, DeviceDto } from "@/lib/shared/types";
 import { formatBytes, formatDuration } from "@/lib/client/format";
 import ValidationBadge from "./ValidationBadge";
+import { minPasswordLength } from "@/lib/shared/password-policy";
+
+const ROLE_LABEL: Record<string, string> = { admin: "admin", user: "nhân viên", guest: "khách" };
+
+/** Preview frame made by the server (ffmpeg, cached); falls back to an icon when none can be made. */
+function Thumb({ id, href, ready, isPhoto }: { id: string; href: string | null; ready: boolean; isPhoto: boolean }) {
+  const [failed, setFailed] = useState(false);
+  const icon = <div className="thumb-ph">{ready ? (isPhoto ? "🖼" : "🎬") : "⏳"}</div>;
+  const img = ready && !failed
+    ? // eslint-disable-next-line @next/next/no-img-element -- authenticated, server-cached JPEG; next/image adds nothing here
+      <img src={`/api/recordings/${id}/thumbnail`} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
+    : icon;
+  return href ? <Link className="thumb" href={href}>{img}</Link> : <div className="thumb">{img}</div>;
+}
+
+function CreateUserForm({ onCreated }: { onCreated: () => Promise<void> }) {
+  const [name, setName] = useState("");
+  const [pw, setPw] = useState("");
+  const [role, setRole] = useState<"guest" | "user">("guest");
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const min = minPasswordLength(role);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setMsg(null);
+    try {
+      const { user } = await api.admin.createUser({ username: name.trim(), password: pw, role });
+      setMsg({ ok: true, text: `Đã tạo ${ROLE_LABEL[user.role] ?? user.role} “${user.username}”. Gửi tên + mật khẩu cho người dùng qua kênh riêng.` });
+      setName("");
+      setPw("");
+      await onCreated();
+    } catch (err) {
+      setMsg({ ok: false, text: (err as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="card create-user" onSubmit={submit}>
+      <strong>Tạo tài khoản</strong>
+      <div className="row">
+        <input placeholder="Tên đăng nhập" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} required minLength={3} maxLength={64} pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{2,63}" title="3–64 ký tự, chữ/số/._- , không dấu" />
+        <div className="pwrow">
+          <input type={show ? "text" : "password"} placeholder={`Mật khẩu (≥ ${min} ký tự)`} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} required minLength={min} maxLength={256} />
+          <button type="button" className="ghost" onClick={() => setShow((v) => !v)}>{show ? "Ẩn" : "Hiện"}</button>
+        </div>
+        <select value={role} onChange={(e) => setRole(e.target.value as "guest" | "user")}>
+          <option value="guest">Khách</option>
+          <option value="user">Nhân viên</option>
+        </select>
+        <button className="primary" type="submit" disabled={busy}>{busy ? "Đang tạo…" : "Tạo"}</button>
+      </div>
+      {msg && <div className={`muted${msg.ok ? "" : " danger-text"}`} style={{ fontSize: 13 }}>{msg.text}</div>}
+      <div className="muted" style={{ fontSize: 12 }}>
+        Khách quay/tải lên và chỉ xem được video của chính mình, giống nhân viên; khác ở chỗ được phép mật khẩu ngắn. Khoá tài khoản khách khi không dùng nữa.
+      </div>
+    </form>
+  );
+}
 
 type Tab = "live" | "recordings" | "devices" | "users" | "audit";
 
@@ -221,11 +284,21 @@ export default function AdminDashboard({ username }: { username: string }) {
 
       {tab === "recordings" && (
         <>
+          <div className="chips" role="group" aria-label="Lọc theo tài khoản">
+            <button className={filterUser === "" ? "primary small" : "small"} onClick={() => setFilterUser("")}>
+              Tất cả ({users.reduce((n, u) => n + u.recordings, 0)})
+            </button>
+            {users.filter((u) => u.recordings > 0 || u.id === filterUser).map((u) => (
+              <button key={u.id} className={filterUser === u.id ? "primary small" : "small"} onClick={() => setFilterUser(u.id)}>
+                {u.username}{u.role === "guest" ? " · khách" : ""} ({u.recordings})
+              </button>
+            ))}
+          </div>
           <div className="row">
-            <select value={filterUser} onChange={(e) => setFilterUser(e.target.value)}>
-              <option value="">Tất cả người dùng</option>
+            <select value={filterUser} onChange={(e) => setFilterUser(e.target.value)} aria-label="Tài khoản">
+              <option value="">Tất cả tài khoản</option>
               {users.map((u) => (
-                <option key={u.id} value={u.id}>{u.username}</option>
+                <option key={u.id} value={u.id}>{u.username}{u.role === "guest" ? " (khách)" : ""}</option>
               ))}
             </select>
             <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
@@ -243,13 +316,19 @@ export default function AdminDashboard({ username }: { username: string }) {
             const isFile = r.mode === "file";
             const previewable = segments && ["recording", "finishing", "assembling"].includes(r.status) && (r.segmentsVerified ?? 0) > 1;
             const playable = !isFile || (r.mimeType ?? "").startsWith("video/");
+            const isPhoto = isFile && (r.mimeType ?? "").startsWith("image/");
+            const viewHref = (finished || previewable) && playable ? `/recordings/${r.id}` : finished ? `/api/recordings/${r.id}/download?redirect=1` : null;
             return (
-              <div className="card" key={r.id}>
+              <div className="card rec-card" key={r.id}>
+                <Thumb id={r.id} href={viewHref} ready={finished} isPhoto={isPhoto} />
+                <div className="rec-body">
                 <div className="row" style={{ justifyContent: "space-between" }}>
                   <div>
                     <strong>{r.username}</strong> <span className="muted">· {new Date(r.createdAt).toLocaleString()}</span>
                   </div>
-                  <ValidationBadge status={r.validationStatus} recordingStatus={r.status} />
+                  {isFile && finished
+                    ? <span className="tag ok" style={{ flex: "none" }}>Đã tải lên</span>
+                    : <ValidationBadge status={r.validationStatus} recordingStatus={r.status} />}
                 </div>
                 <div className="kv">
                   <span className="k">Thiết bị</span>
@@ -296,6 +375,7 @@ export default function AdminDashboard({ username }: { username: string }) {
                     Xoá
                   </button>
                 </div>
+                </div>
               </div>
             );
           })}
@@ -303,6 +383,8 @@ export default function AdminDashboard({ username }: { username: string }) {
       )}
 
       {tab === "users" && (
+        <>
+        <CreateUserForm onCreated={load} />
         <div className="card">
           <table>
             <thead>
@@ -312,8 +394,12 @@ export default function AdminDashboard({ username }: { username: string }) {
               {users.map((u) => (
                 <tr key={u.id} className={u.disabled ? "muted" : undefined}>
                   <td>{u.username}{u.disabled ? " (khoá)" : ""}</td>
-                  <td>{u.role}</td>
-                  <td>{u.recordings}</td>
+                  <td>{u.role === "guest" ? <span className="tag">khách</span> : ROLE_LABEL[u.role] ?? u.role}</td>
+                  <td>
+                    {u.recordings > 0 ? (
+                      <button className="small ghost" onClick={() => { setFilterUser(u.id); setTab("recordings"); }} title="Xem video của tài khoản này">{u.recordings} ›</button>
+                    ) : 0}
+                  </td>
                   <td>{formatBytes(u.bytes)}</td>
                   <td>{u.lastRecordingAt ? new Date(u.lastRecordingAt).toLocaleDateString() : "—"}</td>
                   <td style={{ whiteSpace: "nowrap" }}>
@@ -333,9 +419,10 @@ export default function AdminDashboard({ username }: { username: string }) {
             </tbody>
           </table>
           <div className="muted" style={{ fontSize: 12 }}>
-            Tạo tài khoản / đặt lại mật khẩu bằng CLI trên server: <code>cloud-camera user:create &lt;tên&gt;</code>, <code>cloud-camera user:password &lt;tên&gt;</code>.
+            Đặt lại mật khẩu bằng CLI trên server: <code>cloud-camera user:password &lt;tên&gt;</code>. Tạo bằng CLI: <code>cloud-camera user:create &lt;tên&gt; [--guest]</code>.
           </div>
         </div>
+        </>
       )}
 
       {tab === "audit" && (

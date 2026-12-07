@@ -3,6 +3,7 @@ import { audit } from "@/lib/server/audit";
 import { deleteRecordingRow, getRecording, toSummary } from "@/lib/server/recordings-repo";
 import { getStorage } from "@/lib/server/storage";
 import { listSegments } from "@/lib/server/segments-repo";
+import { removeThumbnail } from "@/lib/server/thumbnails";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -33,6 +34,7 @@ export const DELETE = handle<Ctx>(async (req, ctx) => {
   }
   await storage.deleteObject(rec.object_key);
   deleteRecordingRow(rec.id);
+  removeThumbnail(rec.id);
   audit({
     actorId: user.id,
     action: "recording.delete",

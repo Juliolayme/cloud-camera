@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import type Database from "better-sqlite3";
 import { getDb, nowIso } from "./db";
 import { getEnv, isProduction } from "./env";
+import type { AccountRole } from "../shared/password-policy";
 
 /**
  * Real authentication without external providers:
@@ -60,9 +61,9 @@ function hashToken(token: string): string {
 export function createUser(
   username: string,
   password: string,
-  role: "user" | "admin" = "user",
+  role: AccountRole = "user",
   database: Database.Database = getDb(),
-): AuthUser {
+): { id: string; username: string; role: AccountRole } {
   const id = crypto.randomUUID();
   database
     .prepare("INSERT INTO users (id, username, password_hash, role) VALUES (?, ?, ?, ?)")
@@ -75,7 +76,7 @@ export function setUserDisabled(userId: string, disabled: boolean, database: Dat
   if (disabled) database.prepare("DELETE FROM auth_sessions WHERE user_id = ?").run(userId);
 }
 
-export function setUserRole(userId: string, role: "user" | "admin", database: Database.Database = getDb()): void {
+export function setUserRole(userId: string, role: AccountRole, database: Database.Database = getDb()): void {
   database.prepare("UPDATE users SET role = ? WHERE id = ?").run(role, userId);
 }
 
