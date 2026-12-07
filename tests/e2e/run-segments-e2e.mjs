@@ -39,6 +39,9 @@ const env = {
   ASSEMBLY_TMP_DIR: path.join(work, "assemble"),
   VALIDATION_AUTO: "true",
   SEGMENT_INTERVAL_SEC: "4",
+  // public sign-up: tiny quota (~20 MiB) so the e2e can hit it; 6 sign-ups per IP per hour
+  SELF_SIGNUP_QUOTA_GB: "0.01953125",
+  SIGNUP_PER_IP_PER_HOUR: "6",
 };
 const children = [];
 function run(cmd, args, opts = {}) {
@@ -281,6 +284,94 @@ try {
     const left = fs.existsSync(path.join(work, "videos", "objects")) ? fs.readdirSync(path.join(work, "videos", "objects"), { recursive: true }).filter((f) => /\.(mp4|m4s)$/.test(String(f))) : [];
     assert(left.length === 0, `no objects left on disk (${left})`);
   }
+  // ---------- public App Store release: sign-up, quota, device hand-over, account deletion ----------
+  const MB = 1024 * 1024;
+  // own client IP so this section has its own login/sign-up rate-limit buckets
+  const X = { "X-Forwarded-For": "10.0.0.2" };
+  const apiX = (m, p, b, t) => api(m, p, b, t, X);
+  const dev2 = { deviceId: crypto.randomUUID(), model: "iPhone16,2", osVersion: "18.1", appVersion: "0.1.0 (6)" };
+  // sign-up attempts below: 1 weak pw, 2 ok, 3 duplicate, 4 bad name (+ web sign-up 5, extra 6, 7th is rate limited)
+  assert((await apiX("POST", "/api/v1/auth/register", { username: "an.nguyen", password: "abc", device: dev2 })).status === 400, "sign-up: password < 4 refused");
+  const reg = await apiX("POST", "/api/v1/auth/register", { username: "an.nguyen", password: "abcd", device: dev2 });
+  assert(reg.status === 201 && reg.data.user.role === "user" && reg.data.tokens?.accessToken, `sign-up returns tokens (${reg.status} ${JSON.stringify(reg.data)})`);
+  assert((await apiX("POST", "/api/v1/auth/register", { username: "AN.NGUYEN", password: "abcd", device: dev2 })).status === 409, "sign-up: duplicate name (case-insensitive) refused");
+  assert((await apiX("POST", "/api/v1/auth/register", { username: "x", password: "abcd", device: dev2 })).status === 400, "sign-up: bad username refused");
+  let tA = reg.data.tokens.accessToken;
+  const anId = reg.data.user.id;
+  const meA = await apiX("GET", "/api/v1/me", undefined, tA);
+  assert(meA.data.storage?.quotaBytes === 20 * MB && meA.data.storage.usedBytes === 0, `quota reported (${JSON.stringify(meA.data.storage)})`);
+  const big = await apiX("POST", "/api/v1/files", { name: "big.mov", contentType: "video/quicktime", size: 30 * MB, mediaType: "video" }, tA);
+  assert(big.status === 413 && big.data.code === "QUOTA_EXCEEDED" && /dung lượng/.test(big.data.error), `over-quota upload refused with a clear message (${big.status} ${JSON.stringify(big.data)})`);
+  // a small library upload goes through and is counted
+  const smallPath = path.join(work, "small.mp4");
+  await sh("ffmpeg", ["-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30", "-t", "2", "-c:v", "mpeg4", "-y", smallPath]);
+  const smallSize = fs.statSync(smallPath).size;
+  const cf = await apiX("POST", "/api/v1/files", { name: "small.mp4", contentType: "video/mp4", size: smallSize, mediaType: "video" }, tA);
+  assert(cf.status === 201, `small file accepted (${cf.status} ${JSON.stringify(cf.data)})`);
+  const fid = cf.data.recording.id;
+  const fr = await apiX("POST", `/api/v1/recordings/${fid}/segments`, { seq: 1, kind: "media", size: smallSize }, tA);
+  const furl = fr.data.upload.url.startsWith("http") ? fr.data.upload.url : base + fr.data.upload.url;
+  const fput = await fetch(furl, { method: "PUT", headers: { ...fr.data.upload.headers, "Content-Length": String(smallSize), Authorization: `Bearer ${tA}` }, body: fs.readFileSync(smallPath) });
+  assert(fput.status === 200, `PUT small file (${fput.status})`);
+  assert((await apiX("POST", `/api/v1/recordings/${fid}/segments/1/confirm`, {}, tA)).status === 200, "confirm small file");
+  assert((await apiX("POST", `/api/v1/recordings/${fid}/finish`, { segmentCount: 1 }, tA)).status === 200, "finish small file");
+  let fdone = null;
+  for (let i = 0; i < 60 && !fdone; i++) {
+    const d = await apiX("GET", `/api/v1/recordings/${fid}`, undefined, tA);
+    if (d.data?.recording?.status === "completed") fdone = d.data.recording; else await new Promise((res) => setTimeout(res, 500));
+  }
+  assert(fdone, "small file assembled");
+  assert((await apiX("GET", "/api/v1/me", undefined, tA)).data.storage.usedBytes === smallSize, "usage counts the file");
+  const anThumb = await fetch(`${base}/api/recordings/${fid}/thumbnail`, { headers: { Authorization: `Bearer ${tA}` } });
+  assert(anThumb.status === 200, `owner gets the thumbnail (${anThumb.status})`);
+  const anDir = path.join(work, "videos", "objects", "files", anId);
+  if (backend === "local") assert(fs.existsSync(anDir), "user files on disk");
+
+  // another account signing in on the same phone takes the device over (no DEVICE_OWNED dead end)
+  const takeover = await apiX("POST", "/api/v1/auth/login", { username: "tester", password: "tester-password-123", device: dev2 });
+  assert(takeover.status === 200, `other account can sign in on the same phone (${takeover.status} ${JSON.stringify(takeover.data)})`);
+  assert((await apiX("GET", "/api/v1/me", undefined, tA)).status === 401, "previous account's tokens on that phone ended");
+  await apiX("POST", "/api/v1/auth/logout", {}, takeover.data.tokens.accessToken);
+  const back = await apiX("POST", "/api/v1/auth/login", { username: "an.nguyen", password: "abcd", device: dev2 });
+  assert(back.status === 200, "user signs back in on the phone");
+  tA = back.data.tokens.accessToken;
+
+  // web sign-up + deletion with a cookie session (CSRF: Origin required)
+  const wreg = await fetch(`${base}/api/auth/register`, { method: "POST", headers: { "Content-Type": "application/json", Origin: base, ...X }, body: JSON.stringify({ username: "webuser", password: "wxyz" }) });
+  assert(wreg.status === 201, `web sign-up (${wreg.status})`);
+  const wCookie = wreg.headers.get("set-cookie").split(";")[0];
+  assert((await fetch(`${base}/api/v1/me`, { method: "DELETE", headers: { Cookie: wCookie } })).status === 403, "web delete needs same-origin");
+  assert((await fetch(`${base}/api/v1/me`, { method: "DELETE", headers: { Cookie: wCookie, Origin: base } })).status === 200, "web account deleted");
+  assert((await fetch(`${base}/api/auth/me`, { headers: { Cookie: wCookie } }).then((r) => r.json())).user === null, "web session gone");
+  assert((await apiX("POST", "/api/v1/auth/register", { username: "sixth", password: "abcd", device: { ...dev2, deviceId: crypto.randomUUID() } })).status === 201, "6th sign-up allowed");
+  assert((await apiX("POST", "/api/v1/auth/register", { username: "seventh", password: "abcd", device: { ...dev2, deviceId: crypto.randomUUID() } })).status === 429, "sign-up rate limited per IP");
+
+  // the last admin cannot delete itself; the user can
+  const lastAdmin = await fetch(`${base}/api/v1/me`, { method: "DELETE", headers: { Cookie: cookie, Origin: base } });
+  assert(lastAdmin.status === 409 && (await lastAdmin.json()).code === "LAST_ADMIN", "last admin cannot delete itself");
+  const delMe = await apiX("DELETE", "/api/v1/me", {}, tA);
+  assert(delMe.status === 200 && delMe.data.deleted === true, `account deleted (${delMe.status} ${JSON.stringify(delMe.data)})`);
+  assert((await apiX("GET", "/api/v1/me", undefined, tA)).status === 401, "deleted account's token rejected");
+  assert((await apiX("POST", "/api/v1/auth/login", { username: "an.nguyen", password: "abcd", device: dev2 })).status === 401, "deleted account cannot sign in");
+  const usersAfter = await fetch(`${base}/api/admin/users`, { headers: { Cookie: cookie } }).then((r) => r.json());
+  assert(!usersAfter.users.some((u) => u.id === anId), "user row gone");
+  assert((await fetch(`${base}/api/recordings/${fid}`, { headers: { Cookie: cookie } })).status === 404, "user's recordings gone");
+  if (backend === "local") {
+    const leftFiles = fs.existsSync(anDir) ? fs.readdirSync(anDir, { recursive: true }).filter((f) => fs.statSync(path.join(anDir, String(f))).isFile()) : [];
+    assert(leftFiles.length === 0, `user's files removed from disk (${leftFiles})`);
+    assert(!fs.existsSync(path.join(work, "videos", "thumbs", `${fid}.jpg`)), "thumbnail removed");
+  }
+  const audits = await fetch(`${base}/api/admin/audit`, { headers: { Cookie: cookie } }).then((r) => r.json());
+  assert(audits.entries.some((e) => e.action === "auth.register") && audits.entries.some((e) => e.action === "account.delete"), "sign-up and deletion audited");
+
+  // admin sets a guest's password; the guest is signed out everywhere and can use the new one
+  const setPw = (pw) => fetch(`${base}/api/admin/users/${gData.user.id}/password`, { method: "POST", headers: { "Content-Type": "application/json", Cookie: cookie, Origin: base }, body: JSON.stringify({ password: pw }) });
+  assert((await setPw("xy")).status === 400, "admin set-password enforces the minimum");
+  assert((await setPw("new")).status === 200, "admin sets guest password");
+  assert((await fetch(`${base}/api/auth/me`, { headers: { Cookie: gCookie } }).then((r) => r.json())).user === null, "guest signed out after reset");
+  const gNew = await fetch(`${base}/api/auth/login`, { method: "POST", headers: { "Content-Type": "application/json", Origin: base, ...X }, body: JSON.stringify({ username: "khach1", password: "new" }) });
+  assert(gNew.status === 200, "guest signs in with the new password");
+
   console.log(`\nartifacts in ${work}\nSEGMENTS E2E OK — ${media.length} segments, ${r.fileSize} B, ${r.validationStatus}`);
   process.exit(0);
 } catch (e) {

@@ -64,8 +64,14 @@ struct MeResponse: Codable {
         var qualityModes: [String: QualityModeDTO]
         var storageBackend: String
     }
+    /// Server storage used by this account and its quota (nil quota = unlimited). Optional for older servers.
+    struct Storage: Codable {
+        var usedBytes: Int64
+        var quotaBytes: Int64?
+    }
     var user: UserDTO
     var device: DeviceDTO?
+    var storage: Storage?
     var settings: Settings
 }
 

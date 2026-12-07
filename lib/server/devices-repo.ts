@@ -23,12 +23,22 @@ export interface DeviceInput {
 }
 
 /**
- * Register or refresh a device for a user. A device id belongs to exactly one user: presenting a
- * known id with another user's credentials is rejected (returns null) rather than silently re-bound.
+ * Register or refresh a device for a user. A device id belongs to exactly one user at a time.
+ * Signing in with another account on the same phone (public app: sign-up after a demo login,
+ * family phone) moves the device to the new account and ends the previous account's app tokens
+ * on that phone; its recordings stay with the previous account. A device revoked by an admin is
+ * never moved (returns null) so revocation cannot be bypassed by switching accounts.
  */
 export function upsertDevice(userId: string, d: DeviceInput, db: Database.Database = getDb()): DeviceRecord | null {
   const existing = db.prepare("SELECT * FROM devices WHERE id = ?").get(d.id) as DeviceRecord | undefined;
-  if (existing && existing.user_id !== userId) return null;
+  if (existing && existing.user_id !== userId) {
+    if (existing.revoked_at) return null;
+    db.transaction(() => {
+      db.prepare("DELETE FROM refresh_tokens WHERE device_id = ?").run(d.id);
+      db.prepare("DELETE FROM auth_sessions WHERE device_id = ?").run(d.id);
+      db.prepare("UPDATE devices SET user_id = ?, registered_at = ? WHERE id = ?").run(userId, nowIso(), d.id);
+    })();
+  }
   if (existing) {
     db.prepare(
       "UPDATE devices SET model = COALESCE(?, model), os_version = COALESCE(?, os_version), app_version = COALESCE(?, app_version), name = COALESCE(?, name), last_seen_at = ? WHERE id = ?",

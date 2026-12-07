@@ -5,6 +5,7 @@ import { countActiveRecordings, insertSegmentRecording, listRecordingsForUser, n
 import { buildRecordingPrefix, finalKey } from "@/lib/server/storage/keys";
 import { getEnv } from "@/lib/server/env";
 import { MAX_ACTIVE_RECORDINGS_PER_USER, SEGMENT_MAX_INTERVAL_SEC, SEGMENT_MIN_INTERVAL_SEC } from "@/lib/shared/constants";
+import { assertQuota } from "@/lib/server/quota";
 
 const Body = z.object({
   width: z.number().int().min(16).max(8192),
@@ -38,6 +39,7 @@ export const POST = handle(async (req) => {
   if (countActiveRecordings(user.id) >= maxActive) {
     throw new HttpError(409, "TOO_MANY_ACTIVE", `You already have ${maxActive} unfinished recordings. Finish or abort them first.`);
   }
+  assertQuota(user.id, 0);
   const id = newRecordingId();
   const prefix = buildRecordingPrefix(user.id, id);
   const rec = insertSegmentRecording({

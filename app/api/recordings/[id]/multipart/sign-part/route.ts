@@ -6,6 +6,7 @@ import { getStorage } from "@/lib/server/storage";
 import { getEnv } from "@/lib/server/env";
 import { MAX_RECORDING_BYTES, S3_MAX_PART_SIZE, S3_MAX_PARTS } from "@/lib/shared/constants";
 import type { SignPartResponse } from "@/lib/shared/types";
+import { assertQuota } from "@/lib/server/quota";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -49,6 +50,8 @@ export const POST = handle<Ctx>(async (req, ctx) => {
   if (agg.bytes + body.size > maxBytes) {
     throw new HttpError(413, "RECORDING_TOO_LARGE", `Recording would exceed the ${Math.round(maxBytes / 1024 / 1024)} MiB limit`);
   }
+  // Only acknowledged parts are counted, so re-signing a failed part is not double-counted.
+  assertQuota(user.id, body.size, { grace: true });
 
   const { url, expiresAt } = await getStorage().partUploadTarget(rec.object_key, rec.upload_id, body.partNumber, body.size, rec.id);
   const res: SignPartResponse = { partNumber: body.partNumber, url, expiresAt: expiresAt.toISOString() };

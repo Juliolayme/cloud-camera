@@ -5,6 +5,7 @@ import { insertFileRecording, newRecordingId, toSummary } from "@/lib/server/rec
 import { getStorage, StorageFullError } from "@/lib/server/storage";
 import { buildFileKey } from "@/lib/server/storage/keys";
 import { FILE_CHUNK_BYTES, MAX_FILE_BYTES, SEGMENT_MAX_COUNT } from "@/lib/shared/constants";
+import { assertQuota } from "@/lib/server/quota";
 
 const Body = z.object({
   name: z.string().min(1).max(255),
@@ -28,6 +29,7 @@ export const POST = handle(async (req) => {
   await enforceRateLimit("file-create", user.id, RATE_POLICIES.createFile);
   const body = await parseBody(req, Body);
   if (Math.ceil(body.size / FILE_CHUNK_BYTES) > SEGMENT_MAX_COUNT) throw new HttpError(413, "FILE_TOO_LARGE", "File has too many chunks");
+  assertQuota(user.id, body.size);
   try {
     // Chunks + the joined copy coexist until the chunks are deleted.
     await getStorage().ensureCapacity(body.size * 2);

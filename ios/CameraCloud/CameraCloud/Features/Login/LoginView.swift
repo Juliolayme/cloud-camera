@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Sign-in screen. The server is fixed (AppSettings.loadServerURL); there is no server field.
+/// Sign-in / sign-up screen. The server is fixed (AppSettings.loadServerURL); there is no server field.
+/// Sign-up only asks for a username and a password (no email, no third-party sign-in).
 @MainActor
 struct LoginView: View {
     @EnvironmentObject private var app: AppState
@@ -9,6 +10,7 @@ struct LoginView: View {
     @State private var showPassword = false
     @State private var busy = false
     @State private var error: String?
+    @State private var registering = false
     @FocusState private var focus: Field?
 
     private enum Field { case username, password }
@@ -17,7 +19,16 @@ struct LoginView: View {
     private static let brandDeep = Color(red: 0.20, green: 0.38, blue: 0.95)
     private static let background = Color(red: 0.043, green: 0.051, blue: 0.071) // #0B0D12 (app icon)
 
-    private var canSubmit: Bool { !busy && !username.trimmingCharacters(in: .whitespaces).isEmpty && !password.isEmpty }
+    /// Mirrors the server rules (lib/shared/password-policy.ts) so the button only enables for valid input.
+    nonisolated static let minPassword = 4
+    private var trimmedName: String { username.trimmingCharacters(in: .whitespaces) }
+    private var canSubmit: Bool {
+        guard !busy, !trimmedName.isEmpty, !password.isEmpty else { return false }
+        return !registering || (Self.validUsername(trimmedName) && password.count >= Self.minPassword)
+    }
+    nonisolated static func validUsername(_ s: String) -> Bool {
+        s.range(of: "^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$", options: .regularExpression) != nil
+    }
 
     var body: some View {
         ZStack {
@@ -32,8 +43,11 @@ struct LoginView: View {
                     VStack(spacing: 14) {
                         usernameField
                         passwordField
+                        if registering { rulesHint }
                         if let error { errorBanner(error) }
                         loginButton.padding(.top, 6)
+                        modeSwitch
+                        if registering { termsNote }
                     }
                     Spacer(minLength: 40)
                     Text("\(DeviceIdentity.modelIdentifier) · \(DeviceIdentity.osVersion) · app \(DeviceIdentity.appVersion)")
@@ -62,7 +76,7 @@ struct LoginView: View {
                 Image(systemName: "video.fill").font(.system(size: 38, weight: .semibold)).foregroundStyle(.white)
             }
             Text("Camera Cloud").font(.system(size: 32, weight: .bold, design: .rounded)).foregroundStyle(.white)
-            Text("Đăng nhập để quay và tải video lên máy chủ")
+            Text(registering ? "Tạo tài khoản miễn phí để quay và lưu video riêng tư" : "Đăng nhập để quay và lưu video riêng tư trên đám mây")
                 .font(.subheadline).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center)
         }
     }
@@ -86,8 +100,8 @@ struct LoginView: View {
                     SecureField("", text: $password, prompt: Text("Mật khẩu").foregroundColor(.white.opacity(0.4)))
                 }
             }
-            .textContentType(.password).submitLabel(.go).focused($focus, equals: .password)
-            .onSubmit { if canSubmit { login() } }
+            .textContentType(registering ? .newPassword : .password).submitLabel(.go).focused($focus, equals: .password)
+            .onSubmit { if canSubmit { submit() } }
             Button { showPassword.toggle() } label: {
                 Image(systemName: showPassword ? "eye.slash.fill" : "eye.fill").foregroundStyle(.white.opacity(0.5))
             }
@@ -108,11 +122,38 @@ struct LoginView: View {
         .transition(.opacity.combined(with: .move(edge: .top)))
     }
 
+    private var rulesHint: some View {
+        Text("Tên đăng nhập 3–64 ký tự (chữ không dấu, số, . _ -). Mật khẩu tối thiểu \(Self.minPassword) ký tự. Không cần email.")
+            .font(.caption).foregroundStyle(.white.opacity(0.55))
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var modeSwitch: some View {
+        Button {
+            withAnimation { registering.toggle(); error = nil }
+        } label: {
+            Text(registering ? "Đã có tài khoản? **Đăng nhập**" : "Chưa có tài khoản? **Tạo tài khoản**")
+                .font(.subheadline).foregroundStyle(.white.opacity(0.8))
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("auth.modeSwitch")
+    }
+
+    private var termsNote: some View {
+        let base = AppState.shared.serverURL
+        let md = "Khi tạo tài khoản, bạn đồng ý với [Điều khoản](\(base.appendingPathComponent("terms").absoluteString)) và [Chính sách quyền riêng tư](\(base.appendingPathComponent("privacy").absoluteString))."
+        return Text((try? AttributedString(markdown: md)) ?? AttributedString(md))
+            .font(.caption2).foregroundStyle(.white.opacity(0.5)).tint(Self.brand)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+    }
+
     private var loginButton: some View {
-        Button(action: login) {
+        Button(action: submit) {
             HStack(spacing: 10) {
                 if busy { ProgressView().tint(.white) }
-                Text(busy ? "Đang đăng nhập…" : "Đăng nhập").font(.headline)
+                Text(busy ? (registering ? "Đang tạo…" : "Đang đăng nhập…") : (registering ? "Tạo tài khoản" : "Đăng nhập")).font(.headline)
                 if !busy { Image(systemName: "arrow.right").font(.headline) }
             }
             .foregroundStyle(.white)
@@ -131,14 +172,17 @@ struct LoginView: View {
 
     // MARK: action
 
-    private func login() {
+    private func submit() {
         focus = nil
         withAnimation { error = nil }
         busy = true
+        let signUp = registering
         Task {
             defer { busy = false }
             do {
-                let s = try await app.auth.login(username: username.trimmingCharacters(in: .whitespaces), password: password)
+                let s = signUp
+                    ? try await app.auth.register(username: trimmedName, password: password)
+                    : try await app.auth.login(username: trimmedName, password: password)
                 password = ""
                 app.signedIn(s)
             } catch {

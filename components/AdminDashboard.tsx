@@ -8,7 +8,7 @@ import { formatBytes, formatDuration } from "@/lib/client/format";
 import ValidationBadge from "./ValidationBadge";
 import { minPasswordLength } from "@/lib/shared/password-policy";
 
-const ROLE_LABEL: Record<string, string> = { admin: "admin", user: "nhân viên", guest: "khách" };
+const ROLE_LABEL: Record<string, string> = { admin: "admin", user: "người dùng", guest: "khách" };
 
 /** Preview frame made by the server (ffmpeg, cached); falls back to an icon when none can be made. */
 function Thumb({ id, href, ready, isPhoto }: { id: string; href: string | null; ready: boolean; isPhoto: boolean }) {
@@ -56,7 +56,7 @@ function CreateUserForm({ onCreated, focusKey }: { onCreated: () => Promise<void
 
   return (
     <form className="card create-user" onSubmit={submit}>
-      <strong>Tạo tài khoản khách / nhân viên</strong>
+      <strong>Tạo tài khoản khách / người dùng</strong>
       <div className="row">
         <input ref={nameRef} placeholder="Tên đăng nhập" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} required minLength={3} maxLength={64} pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{2,63}" title="3–64 ký tự, chữ/số/._- , không dấu" />
         <div className="pwrow">
@@ -65,13 +65,13 @@ function CreateUserForm({ onCreated, focusKey }: { onCreated: () => Promise<void
         </div>
         <select value={role} onChange={(e) => setRole(e.target.value as "guest" | "user")}>
           <option value="guest">Khách</option>
-          <option value="user">Nhân viên</option>
+          <option value="user">Người dùng</option>
         </select>
         <button className="primary" type="submit" disabled={busy}>{busy ? "Đang tạo…" : "Tạo"}</button>
       </div>
       {msg && <div className={`muted${msg.ok ? "" : " danger-text"}`} style={{ fontSize: 13 }}>{msg.text}</div>}
       <div className="muted" style={{ fontSize: 12 }}>
-        Khách quay/tải lên và chỉ xem được video của chính mình, giống nhân viên; khác ở chỗ được phép mật khẩu ngắn. Khoá tài khoản khách khi không dùng nữa.
+        Khách quay/tải lên và chỉ xem được video của chính mình, giống người dùng thường; khác ở chỗ được phép mật khẩu ngắn. Khoá tài khoản khách khi không dùng nữa.
       </div>
     </form>
   );
@@ -403,7 +403,10 @@ export default function AdminDashboard({ username }: { username: string }) {
               {users.map((u) => (
                 <tr key={u.id} className={u.disabled ? "muted" : undefined}>
                   <td>{u.username}{u.disabled ? " (khoá)" : ""}</td>
-                  <td>{u.role === "guest" ? <span className="tag">khách</span> : ROLE_LABEL[u.role] ?? u.role}</td>
+                  <td>
+                    {u.role === "guest" ? <span className="tag">khách</span> : ROLE_LABEL[u.role] ?? u.role}
+                    {u.selfRegistered ? <> <span className="tag" title="Tự đăng ký trên app/web">tự ĐK</span></> : null}
+                  </td>
                   <td>
                     {u.recordings > 0 ? (
                       <button className="small ghost" onClick={() => { setFilterUser(u.id); setTab("recordings"); }} title="Xem video của tài khoản này">{u.recordings} ›</button>
@@ -419,6 +422,17 @@ export default function AdminDashboard({ username }: { username: string }) {
                         </button>{" "}
                         <button className="small" disabled={busy === u.id} onClick={() => act(u.id, () => api.admin.patchUser(u.id, { role: u.role === "admin" ? "user" : "admin" }))}>
                           {u.role === "admin" ? "Bỏ admin" : "Cho admin"}
+                        </button>{" "}
+                        <button
+                          className="small"
+                          disabled={busy === u.id}
+                          onClick={() => {
+                            const min = minPasswordLength(u.role === "guest" ? "guest" : "user");
+                            const pw = prompt(`Mật khẩu mới cho ${u.username} (tối thiểu ${min} ký tự). Tài khoản sẽ bị đăng xuất khỏi mọi thiết bị.`);
+                            if (pw) void act(u.id, async () => { await api.admin.setPassword(u.id, pw); alert(`Đã đặt mật khẩu mới cho ${u.username}.`); });
+                          }}
+                        >
+                          Đặt mật khẩu
                         </button>
                       </>
                     )}
@@ -428,7 +442,7 @@ export default function AdminDashboard({ username }: { username: string }) {
             </tbody>
           </table>
           <div className="muted" style={{ fontSize: 12 }}>
-            Đặt lại mật khẩu bằng CLI trên server: <code>cloud-camera user:password &lt;tên&gt;</code>. Tạo bằng CLI: <code>cloud-camera user:create &lt;tên&gt; [--guest]</code>.
+            “Đặt mật khẩu” đổi mật khẩu và đăng xuất tài khoản đó khỏi mọi thiết bị. Mật khẩu của chính bạn: <code>cloud-camera user:password &lt;tên&gt;</code> trên server.
           </div>
         </div>
         </>

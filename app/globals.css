@@ -231,3 +231,6 @@ button.small { padding: 6px 10px; font-size: 13px; border-radius: 8px; }
   .create-user .row > select, .create-user .row > button { flex: 1 1 40%; }
 }
 .card:has(> table) { overflow-x: auto; }
+.meter { height: 6px; border-radius: 999px; background: var(--panel-2); overflow: hidden; }
+.meter > div { height: 100%; background: var(--accent, #4f8cff); }
+.meter > div.danger { background: var(--danger); }

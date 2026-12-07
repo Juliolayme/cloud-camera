@@ -7,6 +7,7 @@ import { getStorage } from "@/lib/server/storage";
 import { segmentContentType, segmentObjectKey } from "@/lib/server/storage/keys";
 import { getEnv } from "@/lib/server/env";
 import { FILE_CHUNK_BYTES, MAX_RECORDING_BYTES, SEGMENT_MAX_BYTES, SEGMENT_MAX_COUNT } from "@/lib/shared/constants";
+import { assertQuota } from "@/lib/server/quota";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -52,6 +53,8 @@ export const POST = handle<Ctx>(async (req, ctx) => {
   const maxBytes = getEnv().MAX_RECORDING_BYTES ?? MAX_RECORDING_BYTES;
   const soFar = listSegments(id).reduce((n, s) => n + (s.size ?? s.declared_size), 0);
   if (soFar + body.size > maxBytes) throw new HttpError(413, "RECORDING_TOO_LARGE", `Recording would exceed ${maxBytes} bytes`);
+  // Library files reserved their whole size at creation; a retried segment is already counted.
+  if (rec.mode === "segments" && !existing) assertQuota(user.id, body.size, { grace: true });
 
   const key = segmentObjectKey(rec, body.seq);
   const seg = upsertSegment({ recordingId: id, seq: body.seq, kind: body.kind, objectKey: key, declaredSize: body.size, durationMs: body.durationMs, ptsStartMs: body.ptsStartMs, ptsEndMs: body.ptsEndMs, sha256: body.sha256 });

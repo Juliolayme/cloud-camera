@@ -7,6 +7,11 @@ struct SettingsView: View {
     @ObservedObject private var uploads: UploadService
     @State private var me: MeResponse?
     @State private var confirmLogout = false
+    @State private var confirmDelete = false      // step 1: confirmation dialog
+    @State private var finalDelete = false        // step 2: alert, type the username
+    @State private var typedName = ""
+    @State private var deleting = false
+    @State private var deleteError: String?
 
     init() { let a = AppState.shared; _settings = ObservedObject(wrappedValue: a.settings); _uploads = ObservedObject(wrappedValue: a.uploadService) }
 
@@ -35,8 +40,11 @@ struct SettingsView: View {
                 }
                 Section("Tài khoản & thiết bị") {
                     if let s = app.session {
-                        LabeledContent("Người dùng", value: "\(s.user.username) (\(s.user.role))")
+                        LabeledContent("Người dùng", value: s.user.username)
                         LabeledContent("Thiết bị", value: String(s.deviceId.prefix(8)) + "…")
+                    }
+                    if let st = me?.storage {
+                        storageRow(st)
                     }
                     LabeledContent("Máy", value: "\(DeviceIdentity.modelIdentifier) · \(DeviceIdentity.osVersion)")
                     LabeledContent("App", value: DeviceIdentity.appVersion)
@@ -46,14 +54,70 @@ struct SettingsView: View {
                             Button("Đăng xuất", role: .destructive) { Task { await app.signOut() } }
                         }
                 }
+                Section {
+                    Button(role: .destructive) { confirmDelete = true } label: {
+                        HStack {
+                            Text(deleting ? "Đang xoá tài khoản…" : "Xoá tài khoản")
+                            if deleting { Spacer(); ProgressView() }
+                        }
+                    }
+                    .disabled(deleting || app.session == nil)
+                    .accessibilityIdentifier("settings.deleteAccount")
+                    .confirmationDialog(
+                        "Xoá tài khoản sẽ xoá vĩnh viễn toàn bộ video, ảnh và dữ liệu của bạn trên máy chủ, cùng các bản chưa tải lên trên máy này. Không thể khôi phục.",
+                        isPresented: $confirmDelete, titleVisibility: .visible
+                    ) {
+                        Button("Tiếp tục xoá", role: .destructive) { typedName = ""; finalDelete = true }
+                    }
+                    .alert("Xác nhận lần cuối", isPresented: $finalDelete) {
+                        TextField("Tên đăng nhập", text: $typedName)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        Button("Huỷ", role: .cancel) {}
+                        Button("Xoá vĩnh viễn", role: .destructive) { deleteAccount() }
+                            .disabled(typedName.trimmingCharacters(in: .whitespaces) != app.session?.user.username)
+                    } message: {
+                        Text("Gõ “\(app.session?.user.username ?? "")” để xoá tài khoản và mọi dữ liệu.")
+                    }
+                    if let deleteError { Text(deleteError).font(.footnote).foregroundStyle(.red) }
+                } header: { Text("Xoá tài khoản") } footer: {
+                    Text("Tài khoản, mọi video, ảnh, ảnh thu nhỏ và thiết bị đăng nhập bị xoá ngay trên máy chủ.")
+                }
                 Section("Về ứng dụng") {
                     Link("Chính sách quyền riêng tư", destination: app.serverURL.appendingPathComponent("privacy"))
                     Link("Điều khoản sử dụng", destination: app.serverURL.appendingPathComponent("terms"))
-                    Link("Hỗ trợ / xoá tài khoản", destination: app.serverURL.appendingPathComponent("support"))
+                    Link("Hỗ trợ", destination: app.serverURL.appendingPathComponent("support"))
                 }
             }
             .navigationTitle("Cài đặt")
             .onAppear { Task { me = try? await app.api.me() } }
+        }
+    }
+
+    @ViewBuilder private func storageRow(_ st: MeResponse.Storage) -> some View {
+        if let q = st.quotaBytes, q > 0 {
+            VStack(alignment: .leading, spacing: 6) {
+                LabeledContent("Dung lượng máy chủ", value: "\(Fmt.bytes(st.usedBytes)) / \(Fmt.bytes(q))")
+                ProgressView(value: Double(min(st.usedBytes, q)), total: Double(q))
+                    .tint(st.usedBytes >= q * 9 / 10 ? .red : .accentColor)
+                if st.usedBytes >= q {
+                    Text("Đã hết dung lượng. Xoá bớt video trong Thư viện để quay hoặc tải lên tiếp.").font(.footnote).foregroundStyle(.red)
+                }
+            }
+        } else {
+            LabeledContent("Dung lượng máy chủ", value: Fmt.bytes(st.usedBytes))
+        }
+    }
+
+    private func deleteAccount() {
+        guard typedName.trimmingCharacters(in: .whitespaces) == app.session?.user.username else {
+            deleteError = "Tên đăng nhập không khớp, tài khoản chưa bị xoá."
+            return
+        }
+        deleting = true
+        deleteError = nil
+        Task {
+            defer { deleting = false }
+            do { try await app.deleteAccount() } catch { deleteError = "Chưa xoá được: \(error.localizedDescription)" }
         }
     }
 }

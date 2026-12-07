@@ -62,6 +62,20 @@ final class AppState: ObservableObject {
         session = nil
     }
 
+    /// Delete the account on the server (all videos/photos there), then wipe this account's local
+    /// recordings and pending uploads (they could never be uploaded again) and return to sign-in.
+    func deleteAccount() async throws {
+        if recorder.isRecording { recorder.stop(reason: "Đang xoá tài khoản") }
+        try await auth.deleteAccount()
+        uploadService.cancelAll()
+        for r in store.recordings() {
+            store.delete(recording: r.localId)
+            try? FileManager.default.removeItem(at: FileLayout.recordingDir(r.localId))
+        }
+        files.refresh()
+        session = nil
+    }
+
     func setServerURL(_ url: URL) {
         serverURL = url
         AppSettings.saveServerURL(url)

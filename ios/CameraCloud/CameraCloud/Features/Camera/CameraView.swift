@@ -25,7 +25,7 @@ struct CameraView: View {
             VStack(alignment: .leading, spacing: 0) {
                 hud.padding(12)
                 Spacer()
-                if let w = recorder.warning ?? recorder.errorMessage ?? camera.lastError {
+                if let w = recorder.warning ?? recorder.errorMessage ?? uploads.quotaMessage ?? camera.lastError {
                     banner(w, color: recorder.errorMessage != nil ? .red : .orange)
                 }
                 if let s = recorder.suggestedPreset, !recorder.isRecording {
@@ -40,6 +40,10 @@ struct CameraView: View {
         .task { await setupCamera() }
         .onChange(of: settings.quality) { _ in Task { await configure() } }
         .onChange(of: settings.audioEnabled) { _ in Task { await configure() } }
+        .onChange(of: uploads.quotaMessage) { msg in
+            // Server storage quota reached: stop safely; what was recorded stays queued on the phone.
+            if let msg, recorder.phase == .recording { recorder.stop(reason: msg) }
+        }
         .onChange(of: scenePhase) { phase in
             if phase != .active, recorder.phase == .recording { recorder.stop(reason: "App ra nền, đã dừng an toàn") }
             if phase == .active, !camera.isRunning, !permissionDenied { camera.start() }

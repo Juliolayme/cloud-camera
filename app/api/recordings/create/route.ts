@@ -6,6 +6,7 @@ import { buildObjectKey } from "@/lib/server/storage/keys";
 import { getEnv } from "@/lib/server/env";
 import { MAX_ACTIVE_RECORDINGS_PER_USER } from "@/lib/shared/constants";
 import type { CreateRecordingResponse } from "@/lib/shared/types";
+import { assertQuota } from "@/lib/server/quota";
 
 const ALLOWED_MIME = /^video\/(mp4|webm|quicktime|x-matroska)(;.*)?$/i;
 
@@ -37,6 +38,7 @@ export const POST = handle(async (req) => {
     throw new HttpError(409, "TOO_MANY_ACTIVE", `You already have ${maxActive} unfinished recordings. Complete or abort them first.`);
   }
 
+  assertQuota(user.id, 0);
   const id = newRecordingId();
   const rec = insertRecording({
     id,

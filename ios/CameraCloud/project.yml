@@ -10,7 +10,7 @@ settings:
   base:
     SWIFT_VERSION: "5.9"
     MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "5"
+    CURRENT_PROJECT_VERSION: "6"
     DEVELOPMENT_TEAM: NW22NWLTK4    # Team ID (tài khoản Individual); đổi nếu dùng team khác
     CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "1"     # iPhone only
@@ -32,7 +32,7 @@ targets:
         UIRequiresFullScreen: true
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
-        NSCameraUsageDescription: "Ứng dụng cần camera để quay video công việc. Video chỉ được quay khi bạn bấm nút Quay."
+        NSCameraUsageDescription: "Ứng dụng cần camera để quay video và lưu lên tài khoản của bạn. Video chỉ được quay khi bạn bấm nút Quay."
         NSPhotoLibraryUsageDescription: "Ứng dụng đọc ảnh/video bạn chọn để tải lên máy chủ. Chỉ khi máy chủ đã nhận đủ và bạn đồng ý, ứng dụng mới xoá chúng khỏi iPhone để giải phóng dung lượng."
         NSMicrophoneUsageDescription: "Ứng dụng cần micro để ghi âm thanh cùng video. Bạn có thể tắt âm thanh trong Cài đặt."
         NSAppTransportSecurity:

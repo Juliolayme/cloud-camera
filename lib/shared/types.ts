@@ -116,6 +116,7 @@ export interface AdminUser {
   role: string;
   disabled: boolean;
   createdAt: string;
+  selfRegistered: boolean;
   recordings: number;
   bytes: number;
   lastRecordingAt: string | null;

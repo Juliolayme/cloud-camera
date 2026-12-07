@@ -1,5 +1,7 @@
 # Nộp App Store / phân phối nội bộ — checklist theo yêu cầu Apple
 
+> **Từ build 6, app nộp App Store CÔNG KHAI: xem [APP-STORE-PUBLIC.md](APP-STORE-PUBLIC.md).** Tài liệu dưới đây là phương án nội bộ/Unlisted cũ, giữ để tham khảo.
+
 > Chưa nộp gì. Tài liệu này liệt kê những gì Apple yêu cầu và vị trí trong repo đã đáp ứng.
 > Thông tin tổ chức phải điền bằng biến `LEGAL_*` trong `.env` (trang pháp lý hiển thị “[…]” khi chưa điền).
 

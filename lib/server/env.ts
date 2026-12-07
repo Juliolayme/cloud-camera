@@ -55,6 +55,19 @@ const EnvSchema = z.object({
   MAX_RECORDING_BYTES: z.coerce.number().int().positive().optional(),
   MAX_ACTIVE_RECORDINGS_PER_USER: z.coerce.number().int().positive().optional(),
 
+  // Public sign-up (App Store). All optional with safe defaults: existing .env files keep working.
+  /** "false" closes self sign-up (e.g. under abuse); existing accounts keep working. */
+  REGISTRATION_ENABLED: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
+  /** Storage quota (GB, decimals allowed) for accounts created through sign-up. 0 = unlimited. */
+  SELF_SIGNUP_QUOTA_GB: z.coerce.number().nonnegative().default(5),
+  /** Quota (GB) for accounts created by an admin/CLI (staff, guests). 0 = unlimited. Admins are never limited. */
+  USER_QUOTA_GB: z.coerce.number().nonnegative().default(0),
+  /** Sign-ups allowed per IP per hour. */
+  SIGNUP_PER_IP_PER_HOUR: z.coerce.number().int().positive().default(5),
+
   // Native app tokens (ADR-0003)
   ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().int().positive().default(60),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),

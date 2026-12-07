@@ -6,6 +6,7 @@ import { api } from "@/lib/client/api-client";
 import type { RecordingSummary } from "@/lib/shared/types";
 import { formatBytes, formatDuration } from "@/lib/client/format";
 import ValidationBadge from "./ValidationBadge";
+import AccountCard from "./AccountCard";
 
 export default function RecordingsList({ isAdmin = false }: { isAdmin?: boolean }) {
   const [items, setItems] = useState<RecordingSummary[] | null>(null);
@@ -113,6 +114,7 @@ export default function RecordingsList({ isAdmin = false }: { isAdmin?: boolean 
           </div>
         </div>
       ))}
+      <AccountCard />
     </main>
   );
 }

@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import LegalPage from "@/components/legal/LegalPage";
 import { legalInfo } from "@/lib/shared/legal";
+import { getEnv } from "@/lib/server/env";
+import { quotaText } from "@/lib/shared/quota-text";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Hỗ trợ — Cloud Camera" };
 
-/** Support URL for App Store Connect: contact, FAQ, and the account/data deletion request path. */
+/** Support URL for App Store Connect: contact, FAQ, and how to delete an account. */
 export default function SupportPage() {
   const info = legalInfo();
+  const gb = getEnv().SELF_SIGNUP_QUOTA_GB;
   const subject = encodeURIComponent("[Cloud Camera] Yêu cầu hỗ trợ");
-  const del = encodeURIComponent("[Cloud Camera] Yêu cầu xoá tài khoản và dữ liệu");
   return (
     <LegalPage title="Hỗ trợ" titleEn="Support" info={info}>
       <section>
@@ -17,31 +19,36 @@ export default function SupportPage() {
         <p>
           Email: <a href={`mailto:${info.email}?subject=${subject}`}>{info.email}</a>
           {info.phone ? <> · Điện thoại: {info.phone}</> : null}
-          {info.address ? <> · Địa chỉ: {info.address}</> : null}. Giờ hỗ trợ: giờ hành chính ({info.country}). Chúng tôi trả lời trong 2 ngày làm việc.
+          {info.address ? <> · Địa chỉ: {info.address}</> : null}. Chúng tôi trả lời trong 2 ngày làm việc.
         </p>
-        <h2>Xoá tài khoản và dữ liệu</h2>
+        <h2>Bắt đầu</h2>
+        <ol>
+          <li>Mở ứng dụng, bấm <em>Tạo tài khoản</em>, nhập tên đăng nhập (3–64 ký tự, chữ không dấu/số/._-) và mật khẩu (tối thiểu 4 ký tự).</li>
+          <li>Cho phép Camera và Micro, bấm nút đỏ để quay. Video tự tải lên khi có mạng, kể cả khi ứng dụng ở nền.</li>
+          <li>Thẻ <em>Tải lên</em>: chọn ảnh/video trong iPhone để sao lưu. Thẻ <em>Thư viện</em>: xem lại và xoá.</li>
+        </ol>
+        <h2>Xoá tài khoản</h2>
         <p>
-          Gửi email tới <a href={`mailto:${info.email}?subject=${del}`}>{info.email}</a> với tên đăng nhập của bạn (từ cùng địa chỉ email đã đăng ký với {info.orgName}).
-          Chúng tôi xác nhận trong 7 ngày và xoá tài khoản, thiết bị, phiên đăng nhập, bản ghi và số liệu kỹ thuật trong 30 ngày (trừ phần phải lưu theo luật).
-          Trong lúc chờ, bạn có thể <em>Đăng xuất</em> trong Cài đặt (thu hồi mọi token trên máy) và xoá dữ liệu cục bộ trong Thư viện.
+          Trong ứng dụng iPhone: <em>Cài đặt › Xoá tài khoản</em>, xác nhận hai lần. Trên web: đăng nhập, vào <em>Bản ghi</em>, cuối trang chọn <em>Xoá tài khoản</em>.
+          Tài khoản cùng mọi video, ảnh và dữ liệu liên quan bị xoá ngay và không thể khôi phục. Nếu không đăng nhập được, gửi email cho chúng tôi kèm tên đăng nhập.
         </p>
         <h2>Câu hỏi thường gặp</h2>
         <ul>
-          <li><strong>App báo “thiếu 1080p60”.</strong> Camera của máy không khoá được 60 fps ở 1080p trong điều kiện hiện tại; app tự dùng bậc thấp hơn và hiển thị thông số thật. Chọn 1080p30 trong Cài đặt nếu máy nóng.</li>
-          <li><strong>Video chưa lên máy chủ.</strong> Mở Thư viện để xem tiến độ; upload tiếp tục ở nền khi có mạng. Nếu bật “Chỉ Wi‑Fi”, hàng đợi chờ tới khi có Wi‑Fi.</li>
-          <li><strong>App dừng quay giữa chừng.</strong> Do cuộc gọi đến, app ra nền, máy quá nóng hoặc hết dung lượng — phần đã quay vẫn được giữ và tải lên.</li>
-          <li><strong>App bị đóng khi đang quay.</strong> Mở lại, vào Thư viện › “Cần quyết định” › <em>Giữ phần đã quay</em>.</li>
-          <li><strong>Không đăng nhập được.</strong> Tài khoản do quản trị viên cấp; nếu thiết bị bị thu hồi, hãy liên hệ quản trị viên để cho phép lại.</li>
+          <li><strong>Dung lượng bao nhiêu?</strong> Mỗi tài khoản tự đăng ký có {quotaText(gb)}. Xem mức đã dùng trong Cài đặt. Khi đầy, xoá bớt video trong Thư viện để quay tiếp.</li>
+          <li><strong>Ai xem được video của tôi?</strong> Chỉ bạn. Ứng dụng không có chia sẻ công khai.</li>
+          <li><strong>App báo “thiếu 1080p60”.</strong> Camera không khoá được 60 fps trong điều kiện hiện tại; chọn 1080p30 trong Cài đặt nếu máy nóng.</li>
+          <li><strong>Video chưa lên máy chủ.</strong> Mở Thư viện để xem tiến độ; nếu bật “Chỉ Wi‑Fi”, hàng đợi chờ tới khi có Wi‑Fi.</li>
+          <li><strong>App dừng quay giữa chừng.</strong> Do cuộc gọi đến, app ra nền, máy quá nóng, hết dung lượng máy hoặc hết hạn mức — phần đã quay vẫn được giữ và tải lên.</li>
+          <li><strong>Quên mật khẩu.</strong> Tài khoản không gắn email nên không tự đặt lại được; gửi email cho chúng tôi kèm tên đăng nhập và thông tin về các video gần nhất để xác minh.</li>
         </ul>
       </section>
       <hr />
       <section lang="en">
         <h2>Support (English)</h2>
         <p>Email <a href={`mailto:${info.email}`}>{info.email}</a>{info.phone ? ` or call ${info.phone}` : ""}. We reply within 2 business days.</p>
-        <p>
-          <strong>Account and data deletion:</strong> email us with your username from the address registered with {info.orgName}. We acknowledge within 7 days and delete the account,
-          devices, sessions, recordings and metrics within 30 days (except data we must retain by law). Meanwhile you can Sign out in Settings (revokes all tokens on the device) and delete local data in the Library.
-        </p>
+        <p><strong>Getting started:</strong> open the app, tap <em>Create account</em>, choose a username (3–64 characters: letters, digits, . _ -) and a password (at least 4 characters). Allow Camera and Microphone and tap the red button to record. Videos upload automatically, also in the background. Use the Upload tab to back up photos/videos from your iPhone.</p>
+        <p><strong>Delete your account:</strong> in the iPhone app, <em>Settings › Delete account</em> and confirm twice; on the web, <em>Recordings › Delete account</em>. Your account and all videos and photos are deleted immediately and cannot be recovered. If you cannot sign in, email us with your username.</p>
+        <p><strong>Storage:</strong> each self-registered account has {quotaText(gb, "en")}; usage is shown in Settings. <strong>Privacy:</strong> only you can see your videos; there is no public sharing.</p>
       </section>
     </LegalPage>
   );

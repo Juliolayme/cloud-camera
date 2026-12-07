@@ -11,7 +11,7 @@ import type { AccountRole } from "../shared/password-policy";
  * - users table with scrypt password hashes (node:crypto, no extra dependency)
  * - opaque random session tokens stored hashed (SHA-256) in auth_sessions
  * - HttpOnly, Secure, SameSite=Strict cookie
- * Users are created by an operator via `npm run user:create` (no self sign-up).
+ * Users are created by an operator (CLI / admin dashboard) or by public sign-up (POST /api/v1/auth/register).
  */
 
 export const SESSION_COOKIE = "cc_session";
@@ -63,11 +63,12 @@ export function createUser(
   password: string,
   role: AccountRole = "user",
   database: Database.Database = getDb(),
+  opts: { selfRegistered?: boolean } = {},
 ): { id: string; username: string; role: AccountRole } {
   const id = crypto.randomUUID();
   database
-    .prepare("INSERT INTO users (id, username, password_hash, role) VALUES (?, ?, ?, ?)")
-    .run(id, username, hashPassword(password), role);
+    .prepare("INSERT INTO users (id, username, password_hash, role, self_registered) VALUES (?, ?, ?, ?, ?)")
+    .run(id, username, hashPassword(password), role, opts.selfRegistered ? 1 : 0);
   return { id, username, role };
 }
 
@@ -84,11 +85,17 @@ export function setUserPassword(username: string, password: string, database: Da
   database.prepare("UPDATE users SET password_hash = ? WHERE username = ?").run(hashPassword(password), username);
 }
 
-export function listUsers(database: Database.Database = getDb()): { id: string; username: string; role: string; disabled: boolean; createdAt: string }[] {
-  const rows = database.prepare("SELECT id, username, role, disabled_at, created_at FROM users ORDER BY created_at").all() as {
-    id: string; username: string; role: string; disabled_at: string | null; created_at: string;
+/** End every web session and app refresh token of a user (after an admin password reset). */
+export function revokeUserSessions(userId: string, database: Database.Database = getDb()): void {
+  database.prepare("DELETE FROM auth_sessions WHERE user_id = ?").run(userId);
+  database.prepare("DELETE FROM refresh_tokens WHERE user_id = ?").run(userId);
+}
+
+export function listUsers(database: Database.Database = getDb()): { id: string; username: string; role: string; disabled: boolean; createdAt: string; selfRegistered: boolean }[] {
+  const rows = database.prepare("SELECT id, username, role, disabled_at, created_at, self_registered FROM users ORDER BY created_at").all() as {
+    id: string; username: string; role: string; disabled_at: string | null; created_at: string; self_registered: number;
   }[];
-  return rows.map((r) => ({ id: r.id, username: r.username, role: r.role, disabled: r.disabled_at !== null, createdAt: r.created_at }));
+  return rows.map((r) => ({ id: r.id, username: r.username, role: r.role, disabled: r.disabled_at !== null, createdAt: r.created_at, selfRegistered: r.self_registered === 1 }));
 }
 
 export function authenticate(

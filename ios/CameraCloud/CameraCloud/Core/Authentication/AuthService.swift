@@ -25,9 +25,26 @@ final class AuthService {
 
     func login(username: String, password: String) async throws -> AuthSession {
         let res = try await api.login(LoginRequest(username: username, password: password, device: DeviceIdentity.info(keychain: keychain)))
+        return accept(res, action: "đăng nhập")
+    }
+
+    /// Create an account (public sign-up) and sign in with it.
+    func register(username: String, password: String) async throws -> AuthSession {
+        let res = try await api.register(LoginRequest(username: username, password: password, device: DeviceIdentity.info(keychain: keychain)))
+        return accept(res, action: "tạo tài khoản")
+    }
+
+    /// Delete the account on the server, then forget the local tokens. Throws if the server refused.
+    func deleteAccount() async throws {
+        _ = try await api.deleteAccount()
+        Log.api.ui("auth", "đã xoá tài khoản trên máy chủ")
+        clear()
+    }
+
+    private func accept(_ res: LoginResponse, action: String) -> AuthSession {
         store(res.tokens)
         if let d = try? JSONEncoder().encode(res.user) { keychain.set(d, for: K.user) }
-        Log.api.ui("auth", "đăng nhập: \(res.user.username), thiết bị \(res.device.id.prefix(8))")
+        Log.api.ui("auth", "\(action): \(res.user.username), thiết bị \(res.device.id.prefix(8))")
         return AuthSession(user: res.user, deviceId: res.device.id)
     }
 

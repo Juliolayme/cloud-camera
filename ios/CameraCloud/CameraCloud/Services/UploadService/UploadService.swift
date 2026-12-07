@@ -22,6 +22,8 @@ final class UploadService: NSObject, ObservableObject {
     @Published private(set) var uploadMbps: Double = 0        // sustained, last ~10 s window
     @Published private(set) var network: String = "unknown"   // wifi | cellular | none | unknown
     @Published private(set) var lastError: String?
+    /// Set when the server refused a segment because the account's storage quota is full.
+    @Published private(set) var quotaMessage: String?
     @Published private(set) var lastVerifiedSeq: Int?
     /// Bytes already sent for segments still in flight, keyed "recordingLocalId#seq" (live progress; ≤ 2 updates/s).
     @Published private(set) var inFlightSent: [String: Int64] = [:]
@@ -128,6 +130,13 @@ final class UploadService: NSObject, ObservableObject {
             self.refreshCounters()
             self.pumpLocked()
         }
+    }
+
+    /// Cancel every background upload task (account deleted).
+    func cancelAll() {
+        session.getAllTasks { tasks in tasks.forEach { $0.cancel() } }
+        DispatchQueue.main.async { self.quotaMessage = nil; self.lastError = nil }
+        queue.async { self.refreshCounters() }
     }
 
     /// Cancel in-flight tasks of a recording (abort).
@@ -276,6 +285,7 @@ final class UploadService: NSObject, ObservableObject {
     }
 
     private func markVerified(_ seg: LocalSegment, etag: String?) {
+        DispatchQueue.main.async { if self.quotaMessage != nil { self.quotaMessage = nil } }
         starting.remove(key(seg)); confirming.remove(key(seg))
         if store.segment(seg.recordingLocalId, seq: seg.seq)?.state == .deletedLocal { return }
         var s = seg
@@ -297,6 +307,12 @@ final class UploadService: NSObject, ObservableObject {
         let api = error as? APIError
         let retryable = api?.isRetryable ?? true
         let msg = error.localizedDescription
+        if let api, api.code == "QUOTA_EXCEEDED" {
+            // Storage quota full: keep the segment queued (it uploads once the user frees space) and tell the UI.
+            if case let .http(_, _, message) = api { DispatchQueue.main.async { self.quotaMessage = message } }
+            markFailed(seg, msg, permanent: false)
+            return
+        }
         if let api, api.status == 401 || api.status == 403 || (api.status == 409 && api.code == "BAD_STATE") {
             // Auth gone (retry with fresh token later) or recording no longer accepting segments (permanent).
             markFailed(seg, msg, permanent: api.code == "BAD_STATE")

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import LegalPage from "@/components/legal/LegalPage";
 import { legalInfo } from "@/lib/shared/legal";
+import { getEnv } from "@/lib/server/env";
+import { quotaText } from "@/lib/shared/quota-text";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Chính sách quyền riêng tư — Cloud Camera", robots: { index: true } };
@@ -8,19 +10,28 @@ export const metadata: Metadata = { title: "Chính sách quyền riêng tư — 
 /**
  * Public privacy policy for the Cloud Camera iOS app and web app (App Store Review Guideline 5.1.1,
  * App Store Connect "Privacy Policy URL", and the in-app link in Settings). Vietnamese first, English below.
- * Everything stated here must match what the code actually does (see docs/privacy-and-security.md).
+ * Everything stated here must match what the code actually does (see docs/APP-STORE-PUBLIC.md, App Privacy table,
+ * and ios/CameraCloud/CameraCloud/Resources/PrivacyInfo.xcprivacy).
  */
 export default function PrivacyPage() {
   const info = legalInfo();
+  const quota = quotaText(getEnv().SELF_SIGNUP_QUOTA_GB);
+  const quotaEn = quotaText(getEnv().SELF_SIGNUP_QUOTA_GB, "en");
+  const contact = (
+    <p>
+      {info.orgName}
+      {info.address ? ` · ${info.address}` : ""} · <a href={`mailto:${info.email}`}>{info.email}</a>
+      {info.phone ? ` · ${info.phone}` : ""}
+    </p>
+  );
   return (
     <LegalPage title="Chính sách quyền riêng tư" titleEn="Privacy Policy" info={info}>
       <section>
         <h2>1. Phạm vi</h2>
         <p>
           Chính sách này áp dụng cho ứng dụng iOS <strong>Cloud Camera</strong> và ứng dụng web tại <code>{info.siteOrigin}</code>
-          (gọi chung là “Ứng dụng”) do <strong>{info.orgName}</strong> (“chúng tôi”) vận hành cho nhân viên và cộng tác viên của mình.
-          Ứng dụng dùng để quay video công việc và tải lên máy chủ của chúng tôi. Ứng dụng không dành cho công chúng và không
-          dành cho trẻ em dưới 13 tuổi.
+          (gọi chung là “Ứng dụng”) do <strong>{info.orgName}</strong> (“chúng tôi”) vận hành. Ứng dụng cho phép bạn quay video, tải ảnh/video
+          từ iPhone lên và lưu trữ riêng tư trên máy chủ của chúng tôi. Bất kỳ ai từ 16 tuổi trở lên đều có thể tự tạo tài khoản.
         </p>
       </section>
       <section>
@@ -28,61 +39,65 @@ export default function PrivacyPage() {
         <table>
           <thead><tr><th>Dữ liệu</th><th>Khi nào</th><th>Mục đích</th><th>Lưu ở đâu / bao lâu</th></tr></thead>
           <tbody>
-            <tr><td><strong>Video và âm thanh</strong> bạn quay</td><td>Chỉ khi bạn bấm nút Quay, khi Ứng dụng đang mở</td><td>Chức năng chính: lưu trữ video công việc để người quản lý xem</td><td>Máy chủ/kho lưu trữ riêng của chúng tôi; bản tạm trên điện thoại bị xoá ngay sau khi máy chủ xác nhận nhận đủ; thời hạn lưu theo chính sách nội bộ (mục 5)</td></tr>
-            <tr><td><strong>Tài khoản</strong>: tên đăng nhập, mật khẩu (băm), vai trò</td><td>Khi quản trị viên tạo tài khoản và khi bạn đăng nhập</td><td>Xác thực, phân quyền</td><td>Máy chủ; tới khi tài khoản bị xoá</td></tr>
-            <tr><td><strong>Mã thiết bị</strong> do Ứng dụng tự tạo (UUID), kiểu máy, phiên bản iOS, phiên bản Ứng dụng, tên máy</td><td>Khi đăng nhập trên iPhone</td><td>Gắn phiên đăng nhập với thiết bị, cho phép thu hồi thiết bị bị mất</td><td>Máy chủ; UUID trong Keychain của máy; không dùng mã định danh quảng cáo (IDFA) hay số sê-ri</td></tr>
-            <tr><td><strong>Số liệu kỹ thuật khi đang quay</strong>: thời lượng, số khung hình/giây, số khung bị rớt, dung lượng chờ tải lên, tốc độ tải, mức pin, trạng thái nhiệt, dung lượng trống, loại mạng (Wi‑Fi/di động)</td><td>Mỗi 5 giây trong lúc quay</td><td>Giám sát chất lượng bản ghi, hỗ trợ kỹ thuật, cảnh báo máy nóng/đầy bộ nhớ</td><td>Máy chủ, ghi đè liên tục; gắn với bản ghi; xoá cùng bản ghi</td></tr>
-            <tr><td><strong>Nhật ký máy chủ</strong>: địa chỉ IP, thời điểm, hành động (đăng nhập, tải lên, xoá, thu hồi)</td><td>Mỗi yêu cầu tới máy chủ</td><td>Bảo mật, kiểm toán hành động quản trị, xử lý sự cố</td><td>Máy chủ; tối đa 12 tháng</td></tr>
+            <tr><td><strong>Tài khoản</strong>: tên đăng nhập bạn chọn, mật khẩu (chỉ lưu dạng băm), vai trò</td><td>Khi bạn tạo tài khoản và đăng nhập</td><td>Xác thực, tách dữ liệu của từng người</td><td>Máy chủ; tới khi bạn xoá tài khoản. Chúng tôi không yêu cầu email, số điện thoại hay họ tên.</td></tr>
+            <tr><td><strong>Video và âm thanh</strong> bạn quay</td><td>Chỉ khi bạn bấm nút Quay, khi Ứng dụng đang mở</td><td>Chức năng chính: lưu video của bạn</td><td>Máy chủ của chúng tôi; bản tạm trên điện thoại bị xoá ngay khi máy chủ xác nhận đã nhận đủ; trên máy chủ tới khi bạn xoá</td></tr>
+            <tr><td><strong>Ảnh và video bạn chọn</strong> trong thư viện ảnh để tải lên</td><td>Chỉ những mục bạn tự chọn trong thẻ Tải lên</td><td>Chức năng chính: sao lưu lên tài khoản của bạn</td><td>Máy chủ; tới khi bạn xoá. Ứng dụng chỉ xoá bản gốc trên iPhone khi máy chủ đã nhận đủ và bạn đồng ý.</td></tr>
+            <tr><td><strong>Ảnh thu nhỏ</strong> (một khung hình nhỏ) của mỗi video/ảnh</td><td>Khi tệp đã lên máy chủ</td><td>Hiển thị danh sách</td><td>Máy chủ; bị xoá cùng tệp gốc</td></tr>
+            <tr><td><strong>Mã thiết bị</strong> do Ứng dụng tự tạo (UUID), kiểu máy, phiên bản iOS, phiên bản Ứng dụng</td><td>Khi đăng nhập trên iPhone</td><td>Gắn phiên đăng nhập với thiết bị, đăng xuất từ xa khi mất máy</td><td>Máy chủ; UUID trong Keychain của máy. Không dùng mã quảng cáo (IDFA) hay số sê-ri.</td></tr>
+            <tr><td><strong>Số liệu kỹ thuật khi đang quay</strong>: thời lượng, số khung hình/giây, khung bị rớt, dung lượng chờ tải, tốc độ tải, mức pin, trạng thái nhiệt, dung lượng trống, loại mạng</td><td>Mỗi 5 giây trong lúc quay</td><td>Đảm bảo bản ghi không bị mất, hỗ trợ kỹ thuật</td><td>Máy chủ; gắn với bản ghi và xoá cùng bản ghi</td></tr>
+            <tr><td><strong>Nhật ký máy chủ</strong>: địa chỉ IP, thời điểm, hành động (đăng ký, đăng nhập, tải lên, xoá)</td><td>Mỗi yêu cầu tới máy chủ</td><td>Bảo mật, chống lạm dụng, xử lý sự cố</td><td>Máy chủ; tối đa 12 tháng</td></tr>
           </tbody>
         </table>
         <p>
-          Chúng tôi <strong>không</strong> thu thập: vị trí, danh bạ, ảnh trong thư viện, lịch, dữ liệu sức khoẻ, mã định danh quảng cáo, lịch sử duyệt web.
-          Ứng dụng không chứa SDK phân tích hay quảng cáo của bên thứ ba và không theo dõi bạn trên ứng dụng/website khác.
+          Chúng tôi <strong>không</strong> thu thập: vị trí, danh bạ, lịch, dữ liệu sức khoẻ, mã quảng cáo, lịch sử duyệt web, và không đọc ảnh bạn không chọn.
+          Ứng dụng không chứa SDK phân tích hay quảng cáo của bên thứ ba, không đăng nhập qua bên thứ ba và không theo dõi bạn trên ứng dụng/website khác.
         </p>
       </section>
       <section>
         <h2>3. Quyền truy cập trên iPhone</h2>
         <ul>
-          <li><strong>Camera</strong> và <strong>Micro</strong>: chỉ để quay video khi bạn bấm Quay. Không quay khi Ứng dụng ở nền hoặc màn hình khoá; nếu Ứng dụng rời màn hình, việc quay dừng lại.</li>
-          <li>Tải lên tiếp tục ở chế độ nền (dùng cơ chế tải nền của iOS) cho tới khi hoàn tất; đây là truyền tệp đã quay, không phải quay tiếp.</li>
-          <li>Bạn có thể thu hồi quyền trong Cài đặt iOS › Cloud Camera; khi đó Ứng dụng không thể quay.</li>
+          <li><strong>Camera</strong> và <strong>Micro</strong>: chỉ để quay khi bạn bấm Quay. Không quay khi Ứng dụng ở nền hoặc màn hình khoá.</li>
+          <li><strong>Ảnh</strong>: để đọc các ảnh/video bạn chọn tải lên và, nếu bạn đồng ý, xoá chúng khỏi iPhone sau khi đã lên máy chủ.</li>
+          <li>Tải lên tiếp tục ở nền (cơ chế tải nền của iOS) cho tới khi xong; đây là truyền tệp đã có, không phải quay tiếp.</li>
+          <li>Bạn có thể thu hồi quyền trong Cài đặt iOS › Cloud Camera.</li>
         </ul>
       </section>
       <section>
-        <h2>4. Chia sẻ dữ liệu</h2>
+        <h2>4. Ai xem được dữ liệu của bạn</h2>
         <p>
-          Video và dữ liệu nêu trên chỉ được xem bởi bạn và những người quản trị được {info.orgName} uỷ quyền. Chúng tôi không bán, không cho thuê,
-          không chia sẻ dữ liệu cho mục đích tiếp thị. Dữ liệu được lưu trên hạ tầng do chúng tôi thuê (ví dụ máy chủ/kho lưu trữ đám mây của AWS Lightsail
-          hoặc Cloudflare R2) hoạt động như bên xử lý theo hợp đồng của họ; các nhà cung cấp này không được phép dùng dữ liệu cho mục đích riêng.
-          Chúng tôi có thể tiết lộ dữ liệu khi pháp luật {info.country} yêu cầu.
+          Video và ảnh của bạn là <strong>riêng tư</strong>: Ứng dụng không có chức năng chia sẻ công khai, không có trang hồ sơ hay bảng tin. Chỉ bạn xem được trong Ứng dụng.
+          Quản trị viên vận hành dịch vụ của {info.orgName} có quyền kỹ thuật truy cập để vận hành, bảo trì, xử lý báo cáo vi phạm Điều khoản hoặc khi pháp luật yêu cầu;
+          mọi thao tác quản trị được ghi nhật ký. Chúng tôi không bán, không cho thuê, không chia sẻ dữ liệu cho tiếp thị. Dữ liệu nằm trên máy chủ chúng tôi thuê
+          (ví dụ AWS), nhà cung cấp chỉ xử lý theo hợp đồng và không được dùng dữ liệu cho mục đích riêng. Chúng tôi có thể tiết lộ dữ liệu khi pháp luật {info.country} yêu cầu.
         </p>
       </section>
       <section>
-        <h2>5. Lưu giữ và xoá</h2>
+        <h2>5. Dung lượng và lưu giữ</h2>
         <ul>
-          <li>Video được lưu theo thời hạn do {info.orgName} quy định (mặc định 30 ngày, có thể dài hơn cho hồ sơ cần lưu) rồi bị xoá hoặc chuyển lưu trữ.</li>
-          <li>Trên điện thoại, mỗi đoạn video bị xoá ngay khi máy chủ xác nhận đã nhận; bạn có thể xoá dữ liệu cục bộ bất cứ lúc nào trong Thư viện hoặc bằng cách gỡ Ứng dụng.</li>
-          <li>Khi tài khoản bị xoá, các bản ghi, thiết bị, phiên đăng nhập và số liệu kỹ thuật gắn với tài khoản sẽ bị xoá trong vòng 30 ngày, trừ phần phải giữ theo nghĩa vụ pháp lý.</li>
+          <li>Mỗi tài khoản tự đăng ký có hạn mức lưu trữ <strong>{quota}</strong>. Khi hết, Ứng dụng báo rõ và không nhận thêm tệp cho tới khi bạn xoá bớt.</li>
+          <li>Video và ảnh được lưu cho tới khi <strong>bạn xoá</strong> chúng hoặc xoá tài khoản. Chúng tôi có thể xoá nội dung vi phạm Điều khoản hoặc pháp luật.</li>
+          <li>Trên điện thoại, mỗi đoạn video bị xoá ngay khi máy chủ xác nhận đã nhận.</li>
         </ul>
       </section>
       <section>
-        <h2>6. Quyền của bạn và xoá tài khoản</h2>
+        <h2>6. Xoá tài khoản và quyền của bạn</h2>
         <p>
-          Bạn có quyền yêu cầu xem, sửa, tải về hoặc xoá dữ liệu cá nhân của mình, và yêu cầu <strong>xoá tài khoản</strong>. Tài khoản do quản trị viên cấp,
-          nên việc xoá được thực hiện theo yêu cầu: gửi tới <a href={`mailto:${info.email}`}>{info.email}</a> hoặc dùng trang <a href="/support">Hỗ trợ</a>;
-          chúng tôi xác nhận trong 7 ngày và hoàn tất trong 30 ngày. Trong Ứng dụng, bạn có thể Đăng xuất (thu hồi mọi token của thiết bị) và xoá dữ liệu cục bộ.
+          Bạn có thể <strong>tự xoá tài khoản ngay trong Ứng dụng</strong>: trên iPhone vào <em>Cài đặt › Xoá tài khoản</em>; trên web vào <em>Bản ghi › Xoá tài khoản</em>.
+          Sau khi bạn xác nhận hai lần, máy chủ xoá ngay tài khoản, mọi video, ảnh, ảnh thu nhỏ, bản ghi, thiết bị và phiên đăng nhập của bạn; việc này không thể hoàn tác.
+          Nhật ký máy chủ chỉ giữ lại sự kiện “một tài khoản đã bị xoá” (không có tên đăng nhập) cho mục đích bảo mật. Bạn cũng có thể yêu cầu xem, tải về hoặc
+          xoá dữ liệu qua <a href={`mailto:${info.email}`}>{info.email}</a>; chúng tôi trả lời trong 7 ngày. Bạn tải được từng video/ảnh của mình trong Ứng dụng web.
         </p>
       </section>
       <section>
         <h2>7. Bảo mật</h2>
         <p>
-          Mọi kết nối dùng HTTPS. Mật khẩu được băm (bcrypt). Token đăng nhập lưu trong Keychain của iOS, có thời hạn, gắn với thiết bị và có thể bị thu hồi.
-          Kho lưu trữ video là riêng tư; đường dẫn tải lên/tải về có chữ ký và hết hạn trong vài phút. Hành động của quản trị viên được ghi nhật ký kiểm toán.
+          Mọi kết nối dùng HTTPS. Mật khẩu được băm bằng scrypt, không lưu dạng gốc. Token đăng nhập lưu trong Keychain của iOS, có thời hạn, gắn với thiết bị và bị huỷ khi đăng xuất.
+          Kho lưu trữ là riêng tư; mỗi yêu cầu xem/tải đều kiểm tra quyền chủ sở hữu. Đăng nhập và đăng ký bị giới hạn số lần để chống dò mật khẩu và lạm dụng.
         </p>
       </section>
       <section>
         <h2>8. Trẻ em</h2>
-        <p>Ứng dụng chỉ cấp cho người từ 18 tuổi là nhân viên/cộng tác viên. Chúng tôi không cố ý thu thập dữ liệu của trẻ em dưới 13 tuổi.</p>
+        <p>Ứng dụng dành cho người từ 16 tuổi trở lên. Chúng tôi không cố ý thu thập dữ liệu của trẻ em; nếu phát hiện, chúng tôi sẽ xoá tài khoản đó.</p>
       </section>
       <section>
         <h2>9. Thay đổi</h2>
@@ -90,11 +105,7 @@ export default function PrivacyPage() {
       </section>
       <section>
         <h2>10. Liên hệ</h2>
-        <p>
-          {info.orgName}
-          {info.address ? ` · ${info.address}` : ""} · <a href={`mailto:${info.email}`}>{info.email}</a>
-          {info.phone ? ` · ${info.phone}` : ""}
-        </p>
+        {contact}
       </section>
 
       <hr />
@@ -103,61 +114,57 @@ export default function PrivacyPage() {
         <h2>Privacy Policy (English)</h2>
         <h3>1. Scope</h3>
         <p>
-          This policy covers the <strong>Cloud Camera</strong> iOS app and the web app at <code>{info.siteOrigin}</code> (the “App”), operated by{" "}
-          <strong>{info.orgName}</strong> (“we”) for its own staff and contractors. The App records work videos and uploads them to our server.
-          It is not intended for the general public or for children under 13.
+          This policy covers the <strong>Cloud Camera</strong> iOS app and the web app at <code>{info.siteOrigin}</code> (the “App”), operated by <strong>{info.orgName}</strong> (“we”).
+          The App lets you record video, upload photos and videos from your iPhone, and keep them privately on our server. Anyone aged 16 or over can create an account.
         </p>
         <h3>2. Data we collect and why</h3>
         <ul>
-          <li><strong>Video and audio you record</strong> — only while the App is open and you pressed Record. Purpose: app functionality (storing work videos for your managers). Stored on our private server/storage; the temporary copy on the phone is deleted as soon as the server confirms receipt. Retention per section 5.</li>
-          <li><strong>Account data</strong> — username, hashed password, role. Purpose: authentication and authorisation. Kept until the account is deleted.</li>
-          <li><strong>Device data</strong> — an app-generated device UUID, device model, iOS version, app version and device name, collected at sign-in on iPhone. Purpose: binding sessions to a device so a lost device can be revoked. We do not use the advertising identifier (IDFA) or serial numbers.</li>
-          <li><strong>Technical metrics while recording</strong> — duration, frames per second, dropped frames, bytes waiting to upload, upload speed, battery level, thermal state, free disk space, network type (Wi‑Fi/cellular), sent every 5 seconds during a recording. Purpose: recording quality monitoring and technical support. Linked to the recording and deleted with it.</li>
-          <li><strong>Server logs</strong> — IP address, timestamps and actions (sign-in, upload, delete, revoke). Purpose: security, audit of administrator actions, troubleshooting. Kept up to 12 months.</li>
+          <li><strong>Account</strong> — the username you choose, your password (stored only as a hash) and role. For sign-in and keeping each user’s data separate. Kept until you delete the account. We do not ask for email, phone number or real name.</li>
+          <li><strong>Video and audio you record</strong> — only while the App is open and you pressed Record. App functionality. The temporary copy on the phone is deleted once the server confirms receipt; on the server it is kept until you delete it.</li>
+          <li><strong>Photos and videos you pick</strong> in the Upload tab — only the items you select. App functionality (backup to your account). Originals are removed from the iPhone only after the server has them and you agree.</li>
+          <li><strong>Thumbnails</strong> — one small frame per item, to show your list. Deleted with the item.</li>
+          <li><strong>Device data</strong> — an app-generated device UUID, device model, iOS and app version. To bind sessions to a device and sign out a lost phone. No advertising identifier or serial number.</li>
+          <li><strong>Technical metrics while recording</strong> — duration, frame rate, dropped frames, bytes waiting, upload speed, battery, thermal state, free space, network type, every 5 seconds. To keep recordings from being lost and for support. Deleted with the recording.</li>
+          <li><strong>Server logs</strong> — IP address, time and action (sign-up, sign-in, upload, delete). Security, abuse prevention, troubleshooting. Kept up to 12 months.</li>
         </ul>
         <p>
-          We do <strong>not</strong> collect location, contacts, photo library, calendar, health data, advertising identifiers or browsing history. The App contains no third-party
-          analytics or advertising SDKs and does not track you across other apps or websites.
+          We do <strong>not</strong> collect location, contacts, calendar, health data, advertising identifiers or browsing history, and we never read photos you did not pick.
+          No third-party analytics, advertising or sign-in SDKs; no tracking across other apps or websites.
         </p>
         <h3>3. Permissions</h3>
         <p>
-          <strong>Camera</strong> and <strong>Microphone</strong> are used only to record when you press Record. Recording never happens in the background or while the screen is locked;
-          leaving the App stops the recording. Uploading of already-recorded files continues in the background using iOS background transfer. You can withdraw
-          permissions in iOS Settings › Cloud Camera.
+          <strong>Camera</strong> and <strong>Microphone</strong> are used only while you record. <strong>Photos</strong> is used to read the items you pick and, if you agree, remove them from the
+          iPhone after upload. Already-recorded files keep uploading in the background via iOS background transfer. You can withdraw permissions in iOS Settings › Cloud Camera.
         </p>
-        <h3>4. Sharing</h3>
+        <h3>4. Who can see your data</h3>
         <p>
-          Your videos and data are visible only to you and to administrators authorised by {info.orgName}. We do not sell, rent or share data for marketing.
-          Data is hosted on infrastructure we rent (for example AWS Lightsail or Cloudflare R2), which acts as a processor under its own terms and may not use the data for its own purposes.
-          We may disclose data where required by the law of {info.country}.
+          Your videos and photos are <strong>private</strong>: there is no public sharing, profile or feed, and only you can see them in the App. Service administrators of {info.orgName}
+          have technical access to operate the service, handle reports of Terms violations, or when required by law; administrator actions are logged. We do not sell, rent or share
+          data for marketing. Data is hosted on servers we rent (for example AWS), which process it under contract only. We may disclose data where required by the law of {info.country}.
         </p>
-        <h3>5. Retention and deletion</h3>
+        <h3>5. Storage quota and retention</h3>
         <p>
-          Videos are kept for the period set by {info.orgName} (30 days by default, longer for records that must be retained) and then deleted or archived. On the phone, each video
-          segment is deleted as soon as the server confirms it; you may delete local data at any time from the Library or by uninstalling the App. When an account is deleted,
-          its recordings, devices, sessions and metrics are deleted within 30 days except where retention is legally required.
+          Each self-registered account has a storage quota of <strong>{quotaEn}</strong>; when it is full the App says so and accepts no new files until you delete some.
+          Content is kept until <strong>you delete it</strong> or your account. We may remove content that breaks the Terms or the law.
         </p>
-        <h3>6. Your rights and account deletion</h3>
+        <h3>6. Account deletion and your rights</h3>
         <p>
-          You may request access to, correction, export or deletion of your personal data, and <strong>deletion of your account</strong>. Accounts are provisioned by an administrator,
-          so deletion is handled on request: email <a href={`mailto:${info.email}`}>{info.email}</a> or use the <a href="/support">Support</a> page. We acknowledge within 7 days and
-          complete within 30 days. In the App you can Sign out (which revokes all tokens for the device) and delete local data.
+          You can <strong>delete your account inside the App</strong>: on iPhone, <em>Settings › Delete account</em>; on the web, <em>Recordings › Delete account</em>. After you confirm twice,
+          the server immediately deletes your account and all your videos, photos, thumbnails, recordings, devices and sessions. This cannot be undone. Server logs keep only the fact
+          that an account was deleted (without the username) for security. You may also ask for access, export or deletion at <a href={`mailto:${info.email}`}>{info.email}</a>;
+          we reply within 7 days. You can download each of your items in the web app.
         </p>
         <h3>7. Security</h3>
         <p>
-          All connections use HTTPS. Passwords are hashed (bcrypt). Sign-in tokens are stored in the iOS Keychain, expire, are bound to the device and can be revoked. Video storage is private;
-          upload and download links are signed and expire within minutes. Administrator actions are written to an audit log.
+          HTTPS everywhere. Passwords are hashed with scrypt. Sign-in tokens live in the iOS Keychain, expire, are bound to the device and are revoked on sign-out. Storage is private
+          and every view/download checks ownership. Sign-in and sign-up are rate limited.
         </p>
         <h3>8. Children</h3>
-        <p>The App is provided only to staff and contractors aged 18 or over. We do not knowingly collect data from children under 13.</p>
+        <p>The App is for people aged 16 or over. We do not knowingly collect data from children and will delete such accounts if we learn of them.</p>
         <h3>9. Changes</h3>
-        <p>When this policy changes we update the date at the top of this page and notify users in the App for material changes.</p>
+        <p>When this policy changes we update the date at the top and notify users in the App for material changes.</p>
         <h3>10. Contact</h3>
-        <p>
-          {info.orgName}
-          {info.address ? ` · ${info.address}` : ""} · <a href={`mailto:${info.email}`}>{info.email}</a>
-          {info.phone ? ` · ${info.phone}` : ""}
-        </p>
+        {contact}
       </section>
     </LegalPage>
   );

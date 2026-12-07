@@ -60,11 +60,17 @@ final class APIClient {
     func login(_ req: LoginRequest) async throws -> LoginResponse {
         try await send("POST", "/api/v1/auth/login", body: req, auth: false)
     }
+    /// Public sign-up: same body and response as login (the new account is signed in at once).
+    func register(_ req: LoginRequest) async throws -> LoginResponse {
+        try await send("POST", "/api/v1/auth/register", body: req, auth: false)
+    }
     func refresh(refreshToken: String) async throws -> RefreshResponse {
         try await send("POST", "/api/v1/auth/refresh", body: ["refreshToken": refreshToken], auth: false)
     }
     func logout() async throws -> OKResponse { try await send("POST", "/api/v1/auth/logout", body: Empty()) }
     func me() async throws -> MeResponse { try await send("GET", "/api/v1/me", body: nil as Empty?) }
+    /// Deletes the account and all its server data (Guideline 5.1.1(v)). Irreversible.
+    func deleteAccount() async throws -> OKResponse { try await send("DELETE", "/api/v1/me", body: Empty()) }
     func createRecording(_ req: CreateRecordingRequest) async throws -> CreateRecordingResponse {
         try await send("POST", "/api/v1/recordings", body: req)
     }
