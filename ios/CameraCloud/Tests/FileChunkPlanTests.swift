@@ -44,6 +44,10 @@ final class FileChunkPlanTests: XCTestCase {
         XCTAssertFalse(FileChunkPlan.canDeleteOriginal(file(state: .completed, asset: nil)))
     }
 
+    func testStorageQuotaShowsWholeGigabytes() {
+        XCTAssertEqual(Fmt.storageBytes(5 * 1024 * 1024 * 1024).replacingOccurrences(of: "\u{00A0}", with: " "), "5 GB")
+    }
+
     func testEta() {
         XCTAssertNil(FileUploadService.eta(remainingBytes: 10, mbps: 0))
         XCTAssertEqual(FileUploadService.eta(remainingBytes: 0, mbps: 0), 0)

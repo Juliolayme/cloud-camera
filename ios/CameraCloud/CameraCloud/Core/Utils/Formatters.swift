@@ -6,6 +6,12 @@ enum Fmt {
         return f.string(fromByteCount: n)
     }
     static func bytes(_ n: Int) -> String { bytes(Int64(n)) }
+    /// Server storage / quota: the server sizes quotas in GiB (SELF_SIGNUP_QUOTA_GB=5 → 5·1024³ B) and the
+    /// store listing says "5 GB", so use binary units here ("5 GB", not "5,37 GB").
+    static func storageBytes(_ n: Int64) -> String {
+        let f = ByteCountFormatter(); f.countStyle = .binary; f.allowedUnits = [.useKB, .useMB, .useGB]
+        return f.string(fromByteCount: n)
+    }
 
     static func duration(ms: Int64) -> String {
         let s = Int(ms / 1000)
