@@ -8,9 +8,11 @@ final class RecordingStoreTests: XCTestCase {
     override func setUp() {
         url = FileManager.default.temporaryDirectory.appendingPathComponent("test-\(UUID().uuidString).sqlite")
         store = RecordingStore(url: url)
+        store.setOwner("user-a")
     }
 
     override func tearDown() {
+        store.setOwner(nil)
         store = nil
         try? FileManager.default.removeItem(at: url)
     }
@@ -86,6 +88,45 @@ final class RecordingStoreTests: XCTestCase {
         XCTAssertEqual(store.pendingCount(), 0)
         XCTAssertEqual(store.pendingBytes(), 0)
         XCTAssertNotNil(store.recording("a"), "the recording row (history) stays")
+    }
+
+    /// Found on device: after signing in as B, A's local recordings and file uploads were listed (and
+    /// A's pending segments would have been sent with B's token).
+    func testAccountsOnOnePhoneOnlySeeTheirOwnData() {
+        store.insert(rec("a1"))
+        store.upsert(seg("a1", 1, state: .queued))
+        XCTAssertEqual(store.ownedRecordings().map(\.localId), ["a1"])
+        XCTAssertEqual(store.pendingCount(), 1)
+
+        store.setOwner("user-b")
+        XCTAssertTrue(store.ownedRecordings().isEmpty, "B must not see A's recordings")
+        XCTAssertTrue(store.pendingSegments().isEmpty, "B must not upload A's segments")
+        XCTAssertEqual(store.pendingCount(), 0)
+        XCTAssertEqual(store.pendingBytes(), 0)
+        store.insert(rec("b1"))
+        // Updating A's row while B is signed in (e.g. a background upload callback) keeps A as the owner.
+        var a = store.recording("a1")!; a.state = .uploading; store.update(a)
+        XCTAssertEqual(store.ownedRecordings().map(\.localId), ["b1"])
+
+        store.setOwner("user-a")
+        XCTAssertEqual(store.ownedRecordings().map(\.localId), ["a1"])
+        XCTAssertEqual(store.recording("a1")?.ownerId, "user-a")
+
+        store.setOwner(nil)
+        XCTAssertTrue(store.ownedRecordings().isEmpty, "signed out: nothing shown")
+        XCTAssertTrue(store.pendingSegments().isEmpty)
+    }
+
+    func testLegacyRowsAreHiddenUntilAdopted() {
+        store.setOwner(nil)
+        store.insert(rec("old"))                    // a build ≤ 6 row: no owner
+        store.setOwner("user-a")
+        XCTAssertTrue(store.ownedRecordings().isEmpty)
+        XCTAssertEqual(store.unownedRecordings().map(\.localId), ["old"])
+        store.adopt(recording: "old", owner: "user-a")
+        XCTAssertEqual(store.ownedRecordings().map(\.localId), ["old"])
+        store.adopt(recording: "old", owner: "user-b")   // never re-assigned once owned
+        XCTAssertEqual(store.recording("old")?.ownerId, "user-a")
     }
 
     func testCascadeDelete() {

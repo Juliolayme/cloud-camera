@@ -54,6 +54,8 @@ struct LocalRecording: Identifiable, Equatable {
     var producedBytes: Int64 = 0        // bytes already cut into chunk files (resume point)
     var chunkSize: Int = 0              // bytes per chunk, chosen by the server
     var assetDeleted: Bool = false      // removed from the photo library after a verified upload
+    /// Account (server user id) that made this recording. nil only for rows from builds ≤ 6 not yet adopted.
+    var ownerId: String? = nil
 
     var id: String { localId }
 }

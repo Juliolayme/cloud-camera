@@ -38,7 +38,7 @@ final class RecordingStore {
     private static let recordingColumns: [(String, String)] = [
         ("kind", "TEXT NOT NULL DEFAULT 'video'"), ("file_name", "TEXT"), ("content_type", "TEXT"), ("asset_id", "TEXT"),
         ("total_bytes", "INTEGER"), ("produced_bytes", "INTEGER NOT NULL DEFAULT 0"), ("chunk_size", "INTEGER NOT NULL DEFAULT 0"),
-        ("asset_deleted", "INTEGER NOT NULL DEFAULT 0"),
+        ("asset_deleted", "INTEGER NOT NULL DEFAULT 0"), ("owner_id", "TEXT"),
     ]
 
     private static func migrateColumns(_ db: SQLiteDatabase) throws {
@@ -47,6 +47,36 @@ final class RecordingStore {
         for (name, ddl) in recordingColumns where !existing.contains(name) {
             try db.exec("ALTER TABLE recordings ADD COLUMN \(name) \(ddl)")
         }
+    }
+
+    // MARK: account scoping
+    //
+    // Several accounts can sign in on one phone. Every row records its owner, and everything the UI shows or
+    // the uploader sends is limited to the signed-in account: one account never sees, uploads (with its own
+    // token) or deletes another account's local recordings. The current owner is persisted so a background
+    // relaunch for upload events knows it before the UI bootstraps.
+
+    private static let ownerKey = "currentOwnerId"
+    private var owner: String? = UserDefaults.standard.string(forKey: RecordingStore.ownerKey)
+
+    var currentOwner: String? { sync { owner } }
+
+    func setOwner(_ id: String?) {
+        sync { owner = id }
+        if let id { UserDefaults.standard.set(id, forKey: Self.ownerKey) } else { UserDefaults.standard.removeObject(forKey: Self.ownerKey) }
+    }
+
+    /// Recordings of the signed-in account (none when signed out).
+    func ownedRecordings() -> [LocalRecording] {
+        sync {
+            guard let owner else { return [] }
+            return ((try? db.query("SELECT * FROM recordings WHERE owner_id = ? ORDER BY created_at DESC", [.text(owner)])) ?? []).map(Self.recording(from:))
+        }
+    }
+
+    /// Rows written before recordings had an owner (builds ≤ 6).
+    func unownedRecordings() -> [LocalRecording] {
+        sync { ((try? db.query("SELECT * FROM recordings WHERE owner_id IS NULL ORDER BY created_at DESC")) ?? []).map(Self.recording(from:)) }
     }
 
     private func sync<T>(_ body: () throws -> T) rethrows -> T { try db.queue.sync(execute: body) }
@@ -60,8 +90,8 @@ final class RecordingStore {
         sync {
             try? db.run("""
             INSERT INTO recordings (local_id, server_id, state, created_at, width, height, fps, bitrate, segment_interval, segment_count, duration_ms, finished_at, error, server_status, validation_status, file_size,
-                                    kind, file_name, content_type, asset_id, total_bytes, produced_bytes, chunk_size, asset_deleted)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                                    kind, file_name, content_type, asset_id, total_bytes, produced_bytes, chunk_size, asset_deleted, owner_id)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(local_id) DO UPDATE SET
               server_id = excluded.server_id, state = excluded.state, created_at = excluded.created_at, width = excluded.width,
               height = excluded.height, fps = excluded.fps, bitrate = excluded.bitrate, segment_interval = excluded.segment_interval,
@@ -69,13 +99,14 @@ final class RecordingStore {
               server_status = excluded.server_status, validation_status = excluded.validation_status, file_size = excluded.file_size,
               kind = excluded.kind, file_name = excluded.file_name, content_type = excluded.content_type, asset_id = excluded.asset_id,
               total_bytes = excluded.total_bytes, produced_bytes = excluded.produced_bytes, chunk_size = excluded.chunk_size,
-              asset_deleted = excluded.asset_deleted
+              asset_deleted = excluded.asset_deleted, owner_id = COALESCE(recordings.owner_id, excluded.owner_id)
             """, [.text(r.localId), r.serverId.map { .text($0) } ?? .null, .text(r.state.rawValue), .double(r.createdAt.timeIntervalSince1970),
                   .int(Int64(r.width)), .int(Int64(r.height)), .int(Int64(r.requestedFps)), .int(Int64(r.bitrate)), .int(Int64(r.segmentIntervalSec)),
                   r.segmentCount.map { .int(Int64($0)) } ?? .null, .int(r.durationMs), r.finishedAt.map { .double($0.timeIntervalSince1970) } ?? .null,
                   r.error.map { .text($0) } ?? .null, r.serverStatus.map { .text($0) } ?? .null, r.validationStatus.map { .text($0) } ?? .null, r.fileSize.map { .int($0) } ?? .null,
                   .text(r.kind.rawValue), r.fileName.map { .text($0) } ?? .null, r.contentType.map { .text($0) } ?? .null, r.assetId.map { .text($0) } ?? .null,
-                  r.totalBytes.map { .int($0) } ?? .null, .int(r.producedBytes), .int(Int64(r.chunkSize)), .int(r.assetDeleted ? 1 : 0)])
+                  r.totalBytes.map { .int($0) } ?? .null, .int(r.producedBytes), .int(Int64(r.chunkSize)), .int(r.assetDeleted ? 1 : 0),
+                  (r.ownerId ?? owner).map { .text($0) } ?? .null])
         }
     }
 
@@ -105,7 +136,8 @@ final class RecordingStore {
             serverStatus: row.text("server_status"), validationStatus: row.text("validation_status"), fileSize: row.int("file_size"),
             kind: LocalRecordingKind(rawValue: row.text("kind") ?? "video") ?? .video, fileName: row.text("file_name"),
             contentType: row.text("content_type"), assetId: row.text("asset_id"), totalBytes: row.int("total_bytes"),
-            producedBytes: row.int("produced_bytes") ?? 0, chunkSize: Int(row.int("chunk_size") ?? 0), assetDeleted: (row.int("asset_deleted") ?? 0) != 0)
+            producedBytes: row.int("produced_bytes") ?? 0, chunkSize: Int(row.int("chunk_size") ?? 0), assetDeleted: (row.int("asset_deleted") ?? 0) != 0,
+            ownerId: row.text("owner_id"))
     }
 
     // MARK: segments
@@ -142,22 +174,41 @@ final class RecordingStore {
     }
 
     /// All segments still needing work, oldest recording first then by seq (init segment first).
+    /// The signed-in account's segments still needing work (another account's are never sent with this token).
     func pendingSegments() -> [LocalSegment] {
         sync {
-            ((try? db.query("""
+            guard let owner else { return [] }
+            return ((try? db.query("""
             SELECT s.* FROM segments s JOIN recordings r ON r.local_id = s.recording_local_id
             WHERE s.state IN ('closed','queued','uploading','uploaded','failed') AND r.state NOT IN ('aborted','failed')
+              AND r.owner_id = ?
             ORDER BY r.created_at ASC, s.seq ASC
-            """)) ?? []).map(Self.segment(from:))
+            """, [.text(owner)])) ?? []).map(Self.segment(from:))
         }
     }
 
+    /// Give a pre-owner (build ≤ 6) row to the account the server confirmed owns it.
+    func adopt(recording localId: String, owner id: String) {
+        sync { _ = try? db.run("UPDATE recordings SET owner_id = ? WHERE local_id = ? AND owner_id IS NULL", [.text(id), .text(localId)]) }
+    }
+
+    private static let pendingOfOwner = """
+    FROM segments s JOIN recordings r ON r.local_id = s.recording_local_id
+    WHERE s.state IN ('closed','queued','uploading','uploaded','failed') AND r.owner_id = ?
+    """
+
     func pendingBytes() -> Int64 {
-        sync { (try? db.query("SELECT COALESCE(SUM(size),0) AS b FROM segments WHERE state IN ('closed','queued','uploading','uploaded','failed')"))?.first?.int("b") ?? 0 }
+        sync {
+            guard let owner else { return 0 }
+            return (try? db.query("SELECT COALESCE(SUM(s.size),0) AS b " + Self.pendingOfOwner, [.text(owner)]))?.first?.int("b") ?? 0
+        }
     }
 
     func pendingCount() -> Int {
-        sync { Int((try? db.query("SELECT COUNT(*) AS n FROM segments WHERE state IN ('closed','queued','uploading','uploaded','failed')"))?.first?.int("n") ?? 0) }
+        sync {
+            guard let owner else { return 0 }
+            return Int((try? db.query("SELECT COUNT(*) AS n " + Self.pendingOfOwner, [.text(owner)]))?.first?.int("n") ?? 0)
+        }
     }
 
     private static func segment(from row: [String: SQLiteDatabase.Value]) -> LocalSegment {

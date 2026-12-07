@@ -54,7 +54,7 @@ final class FileUploadService: ObservableObject {
     }
 
     func refresh() {
-        items = store.recordings().filter { $0.kind == .file }
+        items = store.ownedRecordings().filter { $0.kind == .file }
         authorization = PHPhotoLibrary.authorizationStatus(for: .readWrite)
     }
 

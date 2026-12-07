@@ -55,8 +55,8 @@ struct LibraryView: View {
                 }
             }
             .refreshable { await loadServer() }
-            .onAppear { local = app.store.recordings().filter { $0.kind == .video }; Task { await loadServer() } }
-            .onReceive(refresh) { _ in local = app.store.recordings().filter { $0.kind == .video } }
+            .onAppear { local = app.store.ownedRecordings().filter { $0.kind == .video }; Task { await loadServer() } }
+            .onReceive(refresh) { _ in local = app.store.ownedRecordings().filter { $0.kind == .video } }
         }
     }
 

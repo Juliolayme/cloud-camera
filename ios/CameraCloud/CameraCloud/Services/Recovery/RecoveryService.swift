@@ -15,8 +15,9 @@ final class RecoveryService: ObservableObject {
     }
 
     func reconcileOnLaunch() async {
+        await adoptLegacyRows()
         var needDecision: [LocalRecording] = []
-        for var rec in store.recordings() {
+        for var rec in store.ownedRecordings() {
             // File uploads resume cutting chunks on their own (FileUploadService); "recording" there means "chunking".
             if rec.kind == .file, rec.state == .recording { continue }
             switch rec.state {
@@ -51,6 +52,21 @@ final class RecoveryService: ObservableObject {
         }
         interrupted = needDecision
         uploads.resume()
+    }
+
+    /// Rows from builds ≤ 6 have no owner. Give each to the signed-in account only if the server says that
+    /// account owns its recording; another account's rows (404/403) stay hidden until their owner signs in.
+    private func adoptLegacyRows() async {
+        guard let owner = store.currentOwner else { return }
+        for r in store.unownedRecordings() {
+            guard let sid = r.serverId else { continue }
+            do {
+                _ = try await api.recording(id: sid)
+                store.adopt(recording: r.localId, owner: owner)
+            } catch {
+                continue   // not ours (404/403) or offline: try again next launch
+            }
+        }
     }
 
     /// Segment files the writer wrote but whose delegate callback never reached the store (crash in between).

@@ -44,6 +44,7 @@ final class AppState: ObservableObject {
         session = auth.restoreSession()
         api.baseURL = serverURL
         bootstrapped = true
+        store.setOwner(session?.user.id)
         if session != nil {
             await recovery.reconcileOnLaunch()
             uploadService.resume()
@@ -53,12 +54,15 @@ final class AppState: ObservableObject {
 
     func signedIn(_ s: AuthSession) {
         session = s
+        store.setOwner(s.user.id)   // only this account's local recordings are shown and uploaded
         uploadService.resume()
         Task { await recovery.reconcileOnLaunch(); files.start() }
     }
 
     func signOut() async {
         await auth.logout()
+        store.setOwner(nil)
+        files.refresh()
         session = nil
     }
 
@@ -68,10 +72,11 @@ final class AppState: ObservableObject {
         if recorder.isRecording { recorder.stop(reason: "Đang xoá tài khoản") }
         try await auth.deleteAccount()
         uploadService.cancelAll()
-        for r in store.recordings() {
+        for r in store.ownedRecordings() {   // this account's only — other accounts on this phone keep theirs
             store.delete(recording: r.localId)
             try? FileManager.default.removeItem(at: FileLayout.recordingDir(r.localId))
         }
+        store.setOwner(nil)
         files.refresh()
         session = nil
     }
