@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { api } from "@/lib/client/api-client";
 import type { AdminLiveRecording, AdminOverview, AdminRecording, AdminUser, AuditEntryDto, DeviceDto } from "@/lib/shared/types";
@@ -21,7 +21,7 @@ function Thumb({ id, href, ready, isPhoto }: { id: string; href: string | null; 
   return href ? <Link className="thumb" href={href}>{img}</Link> : <div className="thumb">{img}</div>;
 }
 
-function CreateUserForm({ onCreated }: { onCreated: () => Promise<void> }) {
+function CreateUserForm({ onCreated, focusKey }: { onCreated: () => Promise<void>; focusKey: number }) {
   const [name, setName] = useState("");
   const [pw, setPw] = useState("");
   const [role, setRole] = useState<"guest" | "user">("guest");
@@ -29,6 +29,13 @@ function CreateUserForm({ onCreated }: { onCreated: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const min = minPasswordLength(role);
+  const nameRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (focusKey > 0) {
+      nameRef.current?.scrollIntoView({ block: "center" });
+      nameRef.current?.focus();
+    }
+  }, [focusKey]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -49,9 +56,9 @@ function CreateUserForm({ onCreated }: { onCreated: () => Promise<void> }) {
 
   return (
     <form className="card create-user" onSubmit={submit}>
-      <strong>Tạo tài khoản</strong>
+      <strong>Tạo tài khoản khách / nhân viên</strong>
       <div className="row">
-        <input placeholder="Tên đăng nhập" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} required minLength={3} maxLength={64} pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{2,63}" title="3–64 ký tự, chữ/số/._- , không dấu" />
+        <input ref={nameRef} placeholder="Tên đăng nhập" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} required minLength={3} maxLength={64} pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{2,63}" title="3–64 ký tự, chữ/số/._- , không dấu" />
         <div className="pwrow">
           <input type={show ? "text" : "password"} placeholder={`Mật khẩu (≥ ${min} ký tự)`} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} required minLength={min} maxLength={256} />
           <button type="button" className="ghost" onClick={() => setShow((v) => !v)}>{show ? "Ẩn" : "Hiện"}</button>
@@ -118,6 +125,7 @@ export default function AdminDashboard({ username }: { username: string }) {
   const [filterStatus, setFilterStatus] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [createFocus, setCreateFocus] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -174,6 +182,7 @@ export default function AdminDashboard({ username }: { username: string }) {
       <header className="topbar">
         <h1>Quản trị</h1>
         <div className="links">
+          <button className="small primary" onClick={() => { setTab("users"); setCreateFocus((n) => n + 1); }}>+ Tài khoản khách</button>
           <span className="muted">{username}</span>
           <Link href="/recordings">Bản ghi của tôi</Link>
           <Link href="/">Camera</Link>
@@ -384,7 +393,7 @@ export default function AdminDashboard({ username }: { username: string }) {
 
       {tab === "users" && (
         <>
-        <CreateUserForm onCreated={load} />
+        <CreateUserForm onCreated={load} focusKey={createFocus} />
         <div className="card">
           <table>
             <thead>
