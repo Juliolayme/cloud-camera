@@ -10,7 +10,10 @@ final class PublicReleaseTests: XCTestCase {
         let f = DateFormatter(); f.dateFormat = "yyyyMMdd"; f.locale = Locale(identifier: "en_US_POSIX")
         return "test-mac-\(f.string(from: Date()))"
     }()
-    static let password = "qa42"
+    static let password: String = {
+        if let p = ProcessInfo.processInfo.environment["QA_PASSWORD"], !p.isEmpty { return p }
+        return "qa42"
+    }()
 
     override func setUp() { continueAfterFailure = false }
 
@@ -167,6 +170,64 @@ final class PublicReleaseTests: XCTestCase {
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 15))
         tab("Tải lên"); pause(4)
         snap("05-tai-len")
+    }
+
+    // MARK: App Store screenshots with a kept demo account (QA_USER / QA_PASSWORD)
+
+    /// Sign up (or sign in) the demo account and record two short clips. 01 + 02 screenshots.
+    func test4_DemoAccountRecordings() {
+        launchClean()
+        signOutIfNeeded()
+        let modeSwitch = app.buttons["auth.modeSwitch"]
+        XCTAssertTrue(modeSwitch.waitForExistence(timeout: 10))
+        modeSwitch.tap(); pause(1)
+        enterCredentials()
+        app.staticTexts["Camera Cloud"].tap(); pause(1)
+        snap("01-tao-tai-khoan")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tạo tài khoản'")).firstMatch.tap()
+        if !app.tabBars.firstMatch.waitForExistence(timeout: 15) {
+            // Already exists (re-run): sign in instead.
+            app.buttons["auth.modeSwitch"].tap(); pause(1)
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Đăng nhập'")).firstMatch.tap()
+            XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 15), "đăng nhập tài khoản demo — \(texts())")
+        }
+        tab("Quay")
+        let rec = app.buttons["Bắt đầu quay"]
+        let enabled = NSPredicate(format: "exists == true AND enabled == true")
+        for (i, secs) in [(1, 40.0), (2, 25.0)] {
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: rec)], timeout: 60), .completed)
+            pause(2)
+            rec.tap()
+            XCTAssertTrue(app.buttons["Dừng quay"].waitForExistence(timeout: 15), "đang quay \(i)")
+            pause(14)
+            snap(i == 1 ? "02-dang-quay" : "02b-dang-quay")
+            pause(secs - 14)
+            app.buttons["Dừng quay"].tap()
+            pause(20)
+        }
+    }
+
+    /// After the server validated the clips and files were added: 03–06.
+    func test5_Screenshots() {
+        launchClean()
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 15))
+        tab("Thư viện"); pause(6)
+        app.swipeDown(); pause(5)
+        snap("03-thu-vien")
+        let pass = app.staticTexts["PASS_1080P_60"].firstMatch
+        for _ in 0..<6 where !pass.isHittable { app.swipeUp(); pause(1) }
+        if pass.isHittable {
+            pass.tap(); pause(10)
+            snap("04-chi-tiet")
+            app.navigationBars.buttons.firstMatch.tap(); pause(2)
+        }
+        tab("Tải lên"); pause(5); snap("05-tai-len")
+        tab("Cài đặt"); pause(5)
+        var tree = app.debugDescription
+        for _ in 0..<6 where !(tree.contains("Dung lượng máy chủ") && tree.contains("Xoá tài khoản")) {
+            app.swipeUp(); pause(1); tree = app.debugDescription
+        }
+        snap("06-cai-dat")
     }
 
     // d + e
