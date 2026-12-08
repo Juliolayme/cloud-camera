@@ -1,6 +1,6 @@
 # Nộp Cloud Camera lên App Store CÔNG KHAI
 
-Áp dụng từ **build 6** (bundle `com.ronganminh.cameracloud`, Team `NW22NWLTK4`, phiên bản `0.1.0`).
+Áp dụng từ **build 8** (bundle `com.ronganminh.cameracloud`, Team `NW22NWLTK4`, phiên bản `0.1.0`). **App chỉ chạy trên iPhone** (`UIDeviceFamily = [1]`): không cần ảnh iPad. Build 7 bị App Store Connect chặn vì lỡ khai iPad — đừng chọn build 7.
 Tài liệu cũ về phân phối nội bộ/Unlisted: [app-store-submission.md](app-store-submission.md).
 
 ## 0. Vì sao trước đây dễ bị từ chối và đã sửa gì
@@ -69,7 +69,7 @@ Rollback: `git checkout <commit ghi ở trên>` rồi build + `up -d` như trên
 
 ## 2. Build iOS 6 trên Mac
 
-Làm theo [MAC-AGENT-HANDOFF.md](MAC-AGENT-HANDOFF.md) mục 2, 4, 5 (cách A). Build number `6` đã đặt sẵn trong `ios/CameraCloud/project.yml` (`CURRENT_PROJECT_VERSION`). Nếu App Store Connect báo build 6 đã tồn tại, tăng lên số lớn hơn rồi `xcodegen generate` lại.
+Làm theo [MAC-AGENT-HANDOFF.md](MAC-AGENT-HANDOFF.md) mục 2, 4, 5 (cách A). Build number `8` đã đặt sẵn trong `ios/CameraCloud/project.yml` (`CURRENT_PROJECT_VERSION`). Nếu App Store Connect báo build 8 đã tồn tại, tăng lên số lớn hơn rồi `xcodegen generate` lại.
 
 Thử trên iPhone thật trước khi upload:
 1. Màn đăng nhập › **Chưa có tài khoản? Tạo tài khoản** › tạo `test-<ngày>` / mật khẩu 4 ký tự → vào thẳng app.
@@ -191,7 +191,7 @@ The app is free, has no in-app purchases, ads, analytics or third-party sign-in.
 
 ### 3.6 Ảnh chụp màn hình (bắt buộc)
 
-iPhone 6.9" (1320 × 2868 hoặc 1290 × 2796, dọc), 3–10 ảnh, chụp trên máy thật bằng tài khoản demo có dữ liệu đẹp (không để lộ tên/số điện thoại thật). App chỉ hỗ trợ iPhone nên không cần ảnh iPad.
+iPhone 6.9" (1320 × 2868 hoặc 1290 × 2796, dọc), 3–10 ảnh, chụp trên máy thật bằng tài khoản demo có dữ liệu đẹp (không để lộ tên/số điện thoại thật). App **chỉ hỗ trợ iPhone** nên **không cần ảnh iPad** (13" hay 12.9"). Nếu App Store Connect vẫn đòi ảnh iPad, build đã chọn đang khai iPad: chọn build 8 trở lên.
 
 1. Màn **Tạo tài khoản** (đã chọn chế độ tạo, có nhập tên).
 2. Màn **Quay** đang quay: chấm đỏ REC, HUD 1080p60, tiến độ upload.
@@ -207,7 +207,7 @@ Có thể thêm chữ chú thích lên ảnh, nhưng không dùng khung máy gi�
 - [ ] Server đã chạy bản mới (mục 1), `POST /api/v1/auth/register` trả 400 với body rỗng.
 - [ ] `LEGAL_ORG_NAME`, `LEGAL_ADDRESS`, `LEGAL_CONTACT_EMAIL` đã điền trong `.env` (trang pháp lý không còn “[…]”).
 - [ ] `/privacy`, `/terms`, `/support` mở được không cần đăng nhập, không còn chữ “nội bộ/nhân viên”, hiển thị đúng hạn mức.
-- [ ] Build 6 đã upload, đã thử mục 2 trên iPhone thật.
+- [ ] Build 8 đã upload (đúng `UIDeviceFamily = [1]`, xem MAC-AGENT-HANDOFF mục 5), đã thử mục 2 trên iPhone thật.
 - [ ] Tài khoản demo có dữ liệu, mật khẩu điền đúng trong App Review Information.
 - [ ] App Privacy điền đúng bảng 3.4 và đã bấm **Publish**.
 - [ ] Ảnh chụp màn hình 6.9" đã tải lên.

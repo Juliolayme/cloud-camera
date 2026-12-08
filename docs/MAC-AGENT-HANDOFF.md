@@ -16,6 +16,7 @@ Xcode 16.4, iOS Simulator); **chưa từng chạy trên iPhone thật**, nên b�
 | Tên hiển thị | Cloud Camera |
 | Server | `https://cloud-camera.duckdns.org` (mặc định trong `project.yml` › `CAMERA_CLOUD_API_BASE_URL`; đổi được trong app › Cài đặt) |
 | iOS tối thiểu | 16.0; chạy thử trên iPhone 11/12 |
+| Thiết bị | **Chỉ iPhone** (`TARGETED_DEVICE_FAMILY = 1` ở cả cấp project lẫn từng target trong `project.yml`; `UIDeviceFamily` trong app = `[1]`). Không hỗ trợ iPad → App Store Connect không đòi ảnh iPad 13". Build 7 từng lỡ khai iPad vì preset XcodeGen đặt `1,2` ở cấp target; sửa từ build 8 |
 | **Lưu ý** | App `6820999304` trên App Store Connect là **RepCoach** (`com.ronganminh.repCounterApp`), app khác. Cloud Camera **chưa có** App ID lẫn bản ghi App Store Connect — phải tạo mới (bước 3). |
 
 ## 1. Yêu cầu trên Mac
@@ -91,6 +92,11 @@ PLIST
 
 xcodebuild -exportArchive -archivePath build/CameraCloud.xcarchive \
   -exportOptionsPlist build/ExportOptions.plist -exportPath build/export -allowProvisioningUpdates | xcbeautify
+```
+Trước khi upload, kiểm tra app chỉ khai iPhone (phải in ra `Array { 1 }` — nếu thấy `2` thì dừng, đừng upload):
+```bash
+/usr/libexec/PlistBuddy -c 'Print :UIDeviceFamily' build/CameraCloud.xcarchive/Products/Applications/CameraCloud.app/Info.plist
+/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' build/CameraCloud.xcarchive/Products/Applications/CameraCloud.app/Info.plist
 ```
 `destination=upload` đẩy thẳng lên App Store Connect bằng Apple ID đã đăng nhập trong Xcode. Nếu muốn `.ipa` thay vì upload, bỏ khoá `destination`
 rồi upload bằng `xcrun altool --upload-app -f build/export/CameraCloud.ipa -t ios --apiKey <KEY_ID> --apiIssuer <ISSUER_ID>`

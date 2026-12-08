@@ -87,6 +87,17 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
             build | xcbeautify --renderer github-actions
+      - name: iPhone only (TARGETED_DEVICE_FAMILY = 1)
+        run: |
+          fam="$(xcodebuild -project CameraCloud.xcodeproj -target CameraCloud -configuration Release -showBuildSettings 2>/dev/null | awk -F' = ' '/ TARGETED_DEVICE_FAMILY /{print $2}')"
+          echo "TARGETED_DEVICE_FAMILY=$fam"
+          test "$fam" = "1" || { echo "::error::App phải chỉ hỗ trợ iPhone (TARGETED_DEVICE_FAMILY=1), đang là '$fam'"; exit 1; }
+          plist="$(find ~/Library/Developer/Xcode/DerivedData -path '*Debug-iphonesimulator/CameraCloud.app/Info.plist' | head -1)"
+          if [ -n "$plist" ]; then
+            fam2="$(/usr/libexec/PlistBuddy -c 'Print :UIDeviceFamily' "$plist" | tr -d ' \n')"
+            echo "UIDeviceFamily trong $plist: $fam2"
+            test "$fam2" = "Array{1}" || { echo "::error::UIDeviceFamily phải chỉ có 1"; exit 1; }
+          fi
       - name: Unit tests (XCTest on simulator)
         run: |
           set -o pipefail
