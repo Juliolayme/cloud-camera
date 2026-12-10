@@ -15,15 +15,15 @@ enum LocalRecordingState: String, Codable {
     var isActiveCapture: Bool { self == .creating || self == .recording || self == .stopping }
     var label: String {
         switch self {
-        case .creating: return "Đang tạo phiên"
-        case .recording: return "Đang quay"
-        case .stopping: return "Đang dừng"
-        case .uploading: return "Đang upload"
-        case .finishing: return "Chờ máy chủ ghép"
-        case .completed: return "Hoàn tất"
-        case .failed: return "Thất bại"
-        case .aborted: return "Đã huỷ"
-        case .interrupted: return "Bị gián đoạn"
+        case .creating: return String(localized: "Đang tạo phiên")
+        case .recording: return String(localized: "Đang quay")
+        case .stopping: return String(localized: "Đang dừng")
+        case .uploading: return String(localized: "Đang upload")
+        case .finishing: return String(localized: "Chờ máy chủ ghép")
+        case .completed: return String(localized: "Hoàn tất")
+        case .failed: return String(localized: "Thất bại")
+        case .aborted: return String(localized: "Đã huỷ")
+        case .interrupted: return String(localized: "Bị gián đoạn")
         }
     }
 }

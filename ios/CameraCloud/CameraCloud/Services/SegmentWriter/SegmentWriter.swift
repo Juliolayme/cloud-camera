@@ -185,9 +185,9 @@ final class SegmentWriter: NSObject, SegmentWriting, AVAssetWriterDelegate {
         case cannotAddInput(String), startFailed, failed
         var errorDescription: String? {
             switch self {
-            case let .cannotAddInput(k): return "Không thêm được input \(k) vào AVAssetWriter"
-            case .startFailed: return "AVAssetWriter không khởi động được"
-            case .failed: return "AVAssetWriter thất bại"
+            case let .cannotAddInput(k): return String(localized: "Không thêm được input \(k) vào AVAssetWriter")
+            case .startFailed: return String(localized: "AVAssetWriter không khởi động được")
+            case .failed: return String(localized: "AVAssetWriter thất bại")
             }
         }
     }

@@ -10,6 +10,7 @@ struct UploadView: View {
     @State private var picked: [PhotosPickerItem] = []
     @State private var adding = false
     @State private var confirmDelete = false
+    @State private var fetching: LocalRecording?
 
     init() {
         let a = AppState.shared
@@ -31,6 +32,8 @@ struct UploadView: View {
                     ForEach(files.items) { r in
                         FileRow(rec: r, progress: files.progress(r), remaining: files.remainingBytes(r),
                                 mbps: uploads.uploadMbps, failedChunks: files.hasFailedChunks(r))
+                            .contentShape(Rectangle())
+                            .onTapGesture { if r.state == .completed, r.serverId != nil { fetching = r } }
                             .swipeActions {
                                 if [.creating, .recording, .uploading, .failed].contains(r.state) {
                                     Button("Huỷ", role: .destructive) { Task { await files.cancel(r) } }
@@ -43,6 +46,19 @@ struct UploadView: View {
                 }
             }
             .navigationTitle("Tải lên")
+            .sheet(item: $fetching) { r in
+                NavigationStack {
+                    Form {
+                        Section { Text(r.fileName ?? String(localized: "Tệp")).font(.subheadline) }
+                        if let id = r.serverId {
+                            SaveShareSection(recordingId: id, mimeType: r.contentType, sizeBytes: r.totalBytes)
+                        }
+                    }
+                    .navigationTitle("Lấy về máy").navigationBarTitleDisplayMode(.inline)
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Xong") { fetching = nil } } }
+                }
+                .presentationDetents([.medium, .large])
+            }
             .onChange(of: picked) { items in
                 let ids = items.compactMap(\.itemIdentifier)
                 guard !ids.isEmpty else { return }
@@ -132,12 +148,12 @@ struct UploadView: View {
 
 /// "còn ~3 phút" style ETA from bytes left and the sustained upload rate.
 func etaText(_ remaining: Int64, _ mbps: Double) -> String {
-    guard let s = FileUploadService.eta(remainingBytes: remaining, mbps: mbps) else { return "đang tính thời gian…" }
-    if s < 1 { return "sắp xong" }
-    if s < 60 { return "còn ~\(Int(s.rounded())) giây" }
-    if s < 3600 { return "còn ~\(Int((s / 60).rounded(.up))) phút" }
+    guard let s = FileUploadService.eta(remainingBytes: remaining, mbps: mbps) else { return String(localized: "đang tính thời gian…") }
+    if s < 1 { return String(localized: "sắp xong") }
+    if s < 60 { return String(localized: "còn ~\(Int(s.rounded())) giây") }
+    if s < 3600 { return String(localized: "còn ~\(Int((s / 60).rounded(.up))) phút") }
     let h = Int(s / 3600), m = Int((s.truncatingRemainder(dividingBy: 3600) / 60).rounded(.up))
-    return "còn ~\(h) giờ \(m) phút"
+    return String(localized: "còn ~\(h) giờ \(m) phút")
 }
 
 private struct FileRow: View {
@@ -150,7 +166,7 @@ private struct FileRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(rec.fileName ?? "Tệp").font(.subheadline).lineLimit(1).truncationMode(.middle)
+                Text(rec.fileName ?? String(localized: "Tệp")).font(.subheadline).lineLimit(1).truncationMode(.middle)
                 Spacer()
                 Text(status).font(.caption).foregroundStyle(color)
             }
@@ -165,6 +181,9 @@ private struct FileRow: View {
                 }
                 .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
+            if rec.state == .completed, rec.serverId != nil {
+                Label("Chạm để lưu về Ảnh hoặc chia sẻ", systemImage: "square.and.arrow.down").font(.caption).foregroundStyle(.tint)
+            }
             if failedChunks { Text("Có phần tải lên lỗi — vuốt trái › Thử lại").font(.caption).foregroundStyle(.red) }
             if let e = rec.error, rec.state == .failed { Text(e).font(.caption).foregroundStyle(.red) }
         }
@@ -172,13 +191,13 @@ private struct FileRow: View {
 
     private var status: String {
         switch rec.state {
-        case .creating: return "Đang chuẩn bị"
-        case .recording: return "Đang chia & gửi"
-        case .uploading: return "Đang gửi phần cuối"
-        case .finishing: return "Máy chủ đang ghép"
-        case .completed: return rec.assetDeleted ? "Đã tải lên · đã xoá khỏi máy" : "Đã tải lên ✓"
-        case .failed: return "Lỗi"
-        case .aborted: return "Đã huỷ"
+        case .creating: return String(localized: "Đang chuẩn bị")
+        case .recording: return String(localized: "Đang chia & gửi")
+        case .uploading: return String(localized: "Đang gửi phần cuối")
+        case .finishing: return String(localized: "Máy chủ đang ghép")
+        case .completed: return rec.assetDeleted ? String(localized: "Đã tải lên · đã xoá khỏi máy") : String(localized: "Đã tải lên ✓")
+        case .failed: return String(localized: "Lỗi")
+        case .aborted: return String(localized: "Đã huỷ")
         default: return rec.state.label
         }
     }

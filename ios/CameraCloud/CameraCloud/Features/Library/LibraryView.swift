@@ -79,7 +79,7 @@ struct LocalRow: View {
                 Spacer()
                 Text(rec.state.label).font(.caption).foregroundStyle(color(rec.state))
             }
-            Text("\(rec.width)×\(rec.height)@\(rec.requestedFps) · \(Fmt.duration(ms: rec.durationMs)) · segment \(done)/\(segments.count)\(failed > 0 ? " · lỗi \(failed)" : "")")
+            Text("\(rec.width)×\(rec.height)@\(rec.requestedFps) · \(Fmt.duration(ms: rec.durationMs)) · segment \(done)/\(segments.count)\(failed > 0 ? String(localized: " · lỗi \(failed)") : "")")
                 .font(.caption).foregroundStyle(.secondary)
             if rec.state == .uploading, !segments.isEmpty {
                 ProgressView(value: Double(done), total: Double(max(1, segments.count)))
@@ -105,7 +105,7 @@ struct ServerRow: View {
                 Spacer()
                 Text(rec.validationStatus ?? rec.status).font(.caption).foregroundStyle(.secondary)
             }
-            Text("\(rec.width ?? 0)×\(rec.height ?? 0)@\(Int(rec.targetFps ?? 0))\(rec.verifiedAvgFps.map { String(format: " · đo %.1f fps", $0) } ?? "") · \(rec.fileSize.map(Fmt.bytes) ?? "-")")
+            Text("\(rec.width ?? 0)×\(rec.height ?? 0)@\(Int(rec.targetFps ?? 0))\(rec.verifiedAvgFps.map { String(localized: " · đo \($0, specifier: "%.1f") fps") } ?? "") · \(rec.fileSize.map(Fmt.bytes) ?? "-")")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }

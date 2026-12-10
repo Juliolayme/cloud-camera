@@ -27,7 +27,7 @@ final class RecoveryService: ObservableObject {
                 try? FileManager.default.removeItem(at: FileLayout.recordingDir(rec.localId))
             case .recording, .stopping:
                 rec.state = .interrupted
-                rec.error = rec.error ?? "App bị đóng khi đang quay"
+                rec.error = rec.error ?? String(localized: "App bị đóng khi đang quay")
                 adoptOrphanFiles(rec)
                 store.update(rec)
                 needDecision.append(rec)
@@ -129,7 +129,7 @@ final class RecoveryService: ObservableObject {
         r.segmentCount = segs.filter { $0.seq > 0 }.map(\.seq).max() ?? 0
         r.durationMs = Int64(segs.filter { $0.seq > 0 }.reduce(0) { $0 + $1.durationMs })
         r.state = .uploading
-        r.error = r.error ?? "Gián đoạn"
+        r.error = r.error ?? String(localized: "Gián đoạn")
         store.update(r)
         interrupted.removeAll { $0.localId == r.localId }
         uploads.maybeFinish(recordingLocalId: r.localId)

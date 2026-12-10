@@ -68,7 +68,7 @@ final class RecordingService: ObservableObject {
         // Pre-flight rails (spec §7): never start into a full disk / full queue.
         let bp = Backpressure(pendingQuotaBytes: settings.pendingQuotaBytes)
         if bp.level(pendingBytes: uploads.pendingBytes, freeDiskBytes: DiskSpace.available()) == .stop {
-            fail("Hàng đợi upload hoặc dung lượng máy đã đầy. Chờ upload xong rồi quay tiếp.", abortLocal: true); return
+            fail(String(localized: "Hàng đợi upload hoặc dung lượng máy đã đầy. Chờ upload xong rồi quay tiếp."), abortLocal: true); return
         }
 
         do {
@@ -80,16 +80,16 @@ final class RecordingService: ObservableObject {
             rec.segmentIntervalSec = res.segmentIntervalSec
         } catch {
             let msg = error.localizedDescription
-            let hint = msg.contains("TOO_MANY_ACTIVE") ? "\nVào Thư viện › Máy chủ, mở phiên đang treo và bấm \"Huỷ phiên trên máy chủ\"." : ""
-            fail("Không tạo được phiên quay trên máy chủ: \(msg)\(hint)", abortLocal: true); return
+            let hint = msg.contains("TOO_MANY_ACTIVE") ? String(localized: "\nVào Thư viện › Máy chủ, mở phiên đang treo và bấm \"Huỷ phiên trên máy chủ\".") : ""
+            fail(String(localized: "Không tạo được phiên quay trên máy chủ: \(msg)\(hint)"), abortLocal: true); return
         }
 
         let cfg = WriterConfig(width: width, height: height, fps: fps, videoBitrate: bitrate, segmentIntervalSec: rec.segmentIntervalSec,
                                audio: settings.audioEnabled, audioSettings: settings.audioEnabled ? camera.recommendedAudioSettings() : nil,
-                               transform: Self.transform(for: UIDevice.current.orientation, position: camera.position))
+                               transform: Self.transform(for: OrientationTracker.shared.current, position: camera.position))
         let w = SegmentWriter(config: cfg, outputDir: FileLayout.recordingDir(localId))
         w.delegate = self
-        do { try w.start() } catch { fail("Không khởi tạo được bộ ghi: \(error.localizedDescription)", abortLocal: true); return }
+        do { try w.start() } catch { fail(String(localized: "Không khởi tạo được bộ ghi: \(error.localizedDescription)"), abortLocal: true); return }
         writer = w
 
         rec.state = .recording
@@ -171,19 +171,19 @@ final class RecordingService: ObservableObject {
 
         switch h.pressure {
         case .stop:
-            stop(reason: free < bp.minFreeDiskBytes ? "Dung lượng máy sắp hết, đã dừng an toàn" : "Hàng đợi upload vượt hạn mức (\(Fmt.bytes(settings.pendingQuotaBytes))), đã dừng an toàn")
+            stop(reason: free < bp.minFreeDiskBytes ? String(localized: "Dung lượng máy sắp hết, đã dừng an toàn") : String(localized: "Hàng đợi upload vượt hạn mức (\(Fmt.bytes(settings.pendingQuotaBytes))), đã dừng an toàn"))
             return
         case .warn:
-            warnOnce("Upload chậm hơn tốc độ quay: \(Fmt.bytes(uploads.pendingBytes)) đang chờ.")
+            warnOnce(String(localized: "Upload chậm hơn tốc độ quay: \(Fmt.bytes(uploads.pendingBytes)) đang chờ."))
             if settings.allowQualityDowngradeHint, let d = settings.quality.downgrade { suggestedPreset = d }
         case .ok:
             break
         }
         if Backpressure.fallingBehind(generationBps: h.generationMbps * 1_000_000, uploadBps: uploads.uploadMbps * 1_000_000, pendingSegments: uploads.pendingCount) {
-            warnOnce("Mạng upload (\(Fmt.mbps(uploads.uploadMbps * 1_000_000))) chậm hơn tốc độ quay (\(Fmt.mbps(h.generationMbps * 1_000_000))).")
+            warnOnce(String(localized: "Mạng upload (\(Fmt.mbps(uploads.uploadMbps * 1_000_000))) chậm hơn tốc độ quay (\(Fmt.mbps(h.generationMbps * 1_000_000)))."))
         }
         if UIDevice.current.batteryState == .unplugged, UIDevice.current.batteryLevel >= 0, UIDevice.current.batteryLevel < 0.1 {
-            warnOnce("Pin dưới 10 %.")
+            warnOnce(String(localized: "Pin yếu, hãy cắm sạc."))
         }
         heartbeatTick += 1
         if heartbeatTick % 5 == 0 { sendHeartbeat(h, free: free) }
@@ -211,26 +211,28 @@ final class RecordingService: ObservableObject {
     private func handle(_ e: CameraEvent) {
         switch e {
         case let .interrupted(reason):
-            if phase == .recording { stop(reason: "Camera bị gián đoạn (\(reason)), đã dừng an toàn") }
+            if phase == .recording { stop(reason: String(localized: "Camera bị gián đoạn (\(reason)), đã dừng an toàn")) }
         case .interruptionEnded:
             camera.start()
         case let .runtimeError(msg):
-            if phase == .recording { stop(reason: "Lỗi camera: \(msg)") } else { errorMessage = msg }
+            if phase == .recording { stop(reason: String(localized: "Lỗi camera: \(msg)")) } else { errorMessage = msg }
         case .audioInterrupted:
-            if phase == .recording { stop(reason: "Âm thanh bị gián đoạn (cuộc gọi?), đã dừng an toàn") }
+            if phase == .recording { stop(reason: String(localized: "Âm thanh bị gián đoạn (cuộc gọi?), đã dừng an toàn")) }
         case .audioRouteChanged:
             break
         case let .thermal(state):
-            if state == .critical, phase == .recording { stop(reason: "Máy quá nóng, đã dừng an toàn") }
-            else if state == .serious { warnOnce("Máy đang nóng; cân nhắc hạ chất lượng.") }
+            if state == .critical, phase == .recording { stop(reason: String(localized: "Máy quá nóng, đã dừng an toàn")) }
+            else if state == .serious { warnOnce(String(localized: "Máy đang nóng; cân nhắc hạ chất lượng.")) }
         }
     }
 
+    /// Rotation written as track metadata (no per-frame cost). The capture connection delivers landscapeRight
+    /// buffers (upright with the home side on the right = UIDeviceOrientation.landscapeLeft) for both cameras,
+    /// and the front camera is not mirrored, so the same table applies to both.
     nonisolated static func transform(for orientation: UIDeviceOrientation, position: CameraService.Position) -> CGAffineTransform {
-        // Buffers are landscapeRight (home button right). Encode rotation as metadata only.
         switch orientation {
-        case .landscapeLeft: return position == .front ? CGAffineTransform(rotationAngle: .pi) : .identity
-        case .landscapeRight: return position == .front ? .identity : CGAffineTransform(rotationAngle: .pi)
+        case .landscapeLeft: return .identity
+        case .landscapeRight: return CGAffineTransform(rotationAngle: .pi)
         case .portraitUpsideDown: return CGAffineTransform(rotationAngle: -.pi / 2)
         default: return CGAffineTransform(rotationAngle: .pi / 2)   // portrait
         }
@@ -249,7 +251,7 @@ extension RecordingService: SegmentWriterDelegate {
 
     nonisolated func segmentWriter(_ writer: SegmentWriting, didFail error: Error) {
         Task { @MainActor in
-            if self.phase == .recording { self.stop(reason: "Bộ ghi lỗi: \(error.localizedDescription)") }
+            if self.phase == .recording { self.stop(reason: String(localized: "Bộ ghi lỗi: \(error.localizedDescription)")) }
         }
     }
 }

@@ -5,12 +5,13 @@ options:
   deploymentTarget:
     iOS: "16.0"
   createIntermediateGroups: true
+  developmentLanguage: vi      # tiếng Việt là ngôn ngữ gốc; bản dịch tiếng Anh trong Resources/*.xcstrings
   generateEmptyDirectories: true
 settings:
   base:
     SWIFT_VERSION: "5.9"
     MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "8"
+    CURRENT_PROJECT_VERSION: "9"
     DEVELOPMENT_TEAM: NW22NWLTK4    # Team ID (tài khoản Individual); đổi nếu dùng team khác
     CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "1"     # iPhone only (nhắc lại ở từng target: preset iOS của XcodeGen đặt "1,2" ở cấp target)
@@ -25,15 +26,17 @@ targets:
       path: CameraCloud/Resources/Info.plist
       properties:
         CFBundleDisplayName: Camera Cloud
+        CFBundleDevelopmentRegion: en   # máy để ngôn ngữ khác tiếng Việt/Anh → app hiện tiếng Anh (nguồn chuỗi vẫn là tiếng Việt)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]   # ngang chỉ khi xem video toàn màn hình (AppDelegate)
         UIRequiresFullScreen: true
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         NSCameraUsageDescription: "Ứng dụng cần camera để quay video và lưu lên tài khoản của bạn. Video chỉ được quay khi bạn bấm nút Quay."
         NSPhotoLibraryUsageDescription: "Ứng dụng đọc ảnh/video bạn chọn để tải lên máy chủ. Chỉ khi máy chủ đã nhận đủ và bạn đồng ý, ứng dụng mới xoá chúng khỏi iPhone để giải phóng dung lượng."
+        NSPhotoLibraryAddUsageDescription: "Ứng dụng lưu video/ảnh bạn tải về từ máy chủ vào app Ảnh, chỉ khi bạn bấm Lưu về Ảnh."
         NSMicrophoneUsageDescription: "Ứng dụng cần micro để ghi âm thanh cùng video. Bạn có thể tắt âm thanh trong Cài đặt."
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: false

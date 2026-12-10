@@ -1,0 +1,3728 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "\nVào Thư viện › Máy chủ, mở phiên đang treo và bấm \"Huỷ phiên trên máy chủ\".": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\nGo to Library › Server, open the stuck session and tap \"Cancel session on server\"."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\nVào Thư viện › Máy chủ, mở phiên đang treo và bấm \"Huỷ phiên trên máy chủ\"."
+          }
+        }
+      }
+    },
+    " · lỗi %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · %lld failed"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · lỗi %lld"
+          }
+        }
+      }
+    },
+    " · thiếu %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · missing %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · thiếu %@"
+          }
+        }
+      }
+    },
+    " · đo %.1f fps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · measured %.1f fps"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · đo %.1f fps"
+          }
+        }
+      }
+    },
+    "%@ · %@": {
+      "shouldTranslate": false
+    },
+    "%@ · %@ · app %@": {
+      "shouldTranslate": false
+    },
+    "%@ · %lld×%lld@%lld": {
+      "shouldTranslate": false
+    },
+    "%@: file rỗng hoặc không đọc được": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: file is empty or unreadable"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: file rỗng hoặc không đọc được"
+          }
+        }
+      }
+    },
+    "%@: không tạo được phiên tải lên — %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: could not start the upload — %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: không tạo được phiên tải lên — %@"
+          }
+        }
+      }
+    },
+    "%lld (liên tục %lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld (contiguous %lld)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld (liên tục %lld)"
+          }
+        }
+      }
+    },
+    "%lld mục không đọc được — app cần quyền \"Toàn bộ ảnh\" (Cài đặt › Camera Cloud › Ảnh).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld items could not be read — the app needs \"Full Access\" to Photos (Settings › Camera Cloud › Photos)."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mục không đọc được — app cần quyền \"Toàn bộ ảnh\" (Cài đặt › Camera Cloud › Ảnh)."
+          }
+        }
+      }
+    },
+    "%lld%%": {
+      "shouldTranslate": false
+    },
+    "%lld/%lld đã xác nhận · chờ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld/%lld confirmed · %@ pending"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld/%lld đã xác nhận · chờ %@"
+          }
+        }
+      }
+    },
+    "%lldp · %lld fps": {
+      "shouldTranslate": false
+    },
+    "%lld×%lld %@ · đo %@ fps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld×%lld %@ · measured %@ fps"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld×%lld %@ · đo %@ fps"
+          }
+        }
+      }
+    },
+    "%lld×%lld@%lld · %@ · segment %lld/%lld%@": {
+      "shouldTranslate": false
+    },
+    "%lld×%lld@%lld%@ · %@": {
+      "shouldTranslate": false
+    },
+    "1080p60 là mục tiêu; app hiển thị FPS thực tế camera khoá được và máy chủ kiểm định lại file. Chất lượng không bao giờ tự hạ khi đang quay.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1080p60 is the target; the app shows the frame rate the camera actually locked and the server verifies the file. Quality is never lowered during a recording."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1080p60 là mục tiêu; app hiển thị FPS thực tế camera khoá được và máy chủ kiểm định lại file. Chất lượng không bao giờ tự hạ khi đang quay."
+          }
+        }
+      }
+    },
+    "AVAssetWriter không khởi động được": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AVAssetWriter could not start"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AVAssetWriter không khởi động được"
+          }
+        }
+      }
+    },
+    "AVAssetWriter thất bại": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AVAssetWriter failed"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AVAssetWriter thất bại"
+          }
+        }
+      }
+    },
+    "App": {
+      "shouldTranslate": false
+    },
+    "App bị đóng khi đang quay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app was closed while recording"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App bị đóng khi đang quay"
+          }
+        }
+      }
+    },
+    "App chưa được phép thêm vào Ảnh. Mở Cài đặt › Camera Cloud › Ảnh.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app isn't allowed to add to Photos. Open Settings › Camera Cloud › Photos."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App chưa được phép thêm vào Ảnh. Mở Cài đặt › Camera Cloud › Ảnh."
+          }
+        }
+      }
+    },
+    "App chưa được truy cập Ảnh. Mở Cài đặt › Camera Cloud › Ảnh › Toàn bộ ảnh.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app has no access to Photos. Open Settings › Camera Cloud › Photos › Full Access."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App chưa được truy cập Ảnh. Mở Cài đặt › Camera Cloud › Ảnh › Toàn bộ ảnh."
+          }
+        }
+      }
+    },
+    "App ra nền, đã dừng an toàn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App went to the background, recording stopped safely"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App ra nền, đã dừng an toàn"
+          }
+        }
+      }
+    },
+    "App đang đọc và gửi từng phần của tệp gốc; việc này dừng lại nếu bạn khoá máy hoặc chuyển sang app khác. App đã tự giữ màn hình không tắt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app is reading and sending the original files piece by piece; this pauses if you lock the phone or switch to another app. The app keeps the screen on by itself."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App đang đọc và gửi từng phần của tệp gốc; việc này dừng lại nếu bạn khoá máy hoặc chuyển sang app khác. App đã tự giữ màn hình không tắt."
+          }
+        }
+      }
+    },
+    "Bạn chỉ cho phép một số ảnh. Mục ngoài danh sách đó sẽ không đọc được — chọn \"Toàn bộ ảnh\" trong Cài đặt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You allowed only some photos. Items outside that selection can't be read — choose \"Full Access\" in Settings."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn chỉ cho phép một số ảnh. Mục ngoài danh sách đó sẽ không đọc được — chọn \"Toàn bộ ảnh\" trong Cài đặt."
+          }
+        }
+      }
+    },
+    "Bản ghi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản ghi"
+          }
+        }
+      }
+    },
+    "Bản ghi %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản ghi %@"
+          }
+        }
+      }
+    },
+    "Bắt đầu quay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start recording"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắt đầu quay"
+          }
+        }
+      }
+    },
+    "Bị gián đoạn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrupted"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bị gián đoạn"
+          }
+        }
+      }
+    },
+    "Bộ ghi lỗi: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writer error: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ ghi lỗi: %@"
+          }
+        }
+      }
+    },
+    "Camera Cloud": {
+      "shouldTranslate": false
+    },
+    "Camera bị gián đoạn (%@), đã dừng an toàn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera interrupted (%@), recording stopped safely"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera bị gián đoạn (%@), đã dừng an toàn"
+          }
+        }
+      }
+    },
+    "Camera không có format phù hợp (1080p/720p)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The camera has no suitable format (1080p/720p)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera không có format phù hợp (1080p/720p)"
+          }
+        }
+      }
+    },
+    "Capture %.1f fps · Writer %.1f fps · rớt %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture %.1f fps · Writer %.1f fps · dropped %lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture %.1f fps · Writer %.1f fps · rớt %lld"
+          }
+        }
+      }
+    },
+    "Chia sẻ…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chia sẻ…"
+          }
+        }
+      }
+    },
+    "Cho phép truy cập Ảnh": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow access to Photos"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép truy cập Ảnh"
+          }
+        }
+      }
+    },
+    "Chính sách quyền riêng tư": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy Policy"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chính sách quyền riêng tư"
+          }
+        }
+      }
+    },
+    "Chưa có bản ghi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No recordings yet"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có bản ghi"
+          }
+        }
+      }
+    },
+    "Chưa có bản để xem": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to play yet"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có bản để xem"
+          }
+        }
+      }
+    },
+    "Chưa có camera": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No camera yet"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có camera"
+          }
+        }
+      }
+    },
+    "Chưa có tài khoản? **Tạo tài khoản**": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No account? **Create one**"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có tài khoản? **Tạo tài khoản**"
+          }
+        }
+      }
+    },
+    "Chưa có tệp nào": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No files yet"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có tệp nào"
+          }
+        }
+      }
+    },
+    "Chưa xoá được: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not delete: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa xoá được: %@"
+          }
+        }
+      }
+    },
+    "Chạm để lưu về Ảnh hoặc chia sẻ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to save to Photos or share"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạm để lưu về Ảnh hoặc chia sẻ"
+          }
+        }
+      }
+    },
+    "Chất lượng quay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording quality"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chất lượng quay"
+          }
+        }
+      }
+    },
+    "Chế độ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chế độ"
+          }
+        }
+      }
+    },
+    "Chỉ upload qua Wi‑Fi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload over Wi‑Fi only"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ upload qua Wi‑Fi"
+          }
+        }
+      }
+    },
+    "Chọn ảnh / video để tải lên": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose photos / videos to upload"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn ảnh / video để tải lên"
+          }
+        }
+      }
+    },
+    "Chờ máy chủ ghép": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for server to assemble"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chờ máy chủ ghép"
+          }
+        }
+      }
+    },
+    "Chờ tải lên %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ waiting to upload"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chờ tải lên %@"
+          }
+        }
+      }
+    },
+    "Cài đặt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt"
+          }
+        }
+      }
+    },
+    "Còn %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Còn %@"
+          }
+        }
+      }
+    },
+    "Có phần tải lên lỗi — vuốt trái › Thử lại": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some parts failed to upload — swipe left › Retry"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có phần tải lên lỗi — vuốt trái › Thử lại"
+          }
+        }
+      }
+    },
+    "Cấu hình": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configuration"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cấu hình"
+          }
+        }
+      }
+    },
+    "Cần khoảng %@ trống trên iPhone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs about %@ free on your iPhone."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần khoảng %@ trống trên iPhone."
+          }
+        }
+      }
+    },
+    "Cần quyết định (bị gián đoạn)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs a decision (interrupted)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần quyết định (bị gián đoạn)"
+          }
+        }
+      }
+    },
+    "Cần quyền Camera": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera access needed"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần quyền Camera"
+          }
+        }
+      }
+    },
+    "Cần quyền Camera và Micro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera and Microphone access needed"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần quyền Camera và Micro"
+          }
+        }
+      }
+    },
+    "Di động": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cellular"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Di động"
+          }
+        }
+      }
+    },
+    "Dung lượng máy chủ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server storage"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dung lượng máy chủ"
+          }
+        }
+      }
+    },
+    "Dung lượng máy sắp hết, đã dừng an toàn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone storage almost full, recording stopped safely"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dung lượng máy sắp hết, đã dừng an toàn"
+          }
+        }
+      }
+    },
+    "Dừng quay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop recording"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dừng quay"
+          }
+        }
+      }
+    },
+    "Ghi chú": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi chú"
+          }
+        }
+      }
+    },
+    "Ghi âm thanh": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record audio"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi âm thanh"
+          }
+        }
+      }
+    },
+    "Gián đoạn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrupted"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gián đoạn"
+          }
+        }
+      }
+    },
+    "Giữ màn hình sáng, không thoát app": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the screen on, don't leave the app"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ màn hình sáng, không thoát app"
+          }
+        }
+      }
+    },
+    "Giữ phần đã quay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep what was recorded"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ phần đã quay"
+          }
+        }
+      }
+    },
+    "Gõ “%@” để xoá tài khoản và mọi dữ liệu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type “%@” to delete the account and all its data."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gõ “%@” để xoá tài khoản và mọi dữ liệu."
+          }
+        }
+      }
+    },
+    "Gợi ý hạ chất lượng khi upload chậm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggest lower quality when uploads are slow"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gợi ý hạ chất lượng khi upload chậm"
+          }
+        }
+      }
+    },
+    "Gợi ý: hạ xuống %@ cho lần quay sau": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip: switch to %@ for the next recording"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gợi ý: hạ xuống %@ cho lần quay sau"
+          }
+        }
+      }
+    },
+    "Hiện mật khẩu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show password"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện mật khẩu"
+          }
+        }
+      }
+    },
+    "Hiện thông số kỹ thuật": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show technical details"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện thông số kỹ thuật"
+          }
+        }
+      }
+    },
+    "Hoàn tất": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completed"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoàn tất"
+          }
+        }
+      }
+    },
+    "Huỷ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huỷ"
+          }
+        }
+      }
+    },
+    "Huỷ phiên": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel session"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huỷ phiên"
+          }
+        }
+      }
+    },
+    "Huỷ phiên này trên máy chủ? Phần đã upload sẽ bị xoá.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel this session on the server? What was uploaded will be deleted."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huỷ phiên này trên máy chủ? Phần đã upload sẽ bị xoá."
+          }
+        }
+      }
+    },
+    "Huỷ phiên trên máy chủ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel session on server"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huỷ phiên trên máy chủ"
+          }
+        }
+      }
+    },
+    "Hàng đợi upload hoặc dung lượng máy đã đầy. Chờ upload xong rồi quay tiếp.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The upload queue or phone storage is full. Wait for uploads to finish, then record again."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hàng đợi upload hoặc dung lượng máy đã đầy. Chờ upload xong rồi quay tiếp."
+          }
+        }
+      }
+    },
+    "Hàng đợi upload vượt hạn mức (%@), đã dừng an toàn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload queue over its limit (%@), recording stopped safely"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hàng đợi upload vượt hạn mức (%@), đã dừng an toàn"
+          }
+        }
+      }
+    },
+    "Hạn mức chờ upload": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pending upload limit"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hạn mức chờ upload"
+          }
+        }
+      }
+    },
+    "Hỗ trợ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Support"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hỗ trợ"
+          }
+        }
+      }
+    },
+    "Khi lượng chờ vượt hạn mức, app dừng quay an toàn (phần đã quay vẫn được giữ và upload).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When pending uploads exceed the limit, the app stops recording safely (what was recorded is kept and uploaded)."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi lượng chờ vượt hạn mức, app dừng quay an toàn (phần đã quay vẫn được giữ và upload)."
+          }
+        }
+      }
+    },
+    "Khi tạo tài khoản, bạn đồng ý với [Điều khoản](%@) và [Chính sách quyền riêng tư](%@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By creating an account you agree to the [Terms](%@) and [Privacy Policy](%@)."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi tạo tài khoản, bạn đồng ý với [Điều khoản](%@) và [Chính sách quyền riêng tư](%@)."
+          }
+        }
+      }
+    },
+    "Không huỷ được: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not cancel: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không huỷ được: %@"
+          }
+        }
+      }
+    },
+    "Không khởi tạo được bộ ghi: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not start the writer: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không khởi tạo được bộ ghi: %@"
+          }
+        }
+      }
+    },
+    "Không lưu được vào Ảnh: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save to Photos: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không lưu được vào Ảnh: %@"
+          }
+        }
+      }
+    },
+    "Không thêm được input %@ vào AVAssetWriter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not add %@ input to AVAssetWriter"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thêm được input %@ vào AVAssetWriter"
+          }
+        }
+      }
+    },
+    "Không thêm được input camera": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not add camera input"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thêm được input camera"
+          }
+        }
+      }
+    },
+    "Không thêm được output": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not add output"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thêm được output"
+          }
+        }
+      }
+    },
+    "Không tìm thấy camera": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera not found"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tìm thấy camera"
+          }
+        }
+      }
+    },
+    "Không tìm thấy dữ liệu gốc của mục đã chọn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original data of the selected item not found"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tìm thấy dữ liệu gốc của mục đã chọn"
+          }
+        }
+      }
+    },
+    "Không tạo được phiên quay trên máy chủ: %@%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not start a recording session on the server: %@%@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tạo được phiên quay trên máy chủ: %@%@"
+          }
+        }
+      }
+    },
+    "Không xoá được khỏi Thư viện: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not delete from Photos: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không xoá được khỏi Thư viện: %@"
+          }
+        }
+      }
+    },
+    "Không đủ dung lượng trống trên iPhone (cần khoảng %@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough free space on your iPhone (needs about %@)."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không đủ dung lượng trống trên iPhone (cần khoảng %@)."
+          }
+        }
+      }
+    },
+    "Kiểm định": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Validation"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm định"
+          }
+        }
+      }
+    },
+    "Kích thước": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kích thước"
+          }
+        }
+      }
+    },
+    "Kết quả": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Result"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết quả"
+          }
+        }
+      }
+    },
+    "Làm mới": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Làm mới"
+          }
+        }
+      }
+    },
+    "Lý do": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reasons"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lý do"
+          }
+        }
+      }
+    },
+    "Lưu trữ máy chủ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server storage backend"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lưu trữ máy chủ"
+          }
+        }
+      }
+    },
+    "Lưu về Ảnh": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save to Photos"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lưu về Ảnh"
+          }
+        }
+      }
+    },
+    "Lấy về máy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get it back on this phone"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lấy về máy"
+          }
+        }
+      }
+    },
+    "Lỗi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lỗi"
+          }
+        }
+      }
+    },
+    "Lỗi camera: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera error: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lỗi camera: %@"
+          }
+        }
+      }
+    },
+    "Lỗi mạng: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network error: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lỗi mạng: %@"
+          }
+        }
+      }
+    },
+    "Máy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy"
+          }
+        }
+      }
+    },
+    "Máy chủ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ"
+          }
+        }
+      }
+    },
+    "Máy chủ đang ghép": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server is assembling"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ đang ghép"
+          }
+        }
+      }
+    },
+    "Máy chủ đã hết dung lượng": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server is out of space"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ đã hết dung lượng"
+          }
+        }
+      }
+    },
+    "Máy chủ đã nhận đủ các tệp này. Chúng sẽ vào \"Đã xoá gần đây\" trong app Ảnh (30 ngày) — xoá ở đó để lấy lại dung lượng ngay.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server has received these files in full. They go to \"Recently Deleted\" in the Photos app (30 days) — delete them there to free the space right away."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ đã nhận đủ các tệp này. Chúng sẽ vào \"Đã xoá gần đây\" trong app Ảnh (30 ngày) — xoá ở đó để lấy lại dung lượng ngay."
+          }
+        }
+      }
+    },
+    "Máy gần hết dung lượng — tạm dừng chia file, chờ upload giải phóng chỗ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone storage almost full — pausing until uploads free some space"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy gần hết dung lượng — tạm dừng chia file, chờ upload giải phóng chỗ"
+          }
+        }
+      }
+    },
+    "Máy quá nóng, đã dừng an toàn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone too hot, recording stopped safely"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy quá nóng, đã dừng an toàn"
+          }
+        }
+      }
+    },
+    "Máy đang nóng; cân nhắc hạ chất lượng.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone is getting hot; consider a lower quality."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy đang nóng; cân nhắc hạ chất lượng."
+          }
+        }
+      }
+    },
+    "Mạng": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mạng"
+          }
+        }
+      }
+    },
+    "Mạng upload (%@) chậm hơn tốc độ quay (%@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload speed (%@) is slower than the recording rate (%@)."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mạng upload (%@) chậm hơn tốc độ quay (%@)."
+          }
+        }
+      }
+    },
+    "Mất mạng": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No network"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mất mạng"
+          }
+        }
+      }
+    },
+    "Mật khẩu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mật khẩu"
+          }
+        }
+      }
+    },
+    "Mật khẩu quá ngắn hoặc quá yếu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password is too short or too weak"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mật khẩu quá ngắn hoặc quá yếu"
+          }
+        }
+      }
+    },
+    "Mở Cài đặt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Cài đặt"
+          }
+        }
+      }
+    },
+    "Mở Cài đặt iPhone › Camera Cloud › Ngôn ngữ để chọn Tiếng Việt hoặc English.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open iPhone Settings › Camera Cloud › Language to choose English or Tiếng Việt."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Cài đặt iPhone › Camera Cloud › Ngôn ngữ để chọn Tiếng Việt hoặc English."
+          }
+        }
+      }
+    },
+    "Mở Cài đặt › Camera Cloud để cấp quyền.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings › Camera Cloud to grant access."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Cài đặt › Camera Cloud để cấp quyền."
+          }
+        }
+      }
+    },
+    "Ngôn ngữ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Language"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngôn ngữ"
+          }
+        }
+      }
+    },
+    "Người dùng": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "User"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Người dùng"
+          }
+        }
+      }
+    },
+    "Nhật ký": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhật ký"
+          }
+        }
+      }
+    },
+    "Phiên đăng nhập hết hạn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session expired, please sign in again"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên đăng nhập hết hạn"
+          }
+        }
+      }
+    },
+    "Phản hồi không hợp lệ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid server response"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phản hồi không hợp lệ"
+          }
+        }
+      }
+    },
+    "Phản hồi không hợp lệ: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid server response: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phản hồi không hợp lệ: %@"
+          }
+        }
+      }
+    },
+    "Pin yếu, hãy cắm sạc.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery low, please plug in a charger."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin yếu, hãy cắm sạc."
+          }
+        }
+      }
+    },
+    "Quay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quay"
+          }
+        }
+      }
+    },
+    "REC %@": {
+      "shouldTranslate": false
+    },
+    "Sai tên đăng nhập hoặc mật khẩu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wrong username or password"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sai tên đăng nhập hoặc mật khẩu"
+          }
+        }
+      }
+    },
+    "Segment": {
+      "shouldTranslate": false
+    },
+    "Segment %lld s": {
+      "shouldTranslate": false
+    },
+    "Segment %lld · chờ %@ (%lld) · up %@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segment %lld · pending %@ (%lld) · up %@ · %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segment %lld · chờ %@ (%lld) · up %@ · %@"
+          }
+        }
+      }
+    },
+    "Segment xác nhận": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmed segments"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segment xác nhận"
+          }
+        }
+      }
+    },
+    "Sẵn sàng": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sẵn sàng"
+          }
+        }
+      }
+    },
+    "Thiết bị": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Device"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiết bị"
+          }
+        }
+      }
+    },
+    "Thiết bị này đang gắn với tài khoản khác": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device is linked to another account"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiết bị này đang gắn với tài khoản khác"
+          }
+        }
+      }
+    },
+    "Thiết bị này đã bị quản trị viên thu hồi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device was revoked by an administrator"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiết bị này đã bị quản trị viên thu hồi"
+          }
+        }
+      }
+    },
+    "Thư viện": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thư viện"
+          }
+        }
+      }
+    },
+    "Thất bại": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thất bại"
+          }
+        }
+      }
+    },
+    "Thời lượng": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duration"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thời lượng"
+          }
+        }
+      }
+    },
+    "Thử lại": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thử lại"
+          }
+        }
+      }
+    },
+    "Thử quá nhiều lần, vui lòng đợi một lát": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many attempts, please wait a moment"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thử quá nhiều lần, vui lòng đợi một lát"
+          }
+        }
+      }
+    },
+    "Thử upload lại": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry upload"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thử upload lại"
+          }
+        }
+      }
+    },
+    "Tiếp tục upload ngay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume uploads now"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiếp tục upload ngay"
+          }
+        }
+      }
+    },
+    "Tiếp tục xoá": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiếp tục xoá"
+          }
+        }
+      }
+    },
+    "Trên máy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this phone"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trên máy"
+          }
+        }
+      }
+    },
+    "Trên máy (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this phone (%lld)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trên máy (%lld)"
+          }
+        }
+      }
+    },
+    "Trạng thái": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trạng thái"
+          }
+        }
+      }
+    },
+    "Trống trên máy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free on phone"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trống trên máy"
+          }
+        }
+      }
+    },
+    "Tài khoản & thiết bị": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account & device"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tài khoản & thiết bị"
+          }
+        }
+      }
+    },
+    "Tài khoản, mọi video, ảnh, ảnh thu nhỏ và thiết bị đăng nhập bị xoá ngay trên máy chủ.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The account and all its videos, photos, thumbnails and signed-in devices are deleted from the server immediately."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tài khoản, mọi video, ảnh, ảnh thu nhỏ và thiết bị đăng nhập bị xoá ngay trên máy chủ."
+          }
+        }
+      }
+    },
+    "Tên đăng nhập": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Username"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên đăng nhập"
+          }
+        }
+      }
+    },
+    "Tên đăng nhập 3–64 ký tự (chữ không dấu, số, . _ -). Mật khẩu tối thiểu %lld ký tự. Không cần email.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Username 3–64 characters (letters without accents, digits, . _ -). Password at least %lld characters. No email needed."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên đăng nhập 3–64 ký tự (chữ không dấu, số, . _ -). Mật khẩu tối thiểu %lld ký tự. Không cần email."
+          }
+        }
+      }
+    },
+    "Tên đăng nhập không hợp lệ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid username"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên đăng nhập không hợp lệ"
+          }
+        }
+      }
+    },
+    "Tên đăng nhập không khớp, tài khoản chưa bị xoá.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Username doesn't match; the account was not deleted."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên đăng nhập không khớp, tài khoản chưa bị xoá."
+          }
+        }
+      }
+    },
+    "Tên đăng nhập này đã có người dùng": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This username is already taken"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên đăng nhập này đã có người dùng"
+          }
+        }
+      }
+    },
+    "Tạo %@ · áp lực: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generating %@ · pressure: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạo %@ · áp lực: %@"
+          }
+        }
+      }
+    },
+    "Tạo tài khoản": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create account"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạo tài khoản"
+          }
+        }
+      }
+    },
+    "Tạo tài khoản miễn phí để quay và lưu video riêng tư": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a free account to record and keep private videos"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạo tài khoản miễn phí để quay và lưu video riêng tư"
+          }
+        }
+      }
+    },
+    "Tải lên": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải lên"
+          }
+        }
+      }
+    },
+    "Tải về lỗi: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download failed: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải về lỗi: %@"
+          }
+        }
+      }
+    },
+    "Tệp": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp"
+          }
+        }
+      }
+    },
+    "Tệp (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files (%lld)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp (%lld)"
+          }
+        }
+      }
+    },
+    "Tốc độ %@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speed %@ · %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tốc độ %@ · %@"
+          }
+        }
+      }
+    },
+    "Từ Thư viện Ảnh trên iPhone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From the iPhone Photos library"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Từ Thư viện Ảnh trên iPhone"
+          }
+        }
+      }
+    },
+    "Upload": {
+      "shouldTranslate": false
+    },
+    "Upload chậm hơn tốc độ quay: %@ đang chờ.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uploads are slower than recording: %@ pending."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload chậm hơn tốc độ quay: %@ đang chờ."
+          }
+        }
+      }
+    },
+    "Về ứng dụng": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Về ứng dụng"
+          }
+        }
+      }
+    },
+    "Xong": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xong"
+          }
+        }
+      }
+    },
+    "Xoá": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá"
+          }
+        }
+      }
+    },
+    "Xoá %lld mục": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %lld items"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá %lld mục"
+          }
+        }
+      }
+    },
+    "Xoá %lld mục đã tải lên khỏi iPhone · giải phóng %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %lld uploaded items from iPhone · free %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá %lld mục đã tải lên khỏi iPhone · giải phóng %@"
+          }
+        }
+      }
+    },
+    "Xoá bản ghi trên máy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete recording from this phone"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá bản ghi trên máy"
+          }
+        }
+      }
+    },
+    "Xoá dữ liệu local? Phần chưa upload sẽ mất.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete local data? Anything not yet uploaded will be lost."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá dữ liệu local? Phần chưa upload sẽ mất."
+          }
+        }
+      }
+    },
+    "Xoá khỏi iPhone?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete from iPhone?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá khỏi iPhone?"
+          }
+        }
+      }
+    },
+    "Xoá tài khoản": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete account"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá tài khoản"
+          }
+        }
+      }
+    },
+    "Xoá tài khoản sẽ xoá vĩnh viễn toàn bộ video, ảnh và dữ liệu của bạn trên máy chủ, cùng các bản chưa tải lên trên máy này. Không thể khôi phục.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleting your account permanently deletes all your videos, photos and data on the server, plus anything on this phone not yet uploaded. This cannot be undone."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá tài khoản sẽ xoá vĩnh viễn toàn bộ video, ảnh và dữ liệu của bạn trên máy chủ, cùng các bản chưa tải lên trên máy này. Không thể khôi phục."
+          }
+        }
+      }
+    },
+    "Xoá vĩnh viễn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete permanently"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá vĩnh viễn"
+          }
+        }
+      }
+    },
+    "Xác nhận lần cuối": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final confirmation"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xác nhận lần cuối"
+          }
+        }
+      }
+    },
+    "Yêu cầu %@ · Camera %lld×%lld khoá %lld fps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requested %@ · Camera %lld×%lld locked %lld fps"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yêu cầu %@ · Camera %lld×%lld khoá %lld fps"
+          }
+        }
+      }
+    },
+    "app ra nền": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "app went to the background"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "app ra nền"
+          }
+        }
+      }
+    },
+    "bản gốc đang nằm trên iCloud (máy chỉ giữ bản thu nhỏ) — xoá nó cũng không giải phóng nhiều dung lượng; mở trong app Ảnh để tải về máy nếu vẫn muốn tải lên": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the original is in iCloud (the phone keeps only a small version) — deleting it won't free much space; open it in Photos to download it if you still want to upload it"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bản gốc đang nằm trên iCloud (máy chỉ giữ bản thu nhỏ) — xoá nó cũng không giải phóng nhiều dung lượng; mở trong app Ảnh để tải về máy nếu vẫn muốn tải lên"
+          }
+        }
+      }
+    },
+    "camera đang bị ứng dụng khác dùng": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the camera is in use by another app"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera đang bị ứng dụng khác dùng"
+          }
+        }
+      }
+    },
+    "còn ~%lld giây": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~%lld sec left"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "còn ~%lld giây"
+          }
+        }
+      }
+    },
+    "còn ~%lld giờ %lld phút": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~%lld h %lld min left"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "còn ~%lld giờ %lld phút"
+          }
+        }
+      }
+    },
+    "còn ~%lld phút": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~%lld min left"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "còn ~%lld phút"
+          }
+        }
+      }
+    },
+    "cần trống thêm %@ để chép ảnh tạm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "need %@ more free space for a temporary copy"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cần trống thêm %@ để chép ảnh tạm"
+          }
+        }
+      }
+    },
+    "file segment không còn trên máy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "segment file is no longer on the phone"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file segment không còn trên máy"
+          }
+        }
+      }
+    },
+    "hệ thống quá tải/nóng": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "system overloaded/hot"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hệ thống quá tải/nóng"
+          }
+        }
+      }
+    },
+    "không rõ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unknown"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "không rõ"
+          }
+        }
+      }
+    },
+    "không đọc lại được file gốc (đã bị xoá hoặc chỉnh sửa?)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "could not re-read the original (deleted or edited?)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "không đọc lại được file gốc (đã bị xoá hoặc chỉnh sửa?)"
+          }
+        }
+      }
+    },
+    "không đọc được file gốc trong Thư viện": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "could not read the original in Photos"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "không đọc được file gốc trong Thư viện"
+          }
+        }
+      }
+    },
+    "micro đang bị ứng dụng khác dùng (cuộc gọi?)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the microphone is in use by another app (a call?)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "micro đang bị ứng dụng khác dùng (cuộc gọi?)"
+          }
+        }
+      }
+    },
+    "mạng: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "network: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mạng: %@"
+          }
+        }
+      }
+    },
+    "nhiều app foreground": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "multiple apps in the foreground"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nhiều app foreground"
+          }
+        }
+      }
+    },
+    "server chưa xác nhận: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "server has not confirmed: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "server chưa xác nhận: %@"
+          }
+        }
+      }
+    },
+    "server không trả về địa chỉ upload": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "server returned no upload address"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "server không trả về địa chỉ upload"
+          }
+        }
+      }
+    },
+    "sắp xong": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "almost done"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sắp xong"
+          }
+        }
+      }
+    },
+    "thiếu %lldp%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "below %lldp%lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "thiếu %lldp%lld"
+          }
+        }
+      }
+    },
+    "· %@": {
+      "shouldTranslate": false
+    },
+    "Âm thanh bị gián đoạn (cuộc gọi?), đã dừng an toàn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio interrupted (a call?), recording stopped safely"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Âm thanh bị gián đoạn (cuộc gọi?), đã dừng an toàn"
+          }
+        }
+      }
+    },
+    "Đang chia & gửi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splitting & sending"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang chia & gửi"
+          }
+        }
+      }
+    },
+    "Đang chuẩn bị": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang chuẩn bị"
+          }
+        }
+      }
+    },
+    "Đang chờ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pending"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang chờ"
+          }
+        }
+      }
+    },
+    "Đang có quá nhiều phiên quay chưa kết thúc": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many recording sessions are still open"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang có quá nhiều phiên quay chưa kết thúc"
+          }
+        }
+      }
+    },
+    "Đang cấu hình camera…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configuring camera…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang cấu hình camera…"
+          }
+        }
+      }
+    },
+    "Đang dừng": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopping"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang dừng"
+          }
+        }
+      }
+    },
+    "Đang dừng…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopping…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang dừng…"
+          }
+        }
+      }
+    },
+    "Đang gửi phần cuối": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending last parts"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang gửi phần cuối"
+          }
+        }
+      }
+    },
+    "Đang khởi động…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang khởi động…"
+          }
+        }
+      }
+    },
+    "Đang kiểm tra mạng": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking network"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang kiểm tra mạng"
+          }
+        }
+      }
+    },
+    "Đang quay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang quay"
+          }
+        }
+      }
+    },
+    "Đang quay, chưa có segment để xem": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording, no segment to play yet"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang quay, chưa có segment để xem"
+          }
+        }
+      }
+    },
+    "Đang tạo phiên": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creating session"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tạo phiên"
+          }
+        }
+      }
+    },
+    "Đang tạo…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creating…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tạo…"
+          }
+        }
+      }
+    },
+    "Đang tải về để lưu… %lld%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading to save… %lld%%"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tải về để lưu… %lld%%"
+          }
+        }
+      }
+    },
+    "Đang tải về… %lld%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading… %lld%%"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tải về… %lld%%"
+          }
+        }
+      }
+    },
+    "Đang upload": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uploading"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang upload"
+          }
+        }
+      }
+    },
+    "Đang xoá tài khoản": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleting account"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang xoá tài khoản"
+          }
+        }
+      }
+    },
+    "Đang xoá tài khoản…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleting account…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang xoá tài khoản…"
+          }
+        }
+      }
+    },
+    "Đang đăng nhập…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signing in…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang đăng nhập…"
+          }
+        }
+      }
+    },
+    "Điều khoản sử dụng": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terms of Use"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điều khoản sử dụng"
+          }
+        }
+      }
+    },
+    "Đã có tài khoản? **Đăng nhập**": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Have an account? **Sign in**"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã có tài khoản? **Đăng nhập**"
+          }
+        }
+      }
+    },
+    "Đã huỷ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelled"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã huỷ"
+          }
+        }
+      }
+    },
+    "Đã huỷ tải về.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download cancelled."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã huỷ tải về."
+          }
+        }
+      }
+    },
+    "Đã hết dung lượng. Xoá bớt video trong Thư viện để quay hoặc tải lên tiếp.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storage is full. Delete some videos in the Library to keep recording or uploading."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã hết dung lượng. Xoá bớt video trong Thư viện để quay hoặc tải lên tiếp."
+          }
+        }
+      }
+    },
+    "Đã lưu vào app Ảnh ✓": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved to Photos ✓"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã lưu vào app Ảnh ✓"
+          }
+        }
+      }
+    },
+    "Đã tải lên hết": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All uploaded"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã tải lên hết"
+          }
+        }
+      }
+    },
+    "Đã tải lên · đã xoá khỏi máy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uploaded · deleted from phone"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã tải lên · đã xoá khỏi máy"
+          }
+        }
+      }
+    },
+    "Đã tải lên ✓": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uploaded ✓"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã tải lên ✓"
+          }
+        }
+      }
+    },
+    "Đóng": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đóng"
+          }
+        }
+      }
+    },
+    "Đăng ký tài khoản mới đang tạm đóng": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New sign-ups are temporarily closed"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng ký tài khoản mới đang tạm đóng"
+          }
+        }
+      }
+    },
+    "Đăng nhập": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng nhập"
+          }
+        }
+      }
+    },
+    "Đăng nhập để quay và lưu video riêng tư trên đám mây": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to record and keep private videos in the cloud"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng nhập để quay và lưu video riêng tư trên đám mây"
+          }
+        }
+      }
+    },
+    "Đăng xuất": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng xuất"
+          }
+        }
+      }
+    },
+    "Đăng xuất? Segment chưa upload vẫn ở trên máy và sẽ tiếp tục sau khi đăng nhập lại.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out? Segments not yet uploaded stay on the phone and resume after you sign in again."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng xuất? Segment chưa upload vẫn ở trên máy và sẽ tiếp tục sau khi đăng nhập lại."
+          }
+        }
+      }
+    },
+    "đang tính thời gian…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "estimating time…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "đang tính thời gian…"
+          }
+        }
+      }
+    },
+    "đọc phần %lld lỗi: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "reading part %lld failed: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "đọc phần %lld lỗi: %@"
+          }
+        }
+      }
+    },
+    "Ẩn mật khẩu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide password"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn mật khẩu"
+          }
+        }
+      }
+    },
+    "Ẩn thông số kỹ thuật": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide technical details"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn thông số kỹ thuật"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

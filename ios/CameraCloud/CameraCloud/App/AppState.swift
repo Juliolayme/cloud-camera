@@ -69,7 +69,7 @@ final class AppState: ObservableObject {
     /// Delete the account on the server (all videos/photos there), then wipe this account's local
     /// recordings and pending uploads (they could never be uploaded again) and return to sign-in.
     func deleteAccount() async throws {
-        if recorder.isRecording { recorder.stop(reason: "Đang xoá tài khoản") }
+        if recorder.isRecording { recorder.stop(reason: String(localized: "Đang xoá tài khoản")) }
         try await auth.deleteAccount()
         uploadService.cancelAll()
         for r in store.ownedRecordings() {   // this account's only — other accounts on this phone keep theirs

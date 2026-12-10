@@ -21,7 +21,7 @@ struct RecordingDetailView: View {
     var body: some View {
         List {
             if let player {
-                Section { VideoPlayer(player: player).frame(height: 240).listRowInsets(EdgeInsets()) }
+                Section { PlayerView(player: player).frame(height: 260).listRowInsets(EdgeInsets()) }
             } else if let p = playback, p.type == "none" {
                 Section { Text(p.live ? "Đang quay, chưa có segment để xem" : "Chưa có bản để xem").foregroundStyle(.secondary) }
             }
@@ -33,7 +33,7 @@ struct RecordingDetailView: View {
                     if let e = local.error { row("Ghi chú", e) }
                     let done = segments.filter { $0.state.isDone }.count
                     let failed = segments.filter { $0.state == .failed }
-                    row("Segment", "\(done)/\(segments.count) đã xác nhận · chờ \(Fmt.bytes(segments.filter { $0.state.isPending }.reduce(0) { $0 + $1.size }))")
+                    row("Segment", String(localized: "\(done)/\(segments.count) đã xác nhận · chờ \(Fmt.bytes(segments.filter { $0.state.isPending }.reduce(0) { $0 + $1.size }))"))
                     if !failed.isEmpty {
                         Text("Lỗi: " + failed.map { "#\($0.seq) \($0.lastError ?? "")" }.joined(separator: "; ")).font(.caption).foregroundStyle(.red)
                         Button("Thử upload lại") { app.uploadService.retryFailed(recordingLocalId: local.localId) }
@@ -45,11 +45,11 @@ struct RecordingDetailView: View {
                     row("Trạng thái", d.recording.status)
                     row("Kiểm định", d.recording.validationStatus ?? "-")
                     if let v = d.recording.validationReport?.video {
-                        row("Kết quả", "\(v.width ?? 0)×\(v.height ?? 0) \(v.codec ?? "") · đo \(String(format: "%.2f", v.measuredFps ?? 0)) fps")
+                        row("Kết quả", String(localized: "\(v.width ?? 0)×\(v.height ?? 0) \(v.codec ?? "") · đo \(String(format: "%.2f", v.measuredFps ?? 0)) fps"))
                     }
                     if let r = d.recording.validationReport?.reasons, !r.isEmpty { row("Lý do", r.joined(separator: "; ")) }
                     row("Kích thước", d.recording.fileSize.map(Fmt.bytes) ?? "-")
-                    if let p = d.progress { row("Segment xác nhận", "\(p.verified) (liên tục \(p.contiguous))\(p.missing.isEmpty ? "" : " · thiếu \(p.missing.prefix(10).map(String.init).joined(separator: ","))")") }
+                    if let p = d.progress { row("Segment xác nhận", String(localized: "\(p.verified) (liên tục \(p.contiguous))") + (p.missing.isEmpty ? "" : String(localized: " · thiếu \(p.missing.prefix(10).map(String.init).joined(separator: ","))"))) }
                     if let e = d.recording.errorMessage { row("Lỗi", e) }
                     // A server session the phone no longer drives (lost local row, crash between create and save,
                     // another install) still counts toward TOO_MANY_ACTIVE; without this the user is stuck.
@@ -60,6 +60,9 @@ struct RecordingDetailView: View {
                             }
                     }
                 }
+            }
+            if let d = detail, let serverId, ["completed", "validating", "validated"].contains(d.recording.status) {
+                SaveShareSection(recordingId: serverId, mimeType: d.recording.mimeType, sizeBytes: d.recording.fileSize)
             }
             if let error { Section { Text(error).foregroundStyle(.red).font(.footnote) } }
             Section {
@@ -77,7 +80,7 @@ struct RecordingDetailView: View {
         .onDisappear { player?.pause() }
     }
 
-    private func row(_ k: String, _ v: String) -> some View {
+    private func row(_ k: LocalizedStringKey, _ v: String) -> some View {
         HStack(alignment: .top) { Text(k).foregroundStyle(.secondary); Spacer(); Text(v).multilineTextAlignment(.trailing) }.font(.footnote)
     }
 
@@ -103,7 +106,7 @@ struct RecordingDetailView: View {
         if let l = local { await app.recovery.abort(l); local = app.store.recording(l.localId) }
         else {
             do { _ = try await app.api.abort(recordingId: serverId) }
-            catch { self.error = "Không huỷ được: \(error.localizedDescription)" }
+            catch { self.error = String(localized: "Không huỷ được: \(error.localizedDescription)") }
         }
         busy = false
         await load()

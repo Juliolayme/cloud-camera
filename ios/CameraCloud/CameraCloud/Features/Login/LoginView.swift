@@ -142,7 +142,8 @@ struct LoginView: View {
 
     private var termsNote: some View {
         let base = AppState.shared.serverURL
-        let md = "Khi tạo tài khoản, bạn đồng ý với [Điều khoản](\(base.appendingPathComponent("terms").absoluteString)) và [Chính sách quyền riêng tư](\(base.appendingPathComponent("privacy").absoluteString))."
+        let terms = base.appendingPathComponent("terms").absoluteString, privacy = base.appendingPathComponent("privacy").absoluteString
+        let md = String(localized: "Khi tạo tài khoản, bạn đồng ý với [Điều khoản](\(terms)) và [Chính sách quyền riêng tư](\(privacy)).")
         return Text((try? AttributedString(markdown: md)) ?? AttributedString(md))
             .font(.caption2).foregroundStyle(.white.opacity(0.5)).tint(Self.brand)
             .multilineTextAlignment(.center)

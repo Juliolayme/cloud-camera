@@ -134,7 +134,7 @@ final class FileUploadService: ObservableObject {
         var assets: [PHAsset] = []
         fetched.enumerateObjects { a, _, _ in assets.append(a) }
         if assets.count < assetIds.count {
-            lastError = "\(assetIds.count - assets.count) mục không đọc được — app cần quyền \"Toàn bộ ảnh\" (Cài đặt › Camera Cloud › Ảnh)."
+            lastError = String(localized: "\(assetIds.count - assets.count) mục không đọc được — app cần quyền \"Toàn bộ ảnh\" (Cài đặt › Camera Cloud › Ảnh).")
         }
         for a in assets {
             let busy = items.contains { $0.assetId == a.localIdentifier && ![.failed, .aborted].contains($0.state) && !$0.assetDeleted }
@@ -148,7 +148,7 @@ final class FileUploadService: ObservableObject {
         let resources = PHAssetResource.assetResources(for: asset)
         let primary: PHAssetResourceType = asset.mediaType == .video ? .video : .photo
         guard let resource = resources.first(where: { $0.type == primary }) ?? resources.first else {
-            lastError = "Không tìm thấy dữ liệu gốc của mục đã chọn"; return
+            lastError = String(localized: "Không tìm thấy dữ liệu gốc của mục đã chọn"); return
         }
         let name = resource.originalFilename
         let mime = UTType(resource.uniformTypeIdentifier)?.preferredMIMEType ?? "application/octet-stream"
@@ -162,7 +162,7 @@ final class FileUploadService: ObservableObject {
             return
         }
         let size = FileLayout.fileSize(source)
-        guard size > 0 else { lastError = "\(name): file rỗng hoặc không đọc được"; return }
+        guard size > 0 else { lastError = String(localized: "\(name): file rỗng hoặc không đọc được"); return }
 
         var rec = LocalRecording(localId: localId, serverId: nil, state: .creating, createdAt: Date(), width: asset.pixelWidth, height: asset.pixelHeight,
                                  requestedFps: 0, bitrate: 0, segmentIntervalSec: 0, segmentCount: nil, durationMs: Int64(asset.duration * 1000),
@@ -185,7 +185,7 @@ final class FileUploadService: ObservableObject {
             store.delete(recording: localId)
             try? FileManager.default.removeItem(at: FileLayout.recordingDir(localId))
             sources[localId] = nil; keepAlive[localId] = nil
-            lastError = "\(name): không tạo được phiên tải lên — \(error.localizedDescription)"
+            lastError = String(localized: "\(name): không tạo được phiên tải lên — \(error.localizedDescription)")
         }
     }
 
@@ -195,9 +195,9 @@ final class FileUploadService: ObservableObject {
         case inCloud, unreadable, noSpace(Int64)
         var errorDescription: String? {
             switch self {
-            case .inCloud: return "bản gốc đang nằm trên iCloud (máy chỉ giữ bản thu nhỏ) — xoá nó cũng không giải phóng nhiều dung lượng; mở trong app Ảnh để tải về máy nếu vẫn muốn tải lên"
-            case .unreadable: return "không đọc được file gốc trong Thư viện"
-            case let .noSpace(n): return "cần trống thêm \(Fmt.bytes(n)) để chép ảnh tạm"
+            case .inCloud: return String(localized: "bản gốc đang nằm trên iCloud (máy chỉ giữ bản thu nhỏ) — xoá nó cũng không giải phóng nhiều dung lượng; mở trong app Ảnh để tải về máy nếu vẫn muốn tải lên")
+            case .unreadable: return String(localized: "không đọc được file gốc trong Thư viện")
+            case let .noSpace(n): return String(localized: "cần trống thêm \(Fmt.bytes(n)) để chép ảnh tạm")
             }
         }
     }
@@ -273,7 +273,7 @@ final class FileUploadService: ObservableObject {
             defer { producing.remove(localId) }
             guard let first = store.recording(localId), first.state == .recording else { return }
             guard let src = await resolveSource(first) else {
-                failRecording(localId, "không đọc lại được file gốc (đã bị xoá hoặc chỉnh sửa?)"); return
+                failRecording(localId, String(localized: "không đọc lại được file gốc (đã bị xoá hoặc chỉnh sửa?)")); return
             }
             while true {
                 guard var r = store.recording(localId), r.state == .recording, let total = r.totalBytes else { return }
@@ -283,12 +283,12 @@ final class FileUploadService: ObservableObject {
                 let pending = store.segments(of: localId).filter { $0.state.isPending }.count
                 if pending >= Self.maxBufferedChunks { return }   // wait for uploads; tick() calls us again
                 if DiskSpace.available() < Int64(chunk.length) + Self.diskReserveBytes {
-                    lastError = "Máy gần hết dung lượng — tạm dừng chia file, chờ upload giải phóng chỗ"
+                    lastError = String(localized: "Máy gần hết dung lượng — tạm dừng chia file, chờ upload giải phóng chỗ")
                     return
                 }
                 let dest = FileLayout.recordingDir(localId).appendingPathComponent(String(format: "chunk-%05d.bin", chunk.seq))
                 do { try await writeChunk(from: src, chunk, to: dest) }
-                catch { failRecording(localId, "đọc phần \(chunk.seq) lỗi: \(error.localizedDescription)"); return }
+                catch { failRecording(localId, String(localized: "đọc phần \(chunk.seq) lỗi: \(error.localizedDescription)")); return }
                 uploads.enqueue(ClosedSegment(seq: chunk.seq, kind: "media", fileURL: dest, size: Int64(chunk.length), durationMs: 0, ptsStartMs: nil, ptsEndMs: nil),
                                 recordingLocalId: localId)
                 r.producedBytes = chunk.offset + Int64(chunk.length)
@@ -359,7 +359,7 @@ final class FileUploadService: ObservableObject {
         } catch {
             let ns = error as NSError
             if !(ns.domain == PHPhotosErrorDomain && ns.code == PHPhotosError.userCancelled.rawValue) {
-                lastError = "Không xoá được khỏi Thư viện: \(error.localizedDescription)"
+                lastError = String(localized: "Không xoá được khỏi Thư viện: \(error.localizedDescription)")
             }
         }
         // Mark whatever is really gone now (deleted here, or earlier by the user).

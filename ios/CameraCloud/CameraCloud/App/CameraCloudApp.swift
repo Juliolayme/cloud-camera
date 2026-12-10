@@ -23,7 +23,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UIDevice.current.isBatteryMonitoringEnabled = true
+        OrientationTracker.shared.start()
         return true
+    }
+
+    /// Portrait everywhere; landscape only while a video is full screen (see OrientationLock).
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        OrientationLock.mask
     }
 
     /// iOS relaunched (or woke) us because background uploads finished. We must recreate the

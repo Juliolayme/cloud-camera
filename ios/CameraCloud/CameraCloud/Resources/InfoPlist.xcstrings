@@ -1,0 +1,82 @@
+{
+  "sourceLanguage": "vi",
+  "strings": {
+    "CFBundleDisplayName": {
+      "extractionState": "manual",
+      "shouldTranslate": false
+    },
+    "NSCameraUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app uses the camera to record videos and save them to your account. Video is recorded only when you tap Record."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng cần camera để quay video và lưu lên tài khoản của bạn. Video chỉ được quay khi bạn bấm nút Quay."
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app uses the microphone to record sound with your videos. You can turn audio off in Settings."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng cần micro để ghi âm thanh cùng video. Bạn có thể tắt âm thanh trong Cài đặt."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app saves videos and photos you download from the server to the Photos app, only when you tap Save to Photos."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng lưu video/ảnh bạn tải về từ máy chủ vào app Ảnh, chỉ khi bạn bấm Lưu về Ảnh."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app reads the photos and videos you choose so it can upload them to the server. Only after the server has received them in full, and you agree, does the app delete them from your iPhone to free up space."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng đọc ảnh/video bạn chọn để tải lên máy chủ. Chỉ khi máy chủ đã nhận đủ và bạn đồng ý, ứng dụng mới xoá chúng khỏi iPhone để giải phóng dung lượng."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

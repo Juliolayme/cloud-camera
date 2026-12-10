@@ -82,6 +82,18 @@ struct SettingsView: View {
                 } header: { Text("Xoá tài khoản") } footer: {
                     Text("Tài khoản, mọi video, ảnh, ảnh thu nhỏ và thiết bị đăng nhập bị xoá ngay trên máy chủ.")
                 }
+                Section {
+                    // iOS keeps the per-app language in Settings › Camera Cloud › Language.
+                    Button {
+                        if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+                    } label: {
+                        LabeledContent("Ngôn ngữ", value: Self.currentLanguageName)
+                    }
+                    .tint(.primary)
+                    .accessibilityIdentifier("settings.language")
+                } header: { Text("Ngôn ngữ") } footer: {
+                    Text("Mở Cài đặt iPhone › Camera Cloud › Ngôn ngữ để chọn Tiếng Việt hoặc English.")
+                }
                 Section("Về ứng dụng") {
                     Link("Chính sách quyền riêng tư", destination: app.serverURL.appendingPathComponent("privacy"))
                     Link("Điều khoản sử dụng", destination: app.serverURL.appendingPathComponent("terms"))
@@ -91,6 +103,11 @@ struct SettingsView: View {
             .navigationTitle("Cài đặt")
             .onAppear { Task { me = try? await app.api.me() } }
         }
+    }
+
+    static var currentLanguageName: String {
+        let code = Bundle.main.preferredLocalizations.first ?? "vi"
+        return Locale(identifier: code).localizedString(forLanguageCode: code)?.capitalized ?? code
     }
 
     @ViewBuilder private func storageRow(_ st: MeResponse.Storage) -> some View {
@@ -110,14 +127,14 @@ struct SettingsView: View {
 
     private func deleteAccount() {
         guard typedName.trimmingCharacters(in: .whitespaces) == app.session?.user.username else {
-            deleteError = "Tên đăng nhập không khớp, tài khoản chưa bị xoá."
+            deleteError = String(localized: "Tên đăng nhập không khớp, tài khoản chưa bị xoá.")
             return
         }
         deleting = true
         deleteError = nil
         Task {
             defer { deleting = false }
-            do { try await app.deleteAccount() } catch { deleteError = "Chưa xoá được: \(error.localizedDescription)" }
+            do { try await app.deleteAccount() } catch { deleteError = String(localized: "Chưa xoá được: \(error.localizedDescription)") }
         }
     }
 }

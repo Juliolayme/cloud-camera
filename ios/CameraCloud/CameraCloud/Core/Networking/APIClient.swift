@@ -9,11 +9,31 @@ enum APIError: Error, LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case let .http(status, code, message): return "\(message) (\(code), HTTP \(status))"
-        case let .network(e): return "Lỗi mạng: \(e.localizedDescription)"
-        case let .decoding(e): return "Phản hồi không hợp lệ: \(e.localizedDescription)"
-        case .unauthenticated: return "Phiên đăng nhập hết hạn"
-        case .invalidResponse: return "Phản hồi không hợp lệ"
+        case let .http(status, code, message):
+            if let friendly = Self.friendly(code) { return "\(friendly) (\(code))" }
+            return "\(message) (\(code), HTTP \(status))"
+        case let .network(e): return String(localized: "Lỗi mạng: \(e.localizedDescription)")
+        case let .decoding(e): return String(localized: "Phản hồi không hợp lệ: \(e.localizedDescription)")
+        case .unauthenticated: return String(localized: "Phiên đăng nhập hết hạn")
+        case .invalidResponse: return String(localized: "Phản hồi không hợp lệ")
+        }
+    }
+
+    /// Server messages are English; show the common ones in the app's language. The code stays in the text
+    /// (callers match on it, e.g. TOO_MANY_ACTIVE).
+    static func friendly(_ code: String) -> String? {
+        switch code {
+        case "BAD_CREDENTIALS": return String(localized: "Sai tên đăng nhập hoặc mật khẩu")
+        case "USERNAME_TAKEN": return String(localized: "Tên đăng nhập này đã có người dùng")
+        case "BAD_USERNAME": return String(localized: "Tên đăng nhập không hợp lệ")
+        case "WEAK_PASSWORD": return String(localized: "Mật khẩu quá ngắn hoặc quá yếu")
+        case "RATE_LIMITED": return String(localized: "Thử quá nhiều lần, vui lòng đợi một lát")
+        case "REGISTRATION_CLOSED": return String(localized: "Đăng ký tài khoản mới đang tạm đóng")
+        case "DEVICE_REVOKED": return String(localized: "Thiết bị này đã bị quản trị viên thu hồi")
+        case "DEVICE_OWNED": return String(localized: "Thiết bị này đang gắn với tài khoản khác")
+        case "STORAGE_FULL": return String(localized: "Máy chủ đã hết dung lượng")
+        case "TOO_MANY_ACTIVE": return String(localized: "Đang có quá nhiều phiên quay chưa kết thúc")
+        default: return nil
         }
     }
 
@@ -103,6 +123,34 @@ final class APIClient {
         try await send("POST", "/api/v1/devices/revoke", body: ["deviceId": id])
     }
 
+    /// Downloads a finished recording or library file (`/api/recordings/:id/download`) to a temporary file named
+    /// like the original. Follows the S3 redirect; refreshes the token once on 401. Caller deletes the file.
+    func download(recordingId: String, progress: @escaping @Sendable (Double) -> Void, retryOn401: Bool = true) async throws -> URL {
+        var req = URLRequest(url: baseURL.appendingPathComponent("/api/recordings/\(recordingId)/download"))
+        guard let token = tokenProvider?.currentAccessToken() else { throw APIError.unauthenticated }
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let (tmp, response): (URL, URLResponse)
+        do { (tmp, response) = try await DownloadRunner.run(req, progress: progress) } catch { throw APIError.network(error) }
+        guard let http = response as? HTTPURLResponse else { throw APIError.invalidResponse }
+        if http.statusCode == 401, retryOn401 {
+            try? FileManager.default.removeItem(at: tmp)
+            guard await refreshOnce() != nil else { throw APIError.unauthenticated }
+            return try await download(recordingId: recordingId, progress: progress, retryOn401: false)
+        }
+        guard (200..<300).contains(http.statusCode) else {
+            let data = (try? Data(contentsOf: tmp)) ?? Data()
+            try? FileManager.default.removeItem(at: tmp)
+            let err = try? decoder.decode(APIErrorBody.self, from: data)
+            throw APIError.http(status: http.statusCode, code: err?.code ?? "HTTP_\(http.statusCode)", message: err?.error ?? "HTTP \(http.statusCode)")
+        }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("downloads/\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let name = http.suggestedFilename.flatMap { $0.isEmpty ? nil : $0 } ?? "recording-\(recordingId).mp4"
+        let dest = dir.appendingPathComponent(name)
+        try FileManager.default.moveItem(at: tmp, to: dest)
+        return dest
+    }
+
     struct Empty: Codable {}
 
     // MARK: - core
@@ -148,5 +196,51 @@ final class APIClient {
         let v = await t.value
         refreshTask = nil
         return v
+    }
+}
+
+/// One download task with progress. The file is moved out of URLSession's temporary location inside
+/// `didFinishDownloadingTo` (it is deleted right after that callback returns).
+private final class DownloadRunner: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    private let onProgress: @Sendable (Double) -> Void
+    private var continuation: CheckedContinuation<(URL, URLResponse), Error>?
+    private var saved: URL?
+    private var moveError: Error?
+
+    private init(_ onProgress: @escaping @Sendable (Double) -> Void) { self.onProgress = onProgress }
+
+    static func run(_ req: URLRequest, progress: @escaping @Sendable (Double) -> Void) async throws -> (URL, URLResponse) {
+        let runner = DownloadRunner(progress)
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 60
+        cfg.timeoutIntervalForResource = 6 * 3600   // multi-GB files over a slow link
+        let session = URLSession(configuration: cfg, delegate: runner, delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+        let task = session.downloadTask(with: req)
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { cont in
+                runner.continuation = cont
+                task.resume()
+            }
+        } onCancel: { task.cancel() }
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
+                    totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+        guard totalBytesExpectedToWrite > 0 else { return }
+        onProgress(Double(totalBytesWritten) / Double(totalBytesExpectedToWrite))
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+        let dest = FileManager.default.temporaryDirectory.appendingPathComponent("dl-\(UUID().uuidString)")
+        do { try FileManager.default.moveItem(at: location, to: dest); saved = dest } catch { moveError = error }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        guard let cont = continuation else { return }
+        continuation = nil
+        if let error = error ?? moveError { cont.resume(throwing: error); return }
+        guard let saved, let response = task.response else { cont.resume(throwing: URLError(.badServerResponse)); return }
+        cont.resume(returning: (saved, response))
     }
 }

@@ -13,6 +13,7 @@ struct CameraView: View {
     @State private var permissionDenied = false
     @State private var configuring = false
     @State private var showLog = false
+    @AppStorage("camera.hudDetailed") private var hudDetailed = false
 
     init() {
         let a = AppState.shared
@@ -45,13 +46,15 @@ struct CameraView: View {
             if let msg, recorder.phase == .recording { recorder.stop(reason: msg) }
         }
         .onChange(of: scenePhase) { phase in
-            if phase != .active, recorder.phase == .recording { recorder.stop(reason: "App ra nền, đã dừng an toàn") }
+            if phase != .active, recorder.phase == .recording { recorder.stop(reason: String(localized: "App ra nền, đã dừng an toàn")) }
             if phase == .active, !camera.isRunning, !permissionDenied { camera.start() }
         }
         .sheet(isPresented: $showLog) { LogView() }
     }
 
-    // MARK: HUD (spec §5: show what was *requested*, *locked*, *measured*, *written*)
+    // MARK: HUD
+    // Compact by default (time, quality, what is waiting to upload); tap for the technical numbers
+    // (spec §5: requested / locked / measured / written).
 
     private var hud: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -59,27 +62,57 @@ struct CameraView: View {
                 if recorder.phase == .recording { Circle().fill(.red).frame(width: 10, height: 10) }
                 Text(recorder.phase == .recording ? "REC \(Fmt.duration(ms: recorder.hud.elapsedMs))" : (recorder.phase == .stopping ? "Đang dừng…" : "Sẵn sàng"))
                     .font(.headline.monospacedDigit())
-                if let sel = camera.selected, !sel.meetsRequest {
-                    Text("thiếu \(sel.requested.height)p\(sel.requested.fps)").font(.caption2).padding(3).background(.orange.opacity(0.8)).cornerRadius(4)
+                if let sel = camera.selected {
+                    Text("\(sel.format.height)p · \(sel.achievedFps) fps").font(.caption.weight(.semibold))
+                        .padding(.horizontal, 6).padding(.vertical, 2).background(.white.opacity(0.18)).cornerRadius(4)
+                    if !sel.meetsRequest {
+                        Text("thiếu \(sel.requested.height)p\(sel.requested.fps)").font(.caption2).padding(3).background(.orange.opacity(0.8)).cornerRadius(4)
+                    }
+                } else {
+                    Text(configuring ? "Đang cấu hình camera…" : "Chưa có camera").font(.caption)
+                }
+                Image(systemName: hudDetailed ? "chevron.up" : "info.circle").font(.caption).foregroundStyle(.white.opacity(0.7))
+            }
+            if uploads.pendingBytes > 0 || recorder.phase == .recording {
+                HStack(spacing: 6) {
+                    Image(systemName: "icloud.and.arrow.up")
+                    Text(uploads.pendingBytes > 0 ? "Chờ tải lên \(Fmt.bytes(uploads.pendingBytes))" : "Đã tải lên hết")
+                    Text("· \(networkLabel)")
+                    if uploads.pendingBytes > 0, uploads.uploadMbps > 0 { Text("· \(Fmt.mbps(uploads.uploadMbps * 1_000_000))") }
                 }
             }
-            if let sel = camera.selected {
-                Text("Yêu cầu \(settings.quality.rawValue) · Camera \(sel.format.width)×\(sel.format.height) khoá \(sel.achievedFps) fps")
-                Text(String(format: "Capture %.1f fps · Writer %.1f fps · rớt %d", camera.measuredFps, recorder.hud.writerFps, recorder.hud.droppedFrames))
-            } else {
-                Text(configuring ? "Đang cấu hình camera…" : "Chưa có camera")
-            }
-            Text("Segment \(recorder.hud.segments) · chờ \(Fmt.bytes(uploads.pendingBytes)) (\(uploads.pendingCount)) · up \(Fmt.mbps(uploads.uploadMbps * 1_000_000)) · \(uploads.network)")
-            if recorder.phase == .recording {
-                Text("Tạo \(Fmt.mbps(recorder.hud.generationMbps * 1_000_000)) · áp lực: \(recorder.hud.pressure.rawValue)")
-                    .foregroundStyle(recorder.hud.pressure == .ok ? .white : .orange)
-            }
+            if hudDetailed { hudDetails }
         }
         .font(.caption.monospacedDigit())
         .foregroundStyle(.white)
         .padding(8)
         .background(.black.opacity(0.45))
         .cornerRadius(8)
+        .contentShape(Rectangle())
+        .onTapGesture { withAnimation(.easeOut(duration: 0.15)) { hudDetailed.toggle() } }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(hudDetailed ? "Ẩn thông số kỹ thuật" : "Hiện thông số kỹ thuật")
+    }
+
+    @ViewBuilder private var hudDetails: some View {
+        if let sel = camera.selected {
+            Text("Yêu cầu \(settings.quality.rawValue) · Camera \(sel.format.width)×\(sel.format.height) khoá \(sel.achievedFps) fps")
+            Text("Capture \(camera.measuredFps, specifier: "%.1f") fps · Writer \(recorder.hud.writerFps, specifier: "%.1f") fps · rớt \(recorder.hud.droppedFrames)")
+        }
+        Text("Segment \(recorder.hud.segments) · chờ \(Fmt.bytes(uploads.pendingBytes)) (\(uploads.pendingCount)) · up \(Fmt.mbps(uploads.uploadMbps * 1_000_000)) · \(uploads.network)")
+        if recorder.phase == .recording {
+            Text("Tạo \(Fmt.mbps(recorder.hud.generationMbps * 1_000_000)) · áp lực: \(recorder.hud.pressure.rawValue)")
+                .foregroundStyle(recorder.hud.pressure == .ok ? .white : .orange)
+        }
+    }
+
+    private var networkLabel: String {
+        switch uploads.network {
+        case "wifi": return "Wi‑Fi"
+        case "cellular": return String(localized: "Di động")
+        case "none": return String(localized: "Mất mạng")
+        default: return String(localized: "Đang kiểm tra mạng")
+        }
     }
 
     private func banner(_ text: String, color: Color) -> some View {
@@ -116,7 +149,7 @@ struct CameraView: View {
 
     private var permissionOverlay: some View {
         VStack(spacing: 12) {
-            Text("Cần quyền Camera\(settings.audioEnabled ? " và Micro" : "")").font(.headline)
+            Text(settings.audioEnabled ? "Cần quyền Camera và Micro" : "Cần quyền Camera").font(.headline)
             Text("Mở Cài đặt › Camera Cloud để cấp quyền.").font(.footnote)
             Button("Mở Cài đặt") { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
                 .buttonStyle(.borderedProminent)

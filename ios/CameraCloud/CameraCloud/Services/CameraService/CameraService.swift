@@ -74,12 +74,12 @@ final class CameraService: NSObject, ObservableObject {
 
     private static func describe(_ r: AVCaptureSession.InterruptionReason?) -> String {
         switch r {
-        case .videoDeviceNotAvailableInBackground: return "app ra nền"
-        case .audioDeviceInUseByAnotherClient: return "micro đang bị ứng dụng khác dùng (cuộc gọi?)"
-        case .videoDeviceInUseByAnotherClient: return "camera đang bị ứng dụng khác dùng"
-        case .videoDeviceNotAvailableWithMultipleForegroundApps: return "nhiều app foreground"
-        case .videoDeviceNotAvailableDueToSystemPressure: return "hệ thống quá tải/nóng"
-        default: return "không rõ"
+        case .videoDeviceNotAvailableInBackground: return String(localized: "app ra nền")
+        case .audioDeviceInUseByAnotherClient: return String(localized: "micro đang bị ứng dụng khác dùng (cuộc gọi?)")
+        case .videoDeviceInUseByAnotherClient: return String(localized: "camera đang bị ứng dụng khác dùng")
+        case .videoDeviceNotAvailableWithMultipleForegroundApps: return String(localized: "nhiều app foreground")
+        case .videoDeviceNotAvailableDueToSystemPressure: return String(localized: "hệ thống quá tải/nóng")
+        default: return String(localized: "không rõ")
         }
     }
 
@@ -154,6 +154,8 @@ final class CameraService: NSObject, ObservableObject {
         // Keep sensor-native (landscape) buffers; rotation is written as metadata by the writer (no per-frame cost).
         if let c = videoOutput.connection(with: .video) {
             if c.isVideoOrientationSupported { c.videoOrientation = .landscapeRight }
+            // Record what the lens sees (like the system Camera app); the preview layer still mirrors the selfie view.
+            if c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = false }
             if c.isVideoStabilizationSupported { c.preferredVideoStabilizationMode = .standard }
         }
 
@@ -207,10 +209,10 @@ final class CameraService: NSObject, ObservableObject {
         case noDevice, cannotAddInput, cannotAddOutput, noFormat
         var errorDescription: String? {
             switch self {
-            case .noDevice: return "Không tìm thấy camera"
-            case .cannotAddInput: return "Không thêm được input camera"
-            case .cannotAddOutput: return "Không thêm được output"
-            case .noFormat: return "Camera không có format phù hợp (1080p/720p)"
+            case .noDevice: return String(localized: "Không tìm thấy camera")
+            case .cannotAddInput: return String(localized: "Không thêm được input camera")
+            case .cannotAddOutput: return String(localized: "Không thêm được output")
+            case .noFormat: return String(localized: "Camera không có format phù hợp (1080p/720p)")
             }
         }
     }

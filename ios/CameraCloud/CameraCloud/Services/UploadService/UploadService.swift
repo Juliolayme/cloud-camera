@@ -213,7 +213,7 @@ final class UploadService: NSObject, ObservableObject {
                         return
                     }
                     if fileMissing {
-                        self.queue.async { self.markFailed(s, "file segment không còn trên máy", permanent: true) }
+                        self.queue.async { self.markFailed(s, String(localized: "file segment không còn trên máy"), permanent: true) }
                         return
                     }
                     target = res.upload
@@ -221,7 +221,7 @@ final class UploadService: NSObject, ObservableObject {
                     target = UploadTargetDTO(url: s.uploadURL!, method: s.uploadMethod ?? "PUT", headers: s.uploadHeaders, expiresAt: Fmt.iso.string(from: s.uploadExpiresAt ?? Date()))
                 }
                 guard let t = target, let url = URL(string: t.url, relativeTo: self.api.baseURL)?.absoluteURL else {
-                    self.queue.async { self.markFailed(s, "server không trả về địa chỉ upload", permanent: false) }
+                    self.queue.async { self.markFailed(s, String(localized: "server không trả về địa chỉ upload"), permanent: false) }
                     return
                 }
                 var req = URLRequest(url: url)
@@ -265,7 +265,7 @@ final class UploadService: NSObject, ObservableObject {
                     if res.segment.status == "verified" || res.segment.status == "purged" {
                         self.markVerified(s, etag: res.segment.etag)
                     } else {
-                        self.markFailed(s, "server chưa xác nhận: \(res.segment.status)", permanent: false)
+                        self.markFailed(s, String(localized: "server chưa xác nhận: \(res.segment.status)"), permanent: false)
                     }
                 }
             } catch let e as APIError where e.code == "SIZE_MISMATCH" || e.code == "NOT_UPLOADED" {
@@ -435,7 +435,7 @@ extension UploadService: URLSessionDelegate, URLSessionTaskDelegate, URLSessionD
                 return
             }
             if let error {
-                self.markFailed(seg, "mạng: \(error.localizedDescription)", permanent: false)
+                self.markFailed(seg, String(localized: "mạng: \(error.localizedDescription)"), permanent: false)
                 return
             }
             let http = task.response as? HTTPURLResponse
