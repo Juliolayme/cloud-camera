@@ -114,6 +114,7 @@ struct SettingsView: View {
         if let q = st.quotaBytes, q > 0 {
             VStack(alignment: .leading, spacing: 6) {
                 LabeledContent("Dung lượng máy chủ", value: "\(Fmt.storageBytes(st.usedBytes)) / \(Fmt.storageBytes(q))")
+                    .accessibilityIdentifier("settings.storage")
                 ProgressView(value: Double(min(st.usedBytes, q)), total: Double(q))
                     .tint(st.usedBytes >= q * 9 / 10 ? .red : .accentColor)
                 if st.usedBytes >= q {
@@ -122,6 +123,7 @@ struct SettingsView: View {
             }
         } else {
             LabeledContent("Dung lượng máy chủ", value: Fmt.storageBytes(st.usedBytes))
+                .accessibilityIdentifier("settings.storage")
         }
     }
 

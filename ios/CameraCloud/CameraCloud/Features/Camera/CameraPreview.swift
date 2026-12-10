@@ -12,7 +12,9 @@ struct CameraPreview: UIViewRepresentable {
 
     func makeUIView(context: Context) -> PreviewView {
         let v = PreviewView()
-        v.previewLayer.session = session
+        // Attach the session on the next run-loop turn: doing it inside makeUIView re-enters SwiftUI's
+        // accessibility update (seen as an AttributeGraph abort when accessibility/UI testing is active).
+        DispatchQueue.main.async { [session] in v.previewLayer.session = session }
         v.previewLayer.videoGravity = .resizeAspectFill
         v.backgroundColor = .black
         return v
