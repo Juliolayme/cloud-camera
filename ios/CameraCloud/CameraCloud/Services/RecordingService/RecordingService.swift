@@ -227,14 +227,16 @@ final class RecordingService: ObservableObject {
     }
 
     /// Rotation written as track metadata (no per-frame cost). The capture connection delivers landscapeRight
-    /// buffers (upright with the home side on the right = UIDeviceOrientation.landscapeLeft) for both cameras,
-    /// and the front camera is not mirrored, so the same table applies to both.
+    /// buffers (upright with the home side on the right = UIDeviceOrientation.landscapeLeft) for both cameras.
+    /// The front camera is not mirrored and looks the other way, so its image's left/right sides point to the
+    /// opposite edges of the phone: landscape is the same as the back camera, but portrait turns the other way.
     nonisolated static func transform(for orientation: UIDeviceOrientation, position: CameraService.Position) -> CGAffineTransform {
+        let quarter: CGFloat = position == .front ? -.pi / 2 : .pi / 2
         switch orientation {
         case .landscapeLeft: return .identity
         case .landscapeRight: return CGAffineTransform(rotationAngle: .pi)
-        case .portraitUpsideDown: return CGAffineTransform(rotationAngle: -.pi / 2)
-        default: return CGAffineTransform(rotationAngle: .pi / 2)   // portrait
+        case .portraitUpsideDown: return CGAffineTransform(rotationAngle: -quarter)
+        default: return CGAffineTransform(rotationAngle: quarter)   // portrait
         }
     }
 }
