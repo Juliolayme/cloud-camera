@@ -90,7 +90,7 @@ export function insertSegmentRecording(
 
 /** (file mode) A photo/video from the phone's library, uploaded as byte chunks and joined as-is. */
 export function insertFileRecording(
-  input: { id: string; userId: string; deviceId: string; objectKey: string; mimeType: string; originalName: string; size: number; clientInfo?: Record<string, unknown> },
+  input: { id: string; userId: string; deviceId: string | null; objectKey: string; mimeType: string; originalName: string; size: number; clientInfo?: Record<string, unknown> },
   db: Database.Database = getDb(),
 ): RecordingRecord {
   db.prepare(

@@ -24,6 +24,7 @@ export default function RecordingPlayer({ id, isAdmin }: { id: string; isAdmin: 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
+  const [photoFallback, setPhotoFallback] = useState(false);
   const [engine, setEngine] = useState<"native" | "hls.js" | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<{ destroy: () => void } | null>(null);
@@ -96,13 +97,14 @@ export default function RecordingPlayer({ id, isAdmin }: { id: string; isAdmin: 
   const playable = !!play && play.type !== "none";
   const finished = !!rec && ["completed", "validating", "validated"].includes(rec.status);
   const segmentsMode = rec?.mode === "segments";
+  const isPhoto = rec?.mode === "file" && (rec.mimeType ?? "").startsWith("image/");
 
   return (
     <main className="app">
       <header className="topbar">
-        <h1>{play?.live ? "Đang quay (live)" : "Xem bản ghi"}</h1>
+        <h1>{play?.live ? "Đang quay (live)" : isPhoto ? "Xem ảnh" : "Xem bản ghi"}</h1>
         <div className="links">
-          <Link href="/recordings">Bản ghi</Link>
+          <Link href="/recordings">Thư viện</Link>
           {isAdmin && <Link href="/admin">Quản trị</Link>}
           <Link href="/">Camera</Link>
         </div>
@@ -111,7 +113,16 @@ export default function RecordingPlayer({ id, isAdmin }: { id: string; isAdmin: 
       {!rec && !error && <div className="muted">Đang tải…</div>}
       {rec && (
         <>
-          {playable ? (
+          {isPhoto && finished ? (
+            <div className="photo-view">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={photoFallback ? `/api/recordings/${id}/thumbnail` : `/api/recordings/${id}/download?redirect=1`}
+                alt={rec.originalName ?? ""}
+                onError={() => setPhotoFallback(true)}
+              />
+            </div>
+          ) : playable ? (
             <div className="player">
               <video
                 ref={videoRef}
@@ -136,21 +147,25 @@ export default function RecordingPlayer({ id, isAdmin }: { id: string; isAdmin: 
               {play.live ? "Live" : "Xem trước"} từ {play.segments ?? "?"} segment đã xác nhận ({play.durationMs ? formatDuration(play.durationMs) : "?"}) · {engine ?? "…"} · độ trễ ≈ 1–2 segment
             </div>
           )}
+          {isPhoto && photoFallback && (
+            <div className="muted" style={{ fontSize: 12 }}>Trình duyệt này không hiển thị được định dạng ảnh gốc (ví dụ HEIC) nên đang hiện bản xem trước. Bấm “Tải file” để lấy ảnh gốc.</div>
+          )}
           {mediaError && <div className="status warn"><span className="dot" /><div>{mediaError}</div></div>}
           <div className="card">
             <div className="row" style={{ justifyContent: "space-between" }}>
               <strong>{new Date(rec.createdAt).toLocaleString()}</strong>
-              <ValidationBadge status={rec.validationStatus} recordingStatus={rec.status} />
+              {rec.mode === "file" && finished ? <span className="tag ok">Đã tải lên</span> : <ValidationBadge status={rec.validationStatus} recordingStatus={rec.status} />}
             </div>
             <div className="kv">
               <span className="k">Kích thước</span>
               <span>{rec.fileSize != null ? formatBytes(rec.fileSize) : segmentsMode ? `${formatBytes(rec.uploadedBytes)} (${rec.segmentsVerified ?? 0}${rec.segmentCount != null ? `/${rec.segmentCount}` : ""} segment)` : `${formatBytes(rec.uploadedBytes)} (${rec.uploadedParts} part)`}</span>
               <span className="k">Thời lượng</span><span>{rec.duration != null ? formatDuration(rec.duration * 1000) : rec.liveStats ? formatDuration(rec.liveStats.elapsedMs) : "—"}</span>
-              <span className="k">Video</span>
-              <span>
+              {rec.mode === "file" && (<><span className="k">Tệp</span><span>{rec.originalName ?? "—"}</span></>)}
+              {rec.mode !== "file" && <span className="k">Video</span>}
+              {rec.mode !== "file" && <span>
                 {rec.width && rec.height ? `${rec.width}×${rec.height}` : "—"} · track {rec.actualTrackFps ?? "?"} fps · mục tiêu {rec.targetFps ?? "?"} fps
                 {rec.verifiedAvgFps != null ? ` · file ${rec.verifiedAvgFps.toFixed(1)} fps` : ""}
-              </span>
+              </span>}
               {segmentsMode ? (
                 <>
                   <span className="k">Nguồn</span><span>App iOS · segment {rec.segmentIntervalSec ?? "?"} s{rec.partial ? " · ghép một phần" : ""}</span>
@@ -187,11 +202,28 @@ export default function RecordingPlayer({ id, isAdmin }: { id: string; isAdmin: 
             ))}
             <div className="row">
               {finished && <a className="center" href={`/api/recordings/${id}/download`}>Tải file</a>}
+              {rec.mode !== "file" && (rec.status === "completed" || rec.status === "validated") && (
+                <button
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      await api.validate(id);
+                    } catch (e) {
+                      alert((e as Error).message);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  Kiểm tra lại
+                </button>
+              )}
               <button
                 className="danger"
                 disabled={busy}
                 onClick={async () => {
-                  if (!confirm("Xoá vĩnh viễn bản ghi này và file video?")) return;
+                  if (!confirm(rec.mode === "file" ? "Xoá vĩnh viễn tệp này trên máy chủ?" : "Xoá vĩnh viễn bản ghi này và file video?")) return;
                   setBusy(true);
                   try {
                     await api.deleteRecording(id);

@@ -66,6 +66,8 @@ export const api = {
   deleteAccount: () => call<{ deleted: true }>("DELETE", "/api/v1/me", {}, 300_000),
   me: () => call<{ user: { id: string; username: string } | null }>("GET", "/api/auth/me"),
   listRecordings: () => call<{ recordings: RecordingSummary[] }>("GET", "/api/recordings"),
+  createFile: (body: { name: string; contentType: string; size: number; lastModified?: string }) =>
+    call<{ recording: RecordingSummary }>("POST", "/api/files", body),
   createRecording: (body: CreateRecordingRequest) => call<CreateRecordingResponse>("POST", "/api/recordings/create", body),
   multipartCreate: (id: string) => call<MultipartCreateResponse>("POST", `/api/recordings/${id}/multipart/create`, {}),
   signPart: (id: string, body: SignPartRequest & { ack?: UploadedPart[] }) =>

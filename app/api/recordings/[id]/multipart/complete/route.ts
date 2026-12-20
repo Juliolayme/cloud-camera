@@ -110,6 +110,10 @@ export const POST = handle<Ctx>(async (req, ctx) => {
   const total = finalParts.reduce((n, p) => n + p.size, 0);
   const maxBytes = getEnv().MAX_RECORDING_BYTES ?? MAX_RECORDING_BYTES;
   if (total > maxBytes) throw new HttpError(413, "RECORDING_TOO_LARGE", "Recording exceeds size limit");
+  // A file uploaded from the web library must arrive whole: the joined size must equal the size declared at create.
+  if (rec.mode === "file" && rec.declared_size != null && total !== rec.declared_size) {
+    throw new HttpError(409, "SIZE_MISMATCH", `Uploaded ${total} B but the file is ${rec.declared_size} B; the upload is still open and can be resumed`);
+  }
 
   replaceParts(rec.id, finalParts);
   setStatus(rec.id, "completing");
@@ -137,7 +141,8 @@ export const POST = handle<Ctx>(async (req, ctx) => {
     },
   });
 
-  if (getEnv().VALIDATION_AUTO) enqueueValidation(rec.id);
+  // Library files are stored as-is (like the app's library uploads): no ffprobe validation.
+  if (getEnv().VALIDATION_AUTO && rec.mode !== "file") enqueueValidation(rec.id);
 
   const updated = getOwnedRecording(rec.id, user.id)!;
   const res: CompleteMultipartResponse = { recording: toSummary(updated) };
