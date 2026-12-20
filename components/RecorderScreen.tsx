@@ -287,7 +287,10 @@ export default function RecorderScreen({ username, isAdmin = false }: { username
                 <button className="round" onClick={() => ctrl.resume()} disabled={s.autoPaused} aria-label="Tiếp tục" title="Tiếp tục">▶</button>
               )
             ) : (
-              <button className="round" onClick={() => setSheet(true)} aria-label="Thông tin & nhật ký" title="Thông tin">ⓘ</button>
+              <>
+                <LibraryButton refreshKey={s.phase} />
+                <button className="round" onClick={() => setSheet(true)} aria-label="Thông tin & nhật ký" title="Thông tin">ⓘ</button>
+              </>
             )}
           </div>
 
@@ -348,7 +351,7 @@ export default function RecorderScreen({ username, isAdmin = false }: { username
             <div className="row" style={{ justifyContent: "space-between" }}>
               <strong>{username}</strong>
               <span style={{ display: "flex", gap: 14 }}>
-                <Link href="/recordings">Bản ghi</Link>
+                <Link href="/recordings">Thư viện</Link>
                 {isAdmin && <Link href="/admin">Quản trị</Link>}
                 <a
                   href="#"
@@ -441,5 +444,40 @@ export default function RecorderScreen({ username, isAdmin = false }: { username
         </>
       )}
     </main>
+  );
+}
+
+/** Library shortcut next to the shutter (like the phone camera): latest finished item's thumbnail, or an icon. */
+function LibraryButton({ refreshKey }: { refreshKey: string }) {
+  const [thumbId, setThumbId] = useState<string | null>(null);
+  const [broken, setBroken] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .listRecordings()
+      .then(({ recordings }) => {
+        if (cancelled) return;
+        const latest = recordings.find((r) => ["completed", "validating", "validated"].includes(r.status));
+        setThumbId(latest?.id ?? null);
+        setBroken(false);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshKey]);
+  return (
+    <Link href="/recordings" className="lib-btn" aria-label="Thư viện" title="Thư viện">
+      {thumbId && !broken ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`/api/recordings/${thumbId}/thumbnail`} alt="" onError={() => setBroken(true)} />
+      ) : (
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="3" />
+          <circle cx="8.5" cy="8.5" r="1.8" />
+          <path d="M21 15l-5-5L5 21" />
+        </svg>
+      )}
+    </Link>
   );
 }
