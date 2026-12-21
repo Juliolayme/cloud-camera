@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+
+const SESSION_COOKIE = "cc_session";
 
 /**
  * Runtime Content-Security-Policy (Next.js 16 "proxy", formerly middleware).
@@ -32,9 +34,25 @@ function buildCsp(): string {
   ].join("; ");
 }
 
-export function proxy() {
+export function proxy(req: NextRequest) {
   const res = NextResponse.next();
   res.headers.set("Content-Security-Policy", buildCsp());
+  // Keep the web sign-in cookie alive while the site is used: every page load re-issues it for a full
+  // SESSION_TTL_HOURS (the server pushes the session's own expiry forward too; an unknown token is still
+  // rejected by the server, so re-issuing it grants nothing).
+  const token = req.cookies.get(SESSION_COOKIE)?.value;
+  if (token && token.length <= 200) {
+    const hours = Number(process.env.SESSION_TTL_HOURS) || 24 * 90;
+    res.cookies.set({
+      name: SESSION_COOKIE,
+      value: token,
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: hours * 3600,
+    });
+  }
   return res;
 }
 

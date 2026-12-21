@@ -19,7 +19,7 @@
 | `R2_BIND_PART_SIZE` | | `true` mặc định |
 | `R2_FORCE_PATH_STYLE` | | `true` cho MinIO/mock |
 | `SESSION_SECRET` | ✔ | ≥ 32 ký tự, `openssl rand -hex 32` |
-| `SESSION_TTL_HOURS` | | 168 |
+| `SESSION_TTL_HOURS` | | 2160 (90 ngày, tự gia hạn khi còn dùng) |
 | `APP_ORIGIN` | ✔ | `https://camera.example.com` |
 | `DATABASE_PATH` | | `/app/data/cloud-camera.db` trong Docker |
 | `MAX_RECORDING_BYTES` | | mặc định 12 GiB |

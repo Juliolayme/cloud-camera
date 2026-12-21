@@ -80,7 +80,7 @@ FFPROBE_PATH=/usr/bin/ffprobe
 VALIDATION_AUTO=true
 APP_ORIGIN=https://camera.example.com
 SESSION_SECRET=$(openssl rand -hex 32)
-SESSION_TTL_HOURS=168
+SESSION_TTL_HOURS=2160
 MAX_ACTIVE_RECORDINGS_PER_USER=3
 EOF2
 sudo chmod 600 /opt/cloud-camera/.env

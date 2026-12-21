@@ -64,7 +64,7 @@ Cập nhật: 2026-12-03. Môi trường phát triển: Linux container, Node 22
 | Ownership | mọi route `:id` dùng `getOwnedRecording(id, user.id)` |
 | Input validation | zod cho body, UUID cho id, giới hạn body 256 KB (2 MB cho complete) |
 | Rate limit | login/IP, create/user, sign-part/user; 429 kèm `retryAfterSeconds` |
-| CSRF | Origin/Referer check trên mọi POST + cookie SameSite=Strict |
+| CSRF | Origin/Referer check trên mọi POST + cookie SameSite=Lax |
 | Cookie | HttpOnly, Secure (production), token 256-bit lưu HMAC |
 | Mật khẩu | scrypt N=16384, so sánh timing-safe, dummy hash cho user không tồn tại; chính sách: ≥ 4 ký tự, khách ≥ 3, không yêu cầu phức tạp (`lib/shared/password-policy.ts`); admin tạo tài khoản khách/nhân viên trên web (`POST /api/admin/users`, ghi audit `user.create`) |
 | Không public bucket | tải về qua presigned GET 10 phút |

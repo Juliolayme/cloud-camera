@@ -43,7 +43,7 @@ const EnvSchema = z.object({
   SESSION_SECRET: z
     .string()
     .min(32, "SESSION_SECRET must be at least 32 characters (use `openssl rand -hex 32`)"),
-  SESSION_TTL_HOURS: z.coerce.number().int().positive().default(24 * 7),
+  SESSION_TTL_HOURS: z.coerce.number().int().positive().default(24 * 90),
 
   // Database (SQLite file path)
   DATABASE_PATH: z.string().default("./data/cloud-camera.db"),

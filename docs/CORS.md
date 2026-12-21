@@ -27,4 +27,4 @@ Trong Safari Web Inspector (Develop → iPhone → trang), tab Network: request 
 
 ## CORS của API Next.js
 
-API chỉ phục vụ cùng origin. Server kiểm tra header `Origin`/`Referer` với `APP_ORIGIN` cho mọi request POST và cookie là `SameSite=Strict`, nên không cần (và không nên) mở CORS cho API.
+API chỉ phục vụ cùng origin. Server kiểm tra header `Origin`/`Referer` với `APP_ORIGIN` cho mọi request POST và cookie là `SameSite=Lax` (không gửi kèm POST từ site khác), nên không cần (và không nên) mở CORS cho API.

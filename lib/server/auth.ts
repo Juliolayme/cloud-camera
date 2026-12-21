@@ -15,6 +15,8 @@ import type { AccountRole } from "../shared/password-policy";
  */
 
 export const SESSION_COOKIE = "cc_session";
+/** How often a web session's expiry is pushed forward (see userForToken). */
+export const SESSION_SLIDE_EVERY_MS = 24 * 3600 * 1000;
 
 export interface AuthUser {
   id: string;
@@ -226,9 +228,19 @@ export function userForToken(token: string, database: Database.Database = getDb(
     database.prepare("DELETE FROM auth_sessions WHERE device_id = ?").run(row.device_id);
     return null;
   }
-  if (new Date(row.expires_at).getTime() < Date.now()) {
+  const expiresMs = new Date(row.expires_at).getTime();
+  if (expiresMs < Date.now()) {
     database.prepare("DELETE FROM auth_sessions WHERE token_hash = ?").run(hashToken(token));
     return null;
+  }
+  // Web sessions slide: each use pushes the expiry to a full SESSION_TTL_HOURS again (at most once a day,
+  // to keep writes rare), so only a browser left unused that long has to sign in again.
+  // App access tokens (device-bound) keep their short fixed lifetime and use refresh tokens instead.
+  if (!row.device_id) {
+    const ttlMs = getEnv().SESSION_TTL_HOURS * 3600 * 1000;
+    if (expiresMs < Date.now() + ttlMs - SESSION_SLIDE_EVERY_MS) {
+      database.prepare("UPDATE auth_sessions SET expires_at = ? WHERE token_hash = ?").run(new Date(Date.now() + ttlMs).toISOString(), hashToken(token));
+    }
   }
   return { id: row.id, username: row.username, role: row.role === "admin" ? "admin" : "user", deviceId: row.device_id };
 }
@@ -262,7 +274,10 @@ export function sessionCookieOptions(expiresAt: Date) {
     name: SESSION_COOKIE,
     httpOnly: true,
     secure: isProduction(),
-    sameSite: "strict" as const,
+    // Lax, not Strict: with Strict, opening the site from a link in another app (Zalo, Messages…) — and
+    // reloading such a page — arrives without the cookie and shows the login screen. CSRF is still blocked:
+    // every state-changing request must pass assertSameOrigin, and Lax never sends the cookie on cross-site POSTs.
+    sameSite: "lax" as const,
     path: "/",
     expires: expiresAt,
   };
@@ -270,7 +285,7 @@ export function sessionCookieOptions(expiresAt: Date) {
 
 /**
  * CSRF defence for state-changing requests: the Origin (or Referer) header must match APP_ORIGIN.
- * Safari always sends Origin on POST. Cookies are SameSite=Strict as a second layer.
+ * Safari always sends Origin on POST. Cookies are SameSite=Lax as a second layer (never sent on cross-site POST).
  */
 export async function assertSameOrigin(): Promise<boolean> {
   const env = getEnv();

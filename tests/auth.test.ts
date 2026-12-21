@@ -34,6 +34,28 @@ describe("auth", () => {
     revokeSession(token, db);
     expect(userForToken(token, db)).toBeNull();
   });
+
+  it("slides web sessions forward but not app access tokens", async () => {
+    const { openMemoryDb } = await import("../lib/server/db");
+    const { createUser, authenticate, createSession, userForToken } = await import("../lib/server/auth");
+    const db = openMemoryDb();
+    createUser("bob", "password-123", "user", db);
+    const u = authenticate("bob", "password-123", db)!;
+    /** Expiry of the most recently created session. */
+    const latestExpiry = () => new Date((db.prepare("SELECT expires_at FROM auth_sessions WHERE user_id = ? ORDER BY rowid DESC LIMIT 1").get(u.id) as { expires_at: string }).expires_at).getTime();
+    const days = (n: number) => n * 86400_000;
+    // Web session that will expire in 10 days → pushed to ~90 days on use.
+    const web = createSession(u.id, "ua", db, { ttlMs: days(10) });
+    expect(userForToken(web.token, db)?.id).toBe(u.id);
+    const webExpiry = latestExpiry();
+    expect(webExpiry).toBeGreaterThan(Date.now() + days(89));
+    // App access token (device-bound): lifetime stays as issued.
+    db.prepare("INSERT INTO devices (id, user_id) VALUES (?, ?)").run("dev-1", u.id);
+    const app = createSession(u.id, "ua", db, { ttlMs: 60 * 60_000, deviceId: "dev-1" });
+    expect(userForToken(app.token, db)?.id).toBe(u.id);
+    const appExpiry = latestExpiry();
+    expect(appExpiry).toBeLessThan(Date.now() + 61 * 60_000);
+  });
 });
 
 describe("recordings repo", () => {
