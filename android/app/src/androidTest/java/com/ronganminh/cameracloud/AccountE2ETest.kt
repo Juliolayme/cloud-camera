@@ -45,6 +45,8 @@ class AccountE2ETest {
         val pkg = instrumentation.targetContext.packageName
         instrumentation.uiAutomation.grantRuntimePermission(pkg, Manifest.permission.CAMERA)
         instrumentation.uiAutomation.grantRuntimePermission(pkg, Manifest.permission.RECORD_AUDIO)
+        // Debug builds start with auto backup on, which asks for the photo permission after sign-in.
+        app.autoBackup.enabled = false
     }
 
     @Test

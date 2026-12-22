@@ -9,12 +9,14 @@ import com.ronganminh.cameracloud.auth.SessionStore
 import com.ronganminh.cameracloud.core.AppSettings
 import com.ronganminh.cameracloud.core.DeviceIdentity
 import com.ronganminh.cameracloud.core.PrefsKeyValue
+import com.ronganminh.cameracloud.library.AutoBackup
 import com.ronganminh.cameracloud.library.FileUploads
 import com.ronganminh.cameracloud.library.MediaExport
 import com.ronganminh.cameracloud.recording.DeviceStats
 import com.ronganminh.cameracloud.recording.RecordingController
 import com.ronganminh.cameracloud.recording.Recovery
 import com.ronganminh.cameracloud.store.LocalStore
+import com.ronganminh.cameracloud.upload.AutoBackupWorker
 import com.ronganminh.cameracloud.upload.UploadWorker
 import com.ronganminh.cameracloud.upload.Uploader
 import kotlinx.coroutines.CoroutineScope
@@ -40,6 +42,8 @@ class CloudCameraApp : Application() {
         private set
     lateinit var files: FileUploads
         private set
+    lateinit var autoBackup: AutoBackup
+        private set
 
     /** Lives as long as the process; uploads and heartbeats run here. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -59,6 +63,7 @@ class CloudCameraApp : Application() {
         uploader = Uploader(this, store, { auth.api }, currentUser)
         recorder = RecordingController(filesDir, store, uploader, stats, { auth.api }, currentUser, scope)
         files = FileUploads(this, store, uploader, { auth.api }, currentUser)
+        autoBackup = AutoBackup(this, prefs, store, files, currentUser)
         uploader.onQuotaExceeded = { scope.launch { recorder.stop(RecordingController.MSG_QUOTA) } }
         scope.launch {
             MediaExport.cleanShared(this@CloudCameraApp)
@@ -67,6 +72,7 @@ class CloudCameraApp : Application() {
             uploader.refreshCounts()
             uploader.start(scope)
             if (currentUser()?.let(store::hasWork) == true) UploadWorker.schedule(this@CloudCameraApp)
+            if (autoBackup.enabled) AutoBackupWorker.schedule(this@CloudCameraApp, autoBackup)
         }
     }
 

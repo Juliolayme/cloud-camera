@@ -34,7 +34,12 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // Test builds: automatic library backup starts switched on (the user still grants the permission).
+            buildConfigField("boolean", "AUTO_BACKUP_DEFAULT_ON", "true")
+        }
         release {
+            buildConfigField("boolean", "AUTO_BACKUP_DEFAULT_ON", "false")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

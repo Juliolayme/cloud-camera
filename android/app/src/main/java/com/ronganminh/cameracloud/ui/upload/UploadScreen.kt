@@ -17,6 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,7 +48,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-/** "Upload": pick photos/videos with the system Photo Picker (no storage permission) and upload them in chunks. */
+/**
+ * "Upload": pick photos/videos with the system Photo Picker (no permission), or browse the phone library in-app
+ * ([DeviceGalleryScreen], asks for the media permission only then), and upload them in chunks.
+ */
 @Composable
 fun UploadScreen(app: CloudCameraApp) {
     val context = LocalContext.current
@@ -59,6 +63,7 @@ fun UploadScreen(app: CloudCameraApp) {
     var adding by remember { mutableIntStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
     var fetching by remember { mutableStateOf<RecordingDto?>(null) }
+    var browsing by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(50)) { uris ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
@@ -69,6 +74,11 @@ fun UploadScreen(app: CloudCameraApp) {
                 adding--
             }
         }
+    }
+
+    if (browsing) {
+        DeviceGalleryScreen(app) { browsing = false }
+        return
     }
 
     fetching?.let { d ->
@@ -98,6 +108,10 @@ fun UploadScreen(app: CloudCameraApp) {
                 onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
                 modifier = Modifier.padding(16.dp).testTag("pick"),
             ) { Text(stringResource(R.string.upload_pick)) }
+            OutlinedButton(
+                onClick = { browsing = true },
+                modifier = Modifier.padding(16.dp, 0.dp).testTag("browse"),
+            ) { Text(stringResource(R.string.upload_browse)) }
             if (adding > 0) Muted(stringResource(R.string.upload_adding, adding))
             if (items.any { it.status == "finishing" }) Muted(stringResource(R.string.upload_background_note))
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp, 4.dp)) }

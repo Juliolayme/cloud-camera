@@ -1,5 +1,7 @@
 package com.ronganminh.cameracloud.ui.main
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,16 +17,23 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import com.ronganminh.cameracloud.CloudCameraApp
 import com.ronganminh.cameracloud.R
+import com.ronganminh.cameracloud.library.DeviceMedia
+import com.ronganminh.cameracloud.upload.AutoBackupWorker
+import kotlinx.coroutines.delay
 import com.ronganminh.cameracloud.ui.settings.SettingsScreen
 
 enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
@@ -38,6 +47,7 @@ enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
 @Composable
 fun MainScreen(app: CloudCameraApp) {
     var tab by rememberSaveable { mutableStateOf(Tab.Camera) }
+    AutoBackupPrompt(app)
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -61,5 +71,35 @@ fun MainScreen(app: CloudCameraApp) {
                 Tab.Settings -> SettingsScreen(app)
             }
         }
+    }
+}
+
+/**
+ * When auto backup is on (test builds start that way) but the photo permission is missing, ask once per app
+ * start; after a grant the backup is scheduled. A refusal is shown in Settings › Auto backup.
+ */
+@Composable
+private fun AutoBackupPrompt(app: CloudCameraApp) {
+    val context = LocalContext.current
+    var asked by rememberSaveable { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        if (DeviceMedia.access(context) != DeviceMedia.Access.None) {
+            AutoBackupWorker.schedule(context, app.autoBackup)
+        }
+    }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(Unit) {
+        if (asked || !app.autoBackup.enabled || DeviceMedia.access(context) != DeviceMedia.Access.None) return@LaunchedEffect
+        // The Camera tab asks for camera/microphone on first launch; Android shows one request at a time, so
+        // wait until the app has been in front, with no system dialog over it, for a moment.
+        var calm = 0
+        while (calm < 3) {
+            delay(500)
+            calm = if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) calm + 1 else 0
+        }
+        asked = true
+        launcher.launch(DeviceMedia.permissions())
     }
 }
