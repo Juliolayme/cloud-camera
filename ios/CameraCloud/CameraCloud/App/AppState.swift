@@ -29,6 +29,10 @@ final class AppState: ObservableObject {
         f.isRecordingVideo = { [unowned self] in self.recorder.isRecording }
         return f
     }()
+    lazy var autoBackup: AutoBackupService = {
+        AutoBackupService(api: api, store: store, files: files, uploads: uploadService, settings: settings,
+                          session: { [weak self] in self?.session?.user.id })
+    }()
     lazy var camera = CameraService()
     lazy var recorder = RecordingService(camera: camera, api: api, store: store, settings: settings, uploads: uploadService)
 
@@ -49,6 +53,7 @@ final class AppState: ObservableObject {
             await recovery.reconcileOnLaunch()
             uploadService.resume()
             files.start()
+            autoBackup.kickOrRequest()
         }
     }
 
@@ -56,7 +61,7 @@ final class AppState: ObservableObject {
         session = s
         store.setOwner(s.user.id)   // only this account's local recordings are shown and uploaded
         uploadService.resume()
-        Task { await recovery.reconcileOnLaunch(); files.start() }
+        Task { await recovery.reconcileOnLaunch(); files.start(); autoBackup.kickOrRequest() }
     }
 
     func signOut() async {

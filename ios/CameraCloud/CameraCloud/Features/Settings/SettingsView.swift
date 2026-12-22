@@ -5,6 +5,7 @@ struct SettingsView: View {
     @EnvironmentObject private var app: AppState
     @ObservedObject private var settings: AppSettings
     @ObservedObject private var uploads: UploadService
+    @ObservedObject private var autoBackup: AutoBackupService
     @State private var me: MeResponse?
     @State private var confirmLogout = false
     @State private var confirmDelete = false      // step 1: confirmation dialog
@@ -13,7 +14,7 @@ struct SettingsView: View {
     @State private var deleting = false
     @State private var deleteError: String?
 
-    init() { let a = AppState.shared; _settings = ObservedObject(wrappedValue: a.settings); _uploads = ObservedObject(wrappedValue: a.uploadService) }
+    init() { let a = AppState.shared; _settings = ObservedObject(wrappedValue: a.settings); _uploads = ObservedObject(wrappedValue: a.uploadService); _autoBackup = ObservedObject(wrappedValue: a.autoBackup) }
 
     private let quotaOptions: [Int64] = [300, 600, 1200, 2400].map { $0 * 1024 * 1024 }
 
@@ -38,6 +39,7 @@ struct SettingsView: View {
                 } header: { Text("Upload") } footer: {
                     Text("Khi lượng chờ vượt hạn mức, app dừng quay an toàn (phần đã quay vẫn được giữ và upload).")
                 }
+                autoBackupSection
                 Section("Tài khoản & thiết bị") {
                     if let s = app.session {
                         LabeledContent("Người dùng", value: s.user.username)
@@ -45,6 +47,10 @@ struct SettingsView: View {
                     }
                     if let st = me?.storage {
                         storageRow(st)
+                    }
+                    if me?.user.role == "admin" {
+                        NavigationLink("Quản trị: sao lưu theo tài khoản") { AdminBackupView() }
+                            .accessibilityIdentifier("settings.admin")
                     }
                     LabeledContent("Máy", value: "\(DeviceIdentity.modelIdentifier) · \(DeviceIdentity.osVersion)")
                     LabeledContent("App", value: DeviceIdentity.appVersion)
@@ -102,6 +108,35 @@ struct SettingsView: View {
             }
             .navigationTitle("Cài đặt")
             .onAppear { Task { me = try? await app.api.me() } }
+        }
+    }
+
+    @ViewBuilder private var autoBackupSection: some View {
+        Section {
+            if me?.backup?.auto == false {
+                Text("Quản trị viên đã tắt tự động sao lưu cho tài khoản này.").font(.footnote).foregroundStyle(.secondary)
+            } else if !autoBackup.hasAccess {
+                Text("Tự động sao lưu toàn bộ ảnh và video lên tài khoản của bạn. Cần cho phép truy cập Ảnh.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                Button("Cho phép truy cập Ảnh") {
+                    Task { await autoBackup.requestAccess(); autoBackup.kick() }
+                }
+                .accessibilityIdentifier("settings.autobackup.grant")
+            } else {
+                Toggle("Chỉ khi có Wi‑Fi", isOn: $settings.autoBackupWifiOnly)
+                Toggle("Chỉ khi đang sạc", isOn: $settings.autoBackupChargingOnly)
+                if autoBackup.running {
+                    LabeledContent("Trạng thái", value: "Đang sao lưu…")
+                } else if !autoBackup.conditionsMet() {
+                    LabeledContent("Trạng thái", value: settings.autoBackupChargingOnly ? "Chờ Wi‑Fi và sạc" : "Chờ Wi‑Fi")
+                }
+                Button("Sao lưu ngay") { autoBackup.kick() }
+                    .disabled(autoBackup.running)
+                    .accessibilityIdentifier("settings.autobackup.now")
+                if let e = autoBackup.lastError { Text(e).font(.footnote).foregroundStyle(.red) }
+            }
+        } header: { Text("Tự động sao lưu") } footer: {
+            Text("Ảnh và video trong máy được tự động tải lên tài khoản của bạn. Bản gốc không bị đổi hay xoá. iOS tự chọn thời điểm chạy nền, nên có thể chậm hơn vài phút.")
         }
     }
 

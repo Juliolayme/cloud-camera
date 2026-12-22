@@ -10,8 +10,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.9"
-    MARKETING_VERSION: "0.2.2"
-    CURRENT_PROJECT_VERSION: "11"
+    MARKETING_VERSION: "0.2.3"
+    CURRENT_PROJECT_VERSION: "12"
     DEVELOPMENT_TEAM: NW22NWLTK4    # Team ID (tài khoản Individual); đổi nếu dùng team khác
     CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "1"     # iPhone only (nhắc lại ở từng target: preset iOS của XcodeGen đặt "1,2" ở cấp target)
@@ -40,7 +40,8 @@ targets:
         NSMicrophoneUsageDescription: "Ứng dụng cần micro để ghi âm thanh cùng video. Bạn có thể tắt âm thanh trong Cài đặt."
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: false
-        UIBackgroundModes: []       # Không khai báo background recording: MVP chỉ quay khi app ở foreground.
+        UIBackgroundModes: [processing]   # chạy BGProcessingTask để tự động sao lưu thư viện ảnh khi app không mở
+        BGTaskSchedulerPermittedIdentifiers: [com.ronganminh.cameracloud.autobackup]
         ITSAppUsesNonExemptEncryption: false
         CAMERA_CLOUD_API_BASE_URL: $(CAMERA_CLOUD_API_BASE_URL)
     settings:

@@ -105,7 +105,9 @@ final class FileUploadService: ObservableObject {
         return Double(remainingBytes) * 8 / (mbps * 1_000_000)
     }
 
-    var deletable: [LocalRecording] { items.filter(FileChunkPlan.canDeleteOriginal) }
+    /// Files the user picked by hand. Automatic-backup files are kept in `items` as dedup markers but hidden here.
+    var visibleItems: [LocalRecording] { items.filter { $0.source != "auto" } }
+    var deletable: [LocalRecording] { items.filter { $0.source != "auto" && FileChunkPlan.canDeleteOriginal($0) } }
     var deletableBytes: Int64 { deletable.reduce(0) { $0 + ($1.totalBytes ?? 0) } }
 
     /// Fraction of the original sent (0…1): chunks the server confirmed plus bytes already sent for chunks in

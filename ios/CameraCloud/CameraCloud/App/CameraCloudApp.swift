@@ -24,6 +24,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UIDevice.current.isBatteryMonitoringEnabled = true
         OrientationTracker.shared.start()
+        AutoBackupScheduler.register()
+        AutoBackupScheduler.schedule()
         return true
     }
 

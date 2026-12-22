@@ -27,9 +27,9 @@ struct UploadView: View {
                 if let e = files.lastError {
                     Section { Text(e).font(.footnote).foregroundStyle(.red) }
                 }
-                Section("Tệp (\(files.items.count))") {
-                    if files.items.isEmpty { Text("Chưa có tệp nào").foregroundStyle(.secondary) }
-                    ForEach(files.items) { r in
+                Section("Tệp (\(files.visibleItems.count))") {
+                    if files.visibleItems.isEmpty { Text("Chưa có tệp nào").foregroundStyle(.secondary) }
+                    ForEach(files.visibleItems) { r in
                         FileRow(rec: r, progress: files.progress(r), remaining: files.remainingBytes(r),
                                 mbps: uploads.uploadMbps, failedChunks: files.hasFailedChunks(r))
                             .contentShape(Rectangle())
