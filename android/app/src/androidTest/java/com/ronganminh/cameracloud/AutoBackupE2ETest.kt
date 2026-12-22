@@ -105,9 +105,15 @@ class AutoBackupE2ETest {
             assertTrue("uploads did not finish", runBlocking { app.uploader.drain(180_000) })
             val mine = runBlocking { app.auth.api.recordings().recordings }.filter { it.originalName in names }
             assertEquals("3 photos on the server", 3, mine.size)
+            val local = app.store.recordings(userId).joinToString("; ") { r ->
+                "${r.displayName}=${r.status}/${r.error}/finishSent=${r.finishSent}/segs=" +
+                    app.store.segments(r.localId).joinToString(",") { "${it.seq}:${it.state}:${it.attempts}" }
+            }
+            val diag = "local[$local] uploader=${app.uploader.state.value} server=" +
+                mine.joinToString { "${it.originalName}:${it.status}:${it.segmentsVerified}/${it.segmentCount}" }
             mine.forEach {
-                assertEquals("tagged auto: ${it.originalName}", "auto", it.backupSource)
-                assertEquals("completed: ${it.originalName}", "completed", it.status)
+                assertEquals("tagged auto: ${it.originalName} $diag", "auto", it.backupSource)
+                assertEquals("completed: ${it.originalName} $diag", "completed", it.status)
             }
 
             // Pass 2: nothing is sent twice.
