@@ -116,6 +116,10 @@ final class APIClient {
         try await send("GET", "/api/v1/recordings/\(id)", body: nil as Empty?)
     }
     func recordings() async throws -> RecordingsListResponse { try await send("GET", "/api/v1/recordings", body: nil as Empty?) }
+    func adminUsers() async throws -> AdminUsersResponse { try await send("GET", "/api/admin/users", body: nil as Empty?) }
+    func adminPatchUser(id: String, _ req: AdminPatchUserRequest) async throws -> AdminUserResponse {
+        try await send("PATCH", "/api/admin/users/\(id)", body: req)
+    }
     func playback(recordingId: String) async throws -> PlaybackResponse {
         try await send("GET", "/api/v1/recordings/\(recordingId)/playback", body: nil as Empty?)
     }

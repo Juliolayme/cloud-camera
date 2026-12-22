@@ -39,6 +39,7 @@ final class RecordingStore {
         ("kind", "TEXT NOT NULL DEFAULT 'video'"), ("file_name", "TEXT"), ("content_type", "TEXT"), ("asset_id", "TEXT"),
         ("total_bytes", "INTEGER"), ("produced_bytes", "INTEGER NOT NULL DEFAULT 0"), ("chunk_size", "INTEGER NOT NULL DEFAULT 0"),
         ("asset_deleted", "INTEGER NOT NULL DEFAULT 0"), ("owner_id", "TEXT"),
+        ("source", "TEXT NOT NULL DEFAULT 'manual'"),
     ]
 
     private static func migrateColumns(_ db: SQLiteDatabase) throws {
@@ -90,8 +91,8 @@ final class RecordingStore {
         sync {
             try? db.run("""
             INSERT INTO recordings (local_id, server_id, state, created_at, width, height, fps, bitrate, segment_interval, segment_count, duration_ms, finished_at, error, server_status, validation_status, file_size,
-                                    kind, file_name, content_type, asset_id, total_bytes, produced_bytes, chunk_size, asset_deleted, owner_id)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                                    kind, file_name, content_type, asset_id, total_bytes, produced_bytes, chunk_size, asset_deleted, owner_id, source)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(local_id) DO UPDATE SET
               server_id = excluded.server_id, state = excluded.state, created_at = excluded.created_at, width = excluded.width,
               height = excluded.height, fps = excluded.fps, bitrate = excluded.bitrate, segment_interval = excluded.segment_interval,
@@ -99,14 +100,14 @@ final class RecordingStore {
               server_status = excluded.server_status, validation_status = excluded.validation_status, file_size = excluded.file_size,
               kind = excluded.kind, file_name = excluded.file_name, content_type = excluded.content_type, asset_id = excluded.asset_id,
               total_bytes = excluded.total_bytes, produced_bytes = excluded.produced_bytes, chunk_size = excluded.chunk_size,
-              asset_deleted = excluded.asset_deleted, owner_id = COALESCE(recordings.owner_id, excluded.owner_id)
+              asset_deleted = excluded.asset_deleted, owner_id = COALESCE(recordings.owner_id, excluded.owner_id), source = excluded.source
             """, [.text(r.localId), r.serverId.map { .text($0) } ?? .null, .text(r.state.rawValue), .double(r.createdAt.timeIntervalSince1970),
                   .int(Int64(r.width)), .int(Int64(r.height)), .int(Int64(r.requestedFps)), .int(Int64(r.bitrate)), .int(Int64(r.segmentIntervalSec)),
                   r.segmentCount.map { .int(Int64($0)) } ?? .null, .int(r.durationMs), r.finishedAt.map { .double($0.timeIntervalSince1970) } ?? .null,
                   r.error.map { .text($0) } ?? .null, r.serverStatus.map { .text($0) } ?? .null, r.validationStatus.map { .text($0) } ?? .null, r.fileSize.map { .int($0) } ?? .null,
                   .text(r.kind.rawValue), r.fileName.map { .text($0) } ?? .null, r.contentType.map { .text($0) } ?? .null, r.assetId.map { .text($0) } ?? .null,
                   r.totalBytes.map { .int($0) } ?? .null, .int(r.producedBytes), .int(Int64(r.chunkSize)), .int(r.assetDeleted ? 1 : 0),
-                  (r.ownerId ?? owner).map { .text($0) } ?? .null])
+                  (r.ownerId ?? owner).map { .text($0) } ?? .null, .text(r.source)])
         }
     }
 
@@ -137,7 +138,7 @@ final class RecordingStore {
             kind: LocalRecordingKind(rawValue: row.text("kind") ?? "video") ?? .video, fileName: row.text("file_name"),
             contentType: row.text("content_type"), assetId: row.text("asset_id"), totalBytes: row.int("total_bytes"),
             producedBytes: row.int("produced_bytes") ?? 0, chunkSize: Int(row.int("chunk_size") ?? 0), assetDeleted: (row.int("asset_deleted") ?? 0) != 0,
-            ownerId: row.text("owner_id"))
+            ownerId: row.text("owner_id"), source: row.text("source") ?? "manual")
     }
 
     // MARK: segments

@@ -10,6 +10,9 @@ final class AppSettings: ObservableObject {
     @Published var pendingQuotaBytes: Int64 { didSet { d.set(pendingQuotaBytes, forKey: "pendingQuota") } }
     @Published var segmentIntervalSec: Int { didSet { d.set(segmentIntervalSec, forKey: "segmentInterval") } }
     @Published var allowQualityDowngradeHint: Bool { didSet { d.set(allowQualityDowngradeHint, forKey: "downgradeHint") } }
+    /// Automatic photo-library backup conditions (the backup itself has no on/off switch; the admin can disable it per account).
+    @Published var autoBackupWifiOnly: Bool { didSet { d.set(autoBackupWifiOnly, forKey: "autoBackupWifiOnly") } }
+    @Published var autoBackupChargingOnly: Bool { didSet { d.set(autoBackupChargingOnly, forKey: "autoBackupChargingOnly") } }
 
     private let d = UserDefaults.standard
 
@@ -20,6 +23,8 @@ final class AppSettings: ObservableObject {
         pendingQuotaBytes = d.object(forKey: "pendingQuota") as? Int64 ?? 600 * 1024 * 1024
         segmentIntervalSec = d.object(forKey: "segmentInterval") as? Int ?? 20
         allowQualityDowngradeHint = d.object(forKey: "downgradeHint") as? Bool ?? true
+        autoBackupWifiOnly = d.object(forKey: "autoBackupWifiOnly") as? Bool ?? true
+        autoBackupChargingOnly = d.object(forKey: "autoBackupChargingOnly") as? Bool ?? true
     }
 
     /// The server is fixed (no UI to change it): staff must never end up pointed at a wrong host.

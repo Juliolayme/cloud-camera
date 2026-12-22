@@ -128,7 +128,7 @@ final class FileUploadService: ObservableObject {
 
     // MARK: - adding
 
-    func add(assetIds: [String]) async {
+    func add(assetIds: [String], source: String = "manual") async {
         lastError = nil
         let fetched = PHAsset.fetchAssets(withLocalIdentifiers: assetIds, options: nil)
         var assets: [PHAsset] = []
@@ -139,12 +139,12 @@ final class FileUploadService: ObservableObject {
         for a in assets {
             let busy = items.contains { $0.assetId == a.localIdentifier && ![.failed, .aborted].contains($0.state) && !$0.assetDeleted }
             if busy { continue }
-            await addOne(a)
+            await addOne(a, backupSource: source)
             refresh()
         }
     }
 
-    private func addOne(_ asset: PHAsset) async {
+    private func addOne(_ asset: PHAsset, backupSource: String = "manual") async {
         let resources = PHAssetResource.assetResources(for: asset)
         let primary: PHAssetResourceType = asset.mediaType == .video ? .video : .photo
         guard let resource = resources.first(where: { $0.type == primary }) ?? resources.first else {
@@ -167,12 +167,12 @@ final class FileUploadService: ObservableObject {
         var rec = LocalRecording(localId: localId, serverId: nil, state: .creating, createdAt: Date(), width: asset.pixelWidth, height: asset.pixelHeight,
                                  requestedFps: 0, bitrate: 0, segmentIntervalSec: 0, segmentCount: nil, durationMs: Int64(asset.duration * 1000),
                                  finishedAt: nil, error: nil, serverStatus: nil, validationStatus: nil, fileSize: nil,
-                                 kind: .file, fileName: name, contentType: mime, assetId: asset.localIdentifier, totalBytes: size)
+                                 kind: .file, fileName: name, contentType: mime, assetId: asset.localIdentifier, totalBytes: size, source: backupSource)
         store.insert(rec)
         do {
             let res = try await api.createFile(CreateFileRequest(name: name, contentType: mime, size: size,
                                                                  mediaType: asset.mediaType == .video ? "video" : "photo",
-                                                                 takenAt: asset.creationDate.map { Fmt.iso.string(from: $0) }, clientInfo: nil))
+                                                                 takenAt: asset.creationDate.map { Fmt.iso.string(from: $0) }, clientInfo: nil, source: backupSource))
             rec.serverId = res.recording.id
             rec.chunkSize = res.chunkSize
             rec.state = .recording

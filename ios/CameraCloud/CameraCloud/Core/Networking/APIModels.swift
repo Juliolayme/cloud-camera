@@ -69,9 +69,15 @@ struct MeResponse: Codable {
         var usedBytes: Int64
         var quotaBytes: Int64?
     }
+    /// Admin switches for this account; older servers omit it (both allowed).
+    struct Backup: Codable {
+        var manual: Bool = true
+        var auto: Bool = true
+    }
     var user: UserDTO
     var device: DeviceDTO?
     var storage: Storage?
+    var backup: Backup?
     var settings: Settings
 }
 
@@ -149,6 +155,7 @@ struct RecordingDTO: Codable {
     var segmentCount: Int?
     var segmentsVerified: Int?
     var partial: Bool?
+    var backupSource: String?      // files: "manual" | "auto"
 }
 
 /// POST /api/v1/files — an existing photo/video from the library, uploaded as byte chunks through the
@@ -160,6 +167,7 @@ struct CreateFileRequest: Codable {
     var mediaType: String          // video | photo
     var takenAt: String?           // asset creation date (ISO 8601)
     var clientInfo: CreateRecordingRequest.ClientInfo?
+    var source: String?            // "manual" (user picked) or "auto" (automatic library backup)
 }
 
 struct CreateFileResponse: Codable {
@@ -251,4 +259,46 @@ struct OKResponse: Codable { var ok: Bool? }
 struct APIErrorBody: Codable {
     var error: String
     var code: String
+}
+
+// MARK: - Admin (role == admin)
+
+struct AdminUserDTO: Codable, Identifiable {
+    var id: String
+    var username: String
+    var role: String
+    var disabled: Bool?
+    var manualBackup: Bool?
+    var autoBackup: Bool?
+    var quotaMb: Int?          // nil = role default, 0 = unlimited, N = N MB
+    var quotaBytes: Int64?     // effective quota; nil = unlimited
+    var bytes: Int64?          // storage used
+}
+
+struct AdminUsersResponse: Codable {
+    var users: [AdminUserDTO]
+}
+
+struct AdminUserResponse: Codable {
+    var user: AdminUserDTO?
+}
+
+/// PATCH /api/admin/users/:id — only the fields present are sent (quota needs explicit JSON null to reset).
+struct AdminPatchUserRequest: Encodable {
+    enum Quota { case unchanged, reset, mb(Int) } // reset = default; mb(0) = unlimited
+    var manualBackup: Bool?
+    var autoBackup: Bool?
+    var quota: Quota = .unchanged
+
+    enum CodingKeys: String, CodingKey { case manualBackup, autoBackup, quotaMb }
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(manualBackup, forKey: .manualBackup)
+        try c.encodeIfPresent(autoBackup, forKey: .autoBackup)
+        switch quota {
+        case .unchanged: break
+        case .reset: try c.encodeNil(forKey: .quotaMb)
+        case .mb(let n): try c.encode(n, forKey: .quotaMb)
+        }
+    }
 }

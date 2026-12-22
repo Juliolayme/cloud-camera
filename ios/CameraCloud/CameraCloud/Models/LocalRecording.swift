@@ -56,6 +56,7 @@ struct LocalRecording: Identifiable, Equatable {
     var assetDeleted: Bool = false      // removed from the photo library after a verified upload
     /// Account (server user id) that made this recording. nil only for rows from builds ≤ 6 not yet adopted.
     var ownerId: String? = nil
+    var source: String = "manual"       // files: "manual" (picked) or "auto" (automatic library backup)
 
     var id: String { localId }
 }
