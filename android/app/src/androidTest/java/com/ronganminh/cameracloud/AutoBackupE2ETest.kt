@@ -103,7 +103,14 @@ class AutoBackupE2ETest {
             app.autoBackup.enabled = true
             assertEquals(AutoBackup.Pass.Done, runBlocking { app.autoBackup.runOnce(180_000) })
             assertTrue("uploads did not finish", runBlocking { app.uploader.drain(180_000) })
-            val mine = runBlocking { app.auth.api.recordings().recordings }.filter { it.originalName in names }
+            // The server joins each file right after its finish (asynchronously): give it a moment.
+            var mine = emptyList<com.ronganminh.cameracloud.api.RecordingDto>()
+            val until = System.currentTimeMillis() + 60_000
+            while (System.currentTimeMillis() < until) {
+                mine = runBlocking { app.auth.api.recordings().recordings }.filter { it.originalName in names }
+                if (mine.size == 3 && mine.all { it.status == "completed" }) break
+                Thread.sleep(500)
+            }
             assertEquals("3 photos on the server", 3, mine.size)
             val local = app.store.recordings(userId).joinToString("; ") { r ->
                 "${r.displayName}=${r.status}/${r.error}/finishSent=${r.finishSent}/segs=" +
