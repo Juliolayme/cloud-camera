@@ -237,8 +237,10 @@ class Uploader(
             }
             if (!rec.finishSent) {
                 // Partial only once everything that still exists locally is on the server (otherwise the server
-                // would assemble immediately and miss segments that are still uploading).
-                if (rec.partial && pending > 0) return false
+                // would assemble immediately and miss segments that are still uploading). A file is finished only
+                // after all its chunks are up: before its first chunk the server still has it as "created" and
+                // refuses the finish.
+                if ((rec.partial || rec.kind == "file") && pending > 0) return false
                 client.finish(serverId, FinishRequest(count, rec.durationMs?.takeIf { rec.kind == "recording" }, rec.partial.takeIf { it }))
                 store.markFinishSent(rec.localId)
             }
@@ -248,7 +250,10 @@ class Uploader(
                 return true
             }
         } catch (e: ApiException.Http) {
-            if (e.status == 404 || e.code == "BAD_STATE") {
+            if (e.code == "BAD_STATE" && pending > 0) {
+                // Not "already done": chunks are still waiting. Keep going; the next pass sends them first.
+                _state.update { it.copy(lastError = e.code) }
+            } else if (e.status == 404 || e.code == "BAD_STATE") {
                 store.setStatus(rec.localId, if (e.code == "BAD_STATE") "uploaded" else "failed", "${e.code}: ${e.message}")
             } else {
                 _state.update { it.copy(lastError = e.code) }
