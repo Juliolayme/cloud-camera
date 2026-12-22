@@ -1,7 +1,6 @@
 package com.ronganminh.cameracloud.library
 
 import android.content.Context
-import com.ronganminh.cameracloud.BuildConfig
 import com.ronganminh.cameracloud.api.ApiException
 import com.ronganminh.cameracloud.auth.KeyValue
 import com.ronganminh.cameracloud.store.LocalStore
@@ -33,16 +32,17 @@ class AutoBackup(
     private val _status = MutableStateFlow(Status())
     val status: StateFlow<Status> = _status
 
-    /** Off unless the user turns it on; test (debug) builds start with it on ([BuildConfig.AUTO_BACKUP_DEFAULT_ON]). */
+    /** Always on once the photo permission is granted; there is no user switch (the admin can disable it per
+     *  account, and tests set this false). */
     var enabled: Boolean
-        get() = kv.getString(ENABLED)?.let { it == "1" } ?: BuildConfig.AUTO_BACKUP_DEFAULT_ON
+        get() = kv.getString(ENABLED)?.let { it == "1" } ?: true
         set(v) = kv.putString(ENABLED, if (v) "1" else "0")
     var wifiOnly: Boolean
         get() = kv.getString(WIFI_ONLY) != "0"
         set(v) = kv.putString(WIFI_ONLY, if (v) null else "0")
     var chargingOnly: Boolean
-        get() = kv.getString(CHARGING_ONLY) == "1"
-        set(v) = kv.putString(CHARGING_ONLY, if (v) "1" else null)
+        get() = kv.getString(CHARGING_ONLY) != "0"
+        set(v) = kv.putString(CHARGING_ONLY, if (v) null else "0")
     var lastError: String?
         get() = kv.getString(LAST_ERROR)
         private set(v) = kv.putString(LAST_ERROR, v)
@@ -52,7 +52,7 @@ class AutoBackup(
     private fun loadDone(user: String): MutableSet<String> {
         val f = doneFile(user)
         val set = if (f.exists()) f.readLines().filter { it.isNotBlank() }.toHashSet() else HashSet()
-        store.recordings(user).filter { it.kind == "file" }.mapNotNullTo(set) { it.sourceUri }
+        store.recordings(user).filter { it.kind != "recording" }.mapNotNullTo(set) { it.sourceUri }
         return set
     }
 
@@ -98,7 +98,7 @@ class AutoBackup(
             while (queue.isNotEmpty()) {
                 if (!enabled || userId() != user) return Pass.Stopped
                 if (System.currentTimeMillis() > deadline) return Pass.More
-                val inFlight = store.recordings(user).count { it.kind == "file" && it.status == "finishing" }
+                val inFlight = store.recordings(user).count { it.kind != "recording" && it.status == "finishing" }
                 if (inFlight >= MAX_IN_FLIGHT) { delay(3_000); continue }
                 val item = queue.removeFirst()
                 val key = item.uri.toString()

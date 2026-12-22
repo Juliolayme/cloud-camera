@@ -123,7 +123,7 @@ class Uploader(
     }
 
     private fun source(rec: LocalStore.Recording, seg: LocalStore.Segment): Pair<Long, () -> InputStream>? {
-        if (rec.kind == "file") {
+        if (rec.kind != "recording") {
             val uri = (rec.sourceUri ?: return null).toUri()
             val offset = seg.offset ?: 0L
             return seg.size to {
@@ -240,7 +240,7 @@ class Uploader(
                 // would assemble immediately and miss segments that are still uploading). A file is finished only
                 // after all its chunks are up: before its first chunk the server still has it as "created" and
                 // refuses the finish.
-                if ((rec.partial || rec.kind == "file") && pending > 0) return false
+                if ((rec.partial || rec.kind != "recording") && pending > 0) return false
                 client.finish(serverId, FinishRequest(count, rec.durationMs?.takeIf { rec.kind == "recording" }, rec.partial.takeIf { it }))
                 store.markFinishSent(rec.localId)
             }

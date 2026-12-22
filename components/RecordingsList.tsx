@@ -137,7 +137,8 @@ export default function RecordingsList({ isAdmin = false }: { isAdmin?: boolean 
 
   const matches = (r: RecordingSummary, f: Filter) =>
     f === "all" ? true : f === "recorded" ? r.mode !== "file" : r.mode === "file" && (r.backupSource ?? "manual") === f;
-  const shown = (items ?? []).filter((r) => matches(r, isAdmin ? filter : "all"));
+  // Regular users never see auto-backup files (they upload silently in the background); admins see and filter all.
+  const shown = (items ?? []).filter((r) => (isAdmin ? matches(r, filter) : !(r.mode === "file" && r.backupSource === "auto")));
   const counts = {
     all: items?.length ?? 0,
     recorded: items?.filter((r) => matches(r, "recorded")).length ?? 0,

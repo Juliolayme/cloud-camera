@@ -58,7 +58,7 @@ class FileUploads(
         val id = UUID.randomUUID().toString()
         val dir = File(context.filesDir, "files/$id").apply { mkdirs() }
         store.insertFile(
-            LocalStore.Recording(id, "file", created.recording.id, user, "finishing", dir, System.currentTimeMillis(),
+            LocalStore.Recording(id, if (source == "auto") "autofile" else "file", created.recording.id, user, "finishing", dir, System.currentTimeMillis(),
                 null, null, null, null, null, chunks.size, null, false, false, p.name, p.mime, p.size, uri.toString(), null),
             chunks.map { c -> LocalStore.Segment(id, c.seq, null, c.length.toLong(), null, null, null, null, c.offset, "pending", 0, 0) },
         )

@@ -130,13 +130,10 @@
     <string name="gallery_allow">Cho phép truy cập ảnh và video</string>
     <string name="gallery_partial">Bạn mới cho phép một số ảnh và video.</string>
     <string name="auto_backup">Tự động sao lưu</string>
-    <string name="auto_backup_footer">Sao lưu toàn bộ ảnh và video trên máy vào tài khoản của bạn, rồi tiếp tục với ảnh/video mới chụp. Bản gốc không bao giờ bị sửa hay xoá. Android quyết định thời điểm chạy (khoảng 15 phút một lần khi đủ điều kiện bên dưới).</string>
-    <string name="auto_backup_on">Tự động sao lưu ảnh và video</string>
+    <string name="auto_backup_footer">Mọi ảnh và video trên máy được sao lưu vào tài khoản của bạn, rồi tiếp tục với ảnh/video mới chụp. Bản gốc không bao giờ bị sửa hay xoá. Android quyết định thời điểm chạy (khoảng 15 phút một lần khi đủ điều kiện bên dưới).</string>
     <string name="auto_backup_wifi">Chỉ khi có Wi‑Fi</string>
     <string name="auto_backup_charging">Chỉ khi đang sạc</string>
     <string name="auto_backup_need_permission">Tự động sao lưu cần quyền truy cập ảnh và video.</string>
-    <string name="auto_backup_progress">Đã sao lưu %1$d / %2$d mục</string>
-    <string name="auto_backup_running">đang chạy</string>
     <string name="auto_backup_when">Các mục được thêm ở đây sẽ tải lên như tệp khác (xem thẻ Tải lên).</string>
     <string name="auto_backup_now">Sao lưu ngay</string>
     <string name="update_title">Có bản cập nhật</string>

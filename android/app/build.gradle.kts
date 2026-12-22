@@ -49,14 +49,11 @@ android {
     }
     buildTypes {
         debug {
-            // Test builds: automatic library backup starts switched on (the user still grants the permission).
-            buildConfigField("boolean", "AUTO_BACKUP_DEFAULT_ON", "true")
             // Test builds update themselves from <server>/download/android (Play handles updates for release).
             buildConfigField("boolean", "SELF_UPDATE", "true")
             if (!testKsFile.isNullOrBlank()) signingConfig = signingConfigs.getByName("test")
         }
         release {
-            buildConfigField("boolean", "AUTO_BACKUP_DEFAULT_ON", "false")
             buildConfigField("boolean", "SELF_UPDATE", "false")
             isMinifyEnabled = true
             isShrinkResources = true

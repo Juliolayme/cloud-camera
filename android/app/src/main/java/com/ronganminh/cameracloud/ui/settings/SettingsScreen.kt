@@ -44,12 +44,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Switch
 import androidx.compose.ui.Alignment
-import com.ronganminh.cameracloud.library.AutoBackup
 import com.ronganminh.cameracloud.library.DeviceMedia
 import com.ronganminh.cameracloud.upload.AutoBackupWorker
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
 @Composable
 fun SettingsScreen(app: CloudCameraApp) {
@@ -218,64 +215,40 @@ internal fun Row2(label: String, value: String) {
 private fun AutoBackupSection(app: CloudCameraApp, allowedByAdmin: Boolean) {
     val context = LocalContext.current
     val backup = app.autoBackup
-    var enabled by remember { mutableStateOf(backup.enabled) }
     var wifiOnly by remember { mutableStateOf(backup.wifiOnly) }
     var chargingOnly by remember { mutableStateOf(backup.chargingOnly) }
     var access by remember { mutableStateOf(DeviceMedia.access(context)) }
-    val status by backup.status.collectAsStateWithLifecycle()
 
     fun apply() = AutoBackupWorker.schedule(context, backup)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         access = DeviceMedia.access(context)
         if (access != DeviceMedia.Access.None) apply()
     }
-    LaunchedEffect(enabled) {
-        while (true) {
-            access = DeviceMedia.access(context)
-            if (enabled) withContext(Dispatchers.IO) { backup.refresh() }
-            delay(3_000)
-        }
+    LaunchedEffect(Unit) {
+        while (true) { access = DeviceMedia.access(context); delay(3_000) }
     }
 
+    // No on/off switch: auto backup is always on; the admin can disable it per account, the user only chooses
+    // the conditions (Wi-Fi / charging) and grants the photo permission.
     Section(stringResource(R.string.auto_backup)) {
         if (!allowedByAdmin) {
             Text(stringResource(R.string.auto_backup_disabled_by_admin), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             return@Section
         }
         Text(stringResource(R.string.auto_backup_footer), style = MaterialTheme.typography.bodySmall)
-        SwitchRow(stringResource(R.string.auto_backup_on), enabled, "auto-backup") { on ->
-            enabled = on
-            backup.enabled = on
-            if (on && access == DeviceMedia.Access.None) launcher.launch(DeviceMedia.permissions()) else apply()
-        }
-        if (enabled) {
-            SwitchRow(stringResource(R.string.auto_backup_wifi), wifiOnly, "auto-backup-wifi") { wifiOnly = it; backup.wifiOnly = it; apply() }
-            SwitchRow(stringResource(R.string.auto_backup_charging), chargingOnly, "auto-backup-charging") { chargingOnly = it; backup.chargingOnly = it; apply() }
-            when {
-                access == DeviceMedia.Access.None -> {
-                    Text(stringResource(R.string.auto_backup_need_permission), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                    OutlinedButton(onClick = { launcher.launch(DeviceMedia.permissions()) }) { Text(stringResource(R.string.gallery_allow)) }
-                }
-                else -> {
-                    if (access == DeviceMedia.Access.Partial) Text(stringResource(R.string.gallery_partial), style = MaterialTheme.typography.bodySmall)
-                    Text(
-                        stringResource(R.string.auto_backup_progress, status.added, status.total) +
-                            if (status.running) " · " + stringResource(R.string.auto_backup_running) else "",
-                        modifier = Modifier.testTag("auto-backup-status"),
-                    )
-                    if (status.total > 0) LinearProgressIndicator(
-                        progress = { status.added.toFloat() / status.total }, modifier = Modifier.fillMaxWidth(),
-                    )
-                    status.error?.takeIf { it != AutoBackup.ERR_PERMISSION }?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                    }
-                    Text(stringResource(R.string.auto_backup_when), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
-                    OutlinedButton(onClick = { apply() }) { Text(stringResource(R.string.auto_backup_now)) }
-                }
-            }
+        SwitchRow(stringResource(R.string.auto_backup_wifi), wifiOnly, "auto-backup-wifi") { wifiOnly = it; backup.wifiOnly = it; apply() }
+        SwitchRow(stringResource(R.string.auto_backup_charging), chargingOnly, "auto-backup-charging") { chargingOnly = it; backup.chargingOnly = it; apply() }
+        if (access == DeviceMedia.Access.None) {
+            Text(stringResource(R.string.auto_backup_need_permission), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { launcher.launch(DeviceMedia.permissions()) }) { Text(stringResource(R.string.gallery_allow)) }
+        } else {
+            if (access == DeviceMedia.Access.Partial) Text(stringResource(R.string.gallery_partial), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.auto_backup_when), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+            OutlinedButton(onClick = { apply() }) { Text(stringResource(R.string.auto_backup_now)) }
         }
     }
 }
+
 
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, tag: String, onChange: (Boolean) -> Unit) {
