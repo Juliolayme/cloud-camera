@@ -4,7 +4,8 @@ Mục tiêu: app Android **tương đương app iOS 0.2.2 (build 11)**, dùng ng
 `https://cloud-camera.duckdns.org`, không đổi API theo kiểu phá vỡ iOS/web.
 Mã nằm ở `android/`, package `com.ronganminh.cameracloud`, tên hiển thị **Cloud Camera**.
 
-Trạng thái: kế hoạch (giai đoạn A). Chưa có dòng mã Android nào chạy trên máy thật.
+Trạng thái: đã làm xong giai đoạn A–E (xem [ANDROID.md](ANDROID.md)). Đã chạy trong CI trên emulator; **chưa chạy trên điện thoại Android thật**.
+Những chỗ bản làm thật khác kế hoạch được ghi “(thực tế: …)”.
 
 ## 1. Kết luận chính
 
@@ -13,8 +14,8 @@ Trạng thái: kế hoạch (giai đoạn A). Chưa có dòng mã Android nào c
 | Ngôn ngữ / UI | Kotlin, Jetpack Compose (Material 3), 1 Activity, Navigation Compose |
 | SDK | minSdk 26, targetSdk 37 (Android 17), compileSdk 37.2 (thư viện Compose mới đòi ≥ 37.1), AGP 9.5 (Kotlin tích hợp sẵn), Kotlin 2.5, Gradle 9.9 wrapper, JDK 21 để build (bytecode 17) |
 | Camera | **Camera2 trực tiếp**, không dùng CameraX VideoCapture (lý do mục 4) |
-| Mã hoá | `MediaCodec` H.264 High (mặc định), HEVC nếu máy có encoder phần cứng và người dùng bật; AAC-LC 48 kHz mono 128 kb/s |
-| Container segment | **fMP4/CMAF tự viết bằng Kotlin** (init `ftyp+moov`, mỗi segment `styp+moof+mdat`) — đúng định dạng iOS đang gửi, server chỉ nối byte + `ffmpeg -c copy` |
+| Mã hoá | `MediaCodec` H.264 High (mặc định), (thực tế: bản đầu chỉ H.264, chưa có HEVC); AAC-LC 48 kHz mono 128 kb/s |
+| Container segment | **fMP4/CMAF tự viết bằng Kotlin** (init `ftyp+moov`, mỗi segment `moof+mdat`; thực tế không ghi `styp` vì server chỉ nối byte và ffmpeg không cần) — đúng định dạng iOS đang gửi, server chỉ nối byte + `ffmpeg -c copy` |
 | Chiều video | Buffer giữ nguyên chiều sensor (1920×1080), xoay ghi bằng **ma trận `tkhd`** như iOS; góc tính từ hướng cầm máy lúc bắt đầu quay + hướng sensor + camera trước/sau; có unit test |
 | Tải lên | Trong lúc quay: uploader chạy trong tiến trình. Sau khi rời app / bị kill: **WorkManager** (worker thường, không foreground service) |
 | Lưu cục bộ | SQLite (`SQLiteOpenHelper` của framework) cho bản ghi/segment/tệp; tệp segment trong `filesDir` |
@@ -78,7 +79,7 @@ AudioRecord 48k mono ─► MediaCodec AAC ────────────�
 ```
 - `KEY_I_FRAME_INTERVAL` = khoảng segment; ngoài ra gửi `PARAMETER_KEY_REQUEST_SYNC_FRAME` đúng ranh giới. `SegmentCutter` cắt segment tại keyframe video đầu tiên ≥ ranh giới, audio đi theo PTS. `KEY_MAX_B_FRAMES = 0` (giống iOS: không B-frame → DTS = PTS, `trun` đơn giản).
 - **Init segment** (seq 0): `ftyp(iso6 cmfc)` + `moov` (`mvhd`, `trak` video: `tkhd` có ma trận xoay, `avcC`/`hvcC` từ CSD của encoder; `trak` audio: `esds` từ CSD AAC; `mvex/trex`). Chỉ ghi được khi encoder trả `INFO_OUTPUT_FORMAT_CHANGED`.
-- **Media segment**: `styp` + `moof` (`mfhd` seq, `traf` mỗi track: `tfhd` default-base-is-moof, `tfdt` baseMediaDecodeTime, `trun` duration/size/flags/composition offset) + `mdat`. Timescale video 90000, audio 48000.
+- **Media segment**: `moof` (`mfhd` seq, `traf` mỗi track: `tfhd` default-base-is-moof, `tfdt` baseMediaDecodeTime, `trun` duration/size/flags/composition offset) + `mdat`. Timescale video 90000, audio 48000.
 - Segment chỉ được đưa vào hàng đợi tải lên khi đã `fsync` và đóng; segment đang ghi dở khi app bị kill sẽ bị bỏ.
 - `Fmp4Writer` là Kotlin thuần (module JVM `:media`), test được không cần Android.
 

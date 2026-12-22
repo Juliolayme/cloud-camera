@@ -97,6 +97,8 @@ E2E_BACKEND=s3 node tests/e2e/run-e2e.mjs 60  # backend s3 với mock S3 server
 | [docs/deployment.md](docs/deployment.md), [docs/cost-estimate.md](docs/cost-estimate.md) | Biến môi trường cho app, backend lưu trữ, chi phí 5/10/20 người |
 | [docs/app-store-submission.md](docs/app-store-submission.md) | Checklist App Store Connect: kênh phân phối, privacy labels, trang `/privacy` `/terms` `/support` |
 | [docs/APP-STORE-PUBLIC.md](docs/APP-STORE-PUBLIC.md) | Nộp App Store công khai: tự đăng ký, xoá tài khoản, hạn mức, nội dung App Store Connect, deploy server |
+| [docs/ANDROID.md](docs/ANDROID.md) | App Android: build, cài APK thử, CI/e2e trên emulator, checklist máy thật, ký release |
+| [docs/PLAY-STORE.md](docs/PLAY-STORE.md) | Nộp Google Play: store listing, Data safety, content rating, tài khoản reviewer, closed testing 12 người/14 ngày |
 | [docs/MAC-AGENT-HANDOFF.md](docs/MAC-AGENT-HANDOFF.md) | Bàn giao cho agent/người trên Mac: clone, xcodegen, ký, chạy iPhone thật, TestFlight (kèm prompt) |
 
 ## Giấy phép

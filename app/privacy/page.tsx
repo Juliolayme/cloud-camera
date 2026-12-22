@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Chính sách quyền riêng tư — Cloud Camera", robots: { index: true } };
 
 /**
- * Public privacy policy for the Cloud Camera iOS app and web app (App Store Review Guideline 5.1.1,
+ * Public privacy policy for the Cloud Camera iOS app, Android app and web app (App Store Review Guideline 5.1.1,
+ * Google Play Data safety,
  * App Store Connect "Privacy Policy URL", and the in-app link in Settings). Vietnamese first, English below.
  * Everything stated here must match what the code actually does (see docs/APP-STORE-PUBLIC.md, App Privacy table,
  * and ios/CameraCloud/CameraCloud/Resources/PrivacyInfo.xcprivacy).
@@ -29,9 +30,9 @@ export default function PrivacyPage() {
       <section>
         <h2>1. Phạm vi</h2>
         <p>
-          Chính sách này áp dụng cho ứng dụng iOS <strong>Cloud Camera</strong> và ứng dụng web tại <code>{info.siteOrigin}</code>
+          Chính sách này áp dụng cho ứng dụng <strong>Cloud Camera</strong> trên iOS và Android, và ứng dụng web tại <code>{info.siteOrigin}</code>
           (gọi chung là “Ứng dụng”) do <strong>{info.orgName}</strong> (“chúng tôi”) vận hành. Ứng dụng cho phép bạn quay video, tải ảnh/video
-          từ iPhone lên và lưu trữ riêng tư trên máy chủ của chúng tôi. Bất kỳ ai từ 16 tuổi trở lên đều có thể tự tạo tài khoản.
+          từ điện thoại lên và lưu trữ riêng tư trên máy chủ của chúng tôi. Bất kỳ ai từ 16 tuổi trở lên đều có thể tự tạo tài khoản.
         </p>
       </section>
       <section>
@@ -43,7 +44,7 @@ export default function PrivacyPage() {
             <tr><td><strong>Video và âm thanh</strong> bạn quay</td><td>Chỉ khi bạn bấm nút Quay, khi Ứng dụng đang mở</td><td>Chức năng chính: lưu video của bạn</td><td>Máy chủ của chúng tôi; bản tạm trên điện thoại bị xoá ngay khi máy chủ xác nhận đã nhận đủ; trên máy chủ tới khi bạn xoá</td></tr>
             <tr><td><strong>Ảnh và video bạn chọn</strong> trong thư viện ảnh để tải lên</td><td>Chỉ những mục bạn tự chọn trong thẻ Tải lên</td><td>Chức năng chính: sao lưu lên tài khoản của bạn</td><td>Máy chủ; tới khi bạn xoá. Ứng dụng chỉ xoá bản gốc trên iPhone khi máy chủ đã nhận đủ và bạn đồng ý.</td></tr>
             <tr><td><strong>Ảnh thu nhỏ</strong> (một khung hình nhỏ) của mỗi video/ảnh</td><td>Khi tệp đã lên máy chủ</td><td>Hiển thị danh sách</td><td>Máy chủ; bị xoá cùng tệp gốc</td></tr>
-            <tr><td><strong>Mã thiết bị</strong> do Ứng dụng tự tạo (UUID), kiểu máy, phiên bản iOS, phiên bản Ứng dụng</td><td>Khi đăng nhập trên iPhone</td><td>Gắn phiên đăng nhập với thiết bị, đăng xuất từ xa khi mất máy</td><td>Máy chủ; UUID trong Keychain của máy. Không dùng mã quảng cáo (IDFA) hay số sê-ri.</td></tr>
+            <tr><td><strong>Mã thiết bị</strong> do Ứng dụng tự tạo (UUID), kiểu máy, phiên bản iOS/Android, phiên bản Ứng dụng</td><td>Khi đăng nhập trên điện thoại</td><td>Gắn phiên đăng nhập với thiết bị, đăng xuất từ xa khi mất máy</td><td>Máy chủ; UUID lưu trên máy (Keychain trên iPhone, dữ liệu riêng của Ứng dụng trên Android). Không dùng mã quảng cáo (IDFA/Android Advertising ID) hay số sê-ri.</td></tr>
             <tr><td><strong>Số liệu kỹ thuật khi đang quay</strong>: thời lượng, số khung hình/giây, khung bị rớt, dung lượng chờ tải, tốc độ tải, mức pin, trạng thái nhiệt, dung lượng trống, loại mạng</td><td>Mỗi 5 giây trong lúc quay</td><td>Đảm bảo bản ghi không bị mất, hỗ trợ kỹ thuật</td><td>Máy chủ; gắn với bản ghi và xoá cùng bản ghi</td></tr>
             <tr><td><strong>Nhật ký máy chủ</strong>: địa chỉ IP, thời điểm, hành động (đăng ký, đăng nhập, tải lên, xoá)</td><td>Mỗi yêu cầu tới máy chủ</td><td>Bảo mật, chống lạm dụng, xử lý sự cố</td><td>Máy chủ; tối đa 12 tháng</td></tr>
           </tbody>
@@ -54,12 +55,12 @@ export default function PrivacyPage() {
         </p>
       </section>
       <section>
-        <h2>3. Quyền truy cập trên iPhone</h2>
+        <h2>3. Quyền truy cập trên điện thoại</h2>
         <ul>
           <li><strong>Camera</strong> và <strong>Micro</strong>: chỉ để quay khi bạn bấm Quay. Không quay khi Ứng dụng ở nền hoặc màn hình khoá.</li>
-          <li><strong>Ảnh</strong>: để đọc các ảnh/video bạn chọn tải lên và, nếu bạn đồng ý, xoá chúng khỏi iPhone sau khi đã lên máy chủ.</li>
-          <li>Tải lên tiếp tục ở nền (cơ chế tải nền của iOS) cho tới khi xong; đây là truyền tệp đã có, không phải quay tiếp.</li>
-          <li>Bạn có thể thu hồi quyền trong Cài đặt iOS › Cloud Camera.</li>
+          <li><strong>Ảnh</strong>: trên iPhone, để đọc các ảnh/video bạn chọn tải lên và, nếu bạn đồng ý, xoá chúng khỏi iPhone sau khi đã lên máy chủ. Trên Android, Ứng dụng dùng trình chọn ảnh của hệ thống nên không cần quyền đọc thư viện ảnh và chỉ nhận đúng các mục bạn chọn; Ứng dụng không xoá bản gốc. Khi bạn bấm “Lưu về Thư viện ảnh”, Ứng dụng thêm video vào thư viện (Android 8–9 cần quyền ghi bộ nhớ cho việc này).</li>
+          <li>Tải lên tiếp tục ở nền (cơ chế tải nền của iOS, WorkManager của Android) cho tới khi xong; đây là truyền tệp đã có, không phải quay tiếp.</li>
+          <li>Bạn có thể thu hồi quyền trong Cài đặt của iOS hoặc Android › Ứng dụng › Cloud Camera.</li>
         </ul>
       </section>
       <section>
@@ -82,7 +83,7 @@ export default function PrivacyPage() {
       <section>
         <h2>6. Xoá tài khoản và quyền của bạn</h2>
         <p>
-          Bạn có thể <strong>tự xoá tài khoản ngay trong Ứng dụng</strong>: trên iPhone vào <em>Cài đặt › Xoá tài khoản</em>; trên web vào <em>Bản ghi › Xoá tài khoản</em>.
+          Bạn có thể <strong>tự xoá tài khoản ngay trong Ứng dụng</strong>: trên iPhone hoặc Android vào <em>Cài đặt › Xoá tài khoản</em>; trên web vào <em>Bản ghi › Xoá tài khoản</em>.
           Sau khi bạn xác nhận hai lần, máy chủ xoá ngay tài khoản, mọi video, ảnh, ảnh thu nhỏ, bản ghi, thiết bị và phiên đăng nhập của bạn; việc này không thể hoàn tác.
           Nhật ký máy chủ chỉ giữ lại sự kiện “một tài khoản đã bị xoá” (không có tên đăng nhập) cho mục đích bảo mật. Bạn cũng có thể yêu cầu xem, tải về hoặc
           xoá dữ liệu qua <a href={`mailto:${info.email}`}>{info.email}</a>; chúng tôi trả lời trong 7 ngày. Bạn tải được từng video/ảnh của mình trong Ứng dụng web.
@@ -91,7 +92,7 @@ export default function PrivacyPage() {
       <section>
         <h2>7. Bảo mật</h2>
         <p>
-          Mọi kết nối dùng HTTPS. Mật khẩu được băm bằng scrypt, không lưu dạng gốc. Token đăng nhập lưu trong Keychain của iOS, có thời hạn, gắn với thiết bị và bị huỷ khi đăng xuất.
+          Mọi kết nối dùng HTTPS. Mật khẩu được băm bằng scrypt, không lưu dạng gốc. Token đăng nhập lưu trong Keychain của iOS hoặc được mã hoá bằng khoá trong Android Keystore, có thời hạn, gắn với thiết bị và bị huỷ khi đăng xuất.
           Kho lưu trữ là riêng tư; mỗi yêu cầu xem/tải đều kiểm tra quyền chủ sở hữu. Đăng nhập và đăng ký bị giới hạn số lần để chống dò mật khẩu và lạm dụng.
         </p>
       </section>
@@ -114,8 +115,8 @@ export default function PrivacyPage() {
         <h2>Privacy Policy (English)</h2>
         <h3>1. Scope</h3>
         <p>
-          This policy covers the <strong>Cloud Camera</strong> iOS app and the web app at <code>{info.siteOrigin}</code> (the “App”), operated by <strong>{info.orgName}</strong> (“we”).
-          The App lets you record video, upload photos and videos from your iPhone, and keep them privately on our server. Anyone aged 16 or over can create an account.
+          This policy covers the <strong>Cloud Camera</strong> app for iOS and Android and the web app at <code>{info.siteOrigin}</code> (the “App”), operated by <strong>{info.orgName}</strong> (“we”).
+          The App lets you record video, upload photos and videos from your phone, and keep them privately on our server. Anyone aged 16 or over can create an account.
         </p>
         <h3>2. Data we collect and why</h3>
         <ul>
@@ -123,7 +124,7 @@ export default function PrivacyPage() {
           <li><strong>Video and audio you record</strong> — only while the App is open and you pressed Record. App functionality. The temporary copy on the phone is deleted once the server confirms receipt; on the server it is kept until you delete it.</li>
           <li><strong>Photos and videos you pick</strong> in the Upload tab — only the items you select. App functionality (backup to your account). Originals are removed from the iPhone only after the server has them and you agree.</li>
           <li><strong>Thumbnails</strong> — one small frame per item, to show your list. Deleted with the item.</li>
-          <li><strong>Device data</strong> — an app-generated device UUID, device model, iOS and app version. To bind sessions to a device and sign out a lost phone. No advertising identifier or serial number.</li>
+          <li><strong>Device data</strong> — an app-generated device UUID, device model, iOS/Android and app version. To bind sessions to a device and sign out a lost phone. No advertising identifier (IDFA / Android Advertising ID) or serial number.</li>
           <li><strong>Technical metrics while recording</strong> — duration, frame rate, dropped frames, bytes waiting, upload speed, battery, thermal state, free space, network type, every 5 seconds. To keep recordings from being lost and for support. Deleted with the recording.</li>
           <li><strong>Server logs</strong> — IP address, time and action (sign-up, sign-in, upload, delete). Security, abuse prevention, troubleshooting. Kept up to 12 months.</li>
         </ul>
@@ -133,8 +134,10 @@ export default function PrivacyPage() {
         </p>
         <h3>3. Permissions</h3>
         <p>
-          <strong>Camera</strong> and <strong>Microphone</strong> are used only while you record. <strong>Photos</strong> is used to read the items you pick and, if you agree, remove them from the
-          iPhone after upload. Already-recorded files keep uploading in the background via iOS background transfer. You can withdraw permissions in iOS Settings › Cloud Camera.
+          <strong>Camera</strong> and <strong>Microphone</strong> are used only while you record. On iPhone, <strong>Photos</strong> is used to read the items you pick and, if you agree, remove them from the
+          iPhone after upload. On Android the app uses the system photo picker, so it needs no photo-library permission, receives only the items you pick and never deletes originals; “Save to gallery”
+          adds a video to your gallery (Android 8–9 ask for storage permission for this). Already-recorded files keep uploading in the background (iOS background transfer, Android WorkManager).
+          You can withdraw permissions in iOS or Android Settings › Apps › Cloud Camera.
         </p>
         <h3>4. Who can see your data</h3>
         <p>
@@ -149,14 +152,14 @@ export default function PrivacyPage() {
         </p>
         <h3>6. Account deletion and your rights</h3>
         <p>
-          You can <strong>delete your account inside the App</strong>: on iPhone, <em>Settings › Delete account</em>; on the web, <em>Recordings › Delete account</em>. After you confirm twice,
+          You can <strong>delete your account inside the App</strong>: on iPhone or Android, <em>Settings › Delete account</em>; on the web, <em>Recordings › Delete account</em>. After you confirm twice,
           the server immediately deletes your account and all your videos, photos, thumbnails, recordings, devices and sessions. This cannot be undone. Server logs keep only the fact
           that an account was deleted (without the username) for security. You may also ask for access, export or deletion at <a href={`mailto:${info.email}`}>{info.email}</a>;
           we reply within 7 days. You can download each of your items in the web app.
         </p>
         <h3>7. Security</h3>
         <p>
-          HTTPS everywhere. Passwords are hashed with scrypt. Sign-in tokens live in the iOS Keychain, expire, are bound to the device and are revoked on sign-out. Storage is private
+          HTTPS everywhere. Passwords are hashed with scrypt. Sign-in tokens live in the iOS Keychain or are encrypted with an Android Keystore key, expire, are bound to the device and are revoked on sign-out. Storage is private
           and every view/download checks ownership. Sign-in and sign-up are rate limited.
         </p>
         <h3>8. Children</h3>

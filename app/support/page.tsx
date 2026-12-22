@@ -25,11 +25,11 @@ export default function SupportPage() {
         <ol>
           <li>Mở ứng dụng, bấm <em>Tạo tài khoản</em>, nhập tên đăng nhập (3–64 ký tự, chữ không dấu/số/._-) và mật khẩu (tối thiểu 4 ký tự).</li>
           <li>Cho phép Camera và Micro, bấm nút đỏ để quay. Video tự tải lên khi có mạng, kể cả khi ứng dụng ở nền.</li>
-          <li>Thẻ <em>Tải lên</em>: chọn ảnh/video trong iPhone để sao lưu. Thẻ <em>Thư viện</em>: xem lại và xoá.</li>
+          <li>Thẻ <em>Tải lên</em>: chọn ảnh/video trong điện thoại để sao lưu. Thẻ <em>Thư viện</em>: xem lại và xoá.</li>
         </ol>
         <h2>Xoá tài khoản</h2>
         <p>
-          Trong ứng dụng iPhone: <em>Cài đặt › Xoá tài khoản</em>, xác nhận hai lần. Trên web: đăng nhập, vào <em>Bản ghi</em>, cuối trang chọn <em>Xoá tài khoản</em>.
+          Trong ứng dụng iPhone hoặc Android: <em>Cài đặt › Xoá tài khoản</em>, xác nhận hai lần. Trên web: đăng nhập, vào <em>Bản ghi</em>, cuối trang chọn <em>Xoá tài khoản</em>.
           Tài khoản cùng mọi video, ảnh và dữ liệu liên quan bị xoá ngay và không thể khôi phục. Nếu không đăng nhập được, gửi email cho chúng tôi kèm tên đăng nhập.
         </p>
         <h2>Câu hỏi thường gặp</h2>
@@ -46,8 +46,8 @@ export default function SupportPage() {
       <section lang="en">
         <h2>Support (English)</h2>
         <p>Email <a href={`mailto:${info.email}`}>{info.email}</a>{info.phone ? ` or call ${info.phone}` : ""}. We reply within 2 business days.</p>
-        <p><strong>Getting started:</strong> open the app, tap <em>Create account</em>, choose a username (3–64 characters: letters, digits, . _ -) and a password (at least 4 characters). Allow Camera and Microphone and tap the red button to record. Videos upload automatically, also in the background. Use the Upload tab to back up photos/videos from your iPhone.</p>
-        <p><strong>Delete your account:</strong> in the iPhone app, <em>Settings › Delete account</em> and confirm twice; on the web, <em>Recordings › Delete account</em>. Your account and all videos and photos are deleted immediately and cannot be recovered. If you cannot sign in, email us with your username.</p>
+        <p><strong>Getting started:</strong> open the app, tap <em>Create account</em>, choose a username (3–64 characters: letters, digits, . _ -) and a password (at least 4 characters). Allow Camera and Microphone and tap the red button to record. Videos upload automatically, also in the background. Use the Upload tab to back up photos/videos from your phone.</p>
+        <p><strong>Delete your account:</strong> in the iPhone or Android app, <em>Settings › Delete account</em> and confirm twice; on the web, <em>Recordings › Delete account</em>. Your account and all videos and photos are deleted immediately and cannot be recovered. If you cannot sign in, email us with your username.</p>
         <p><strong>Storage:</strong> each self-registered account has {quotaText(gb, "en")}; usage is shown in Settings. <strong>Privacy:</strong> only you can see your videos; there is no public sharing.</p>
       </section>
     </LegalPage>
