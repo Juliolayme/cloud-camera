@@ -68,6 +68,17 @@ class AutoBackupE2ETest {
         return uri
     }
 
+    /** MediaStore fills in the size a moment after the write; Auto backup lists only complete items. */
+    private fun waitForLibrary(names: List<String>) {
+        val deadline = System.currentTimeMillis() + 20_000
+        while (true) {
+            val listed = DeviceMedia.query(app).map { it.name }.toSet()
+            if (listed.containsAll(names)) return
+            if (System.currentTimeMillis() > deadline) fail("MediaStore did not list $names (has ${listed.size} items)")
+            Thread.sleep(250)
+        }
+    }
+
     @Test
     fun autoBackupUploadsTheLibraryAndAdminCanSwitchItOff() {
         val base = args.getString("ccBaseUrl")
@@ -86,6 +97,7 @@ class AutoBackupE2ETest {
 
             val names = (1..3).map { "cc-auto-$stamp-$it.jpg" }
             names.forEachIndexed { i, n -> insertImage(n, Color.rgb(40 * i, 120, 200)) }
+            waitForLibrary(names)
 
             // Pass 1: everything in the library goes up, tagged "auto".
             app.autoBackup.enabled = true
@@ -119,6 +131,7 @@ class AutoBackupE2ETest {
             assertFalse(me.backup.auto)
             assertFalse(me.backup.manual)
             val extra = insertImage("cc-auto-$stamp-4.jpg", Color.RED)
+            waitForLibrary(listOf("cc-auto-$stamp-4.jpg"))
             assertEquals(AutoBackup.Pass.Stopped, runBlocking { app.autoBackup.runOnce(60_000) })
             assertTrue("reason shown: ${app.autoBackup.lastError}", app.autoBackup.lastError.orEmpty().contains("sao lưu tự động"))
             runBlocking {
@@ -136,7 +149,9 @@ class AutoBackupE2ETest {
             app.store.deleteUser(userId)
         } finally {
             app.autoBackup.enabled = false
-            inserted.forEach { runCatching { resolver.delete(it, null, null) } }
+            for (u in inserted) {
+                try { resolver.delete(u, null, null) } catch (_: Exception) { }
+            }
             app.auth.clear()
             app.settings.apiBaseUrl = oldBase
         }
