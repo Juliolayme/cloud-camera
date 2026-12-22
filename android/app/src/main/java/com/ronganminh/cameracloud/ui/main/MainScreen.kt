@@ -10,7 +10,6 @@ import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -20,7 +19,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -58,16 +56,10 @@ fun MainScreen(app: CloudCameraApp) {
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (tab) {
                 Tab.Camera -> com.ronganminh.cameracloud.ui.camera.CameraScreen(app)
+                Tab.Library -> com.ronganminh.cameracloud.ui.library.LibraryScreen(app)
+                Tab.Upload -> com.ronganminh.cameracloud.ui.upload.UploadScreen(app)
                 Tab.Settings -> SettingsScreen(app)
-                else -> Placeholder()
             }
         }
-    }
-}
-
-@Composable
-private fun Placeholder() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(stringResource(R.string.coming_soon), color = MaterialTheme.colorScheme.secondary)
     }
 }

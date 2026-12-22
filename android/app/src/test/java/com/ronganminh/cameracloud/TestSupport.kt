@@ -27,7 +27,10 @@ class XorCipher : SecretCipher {
 data class Recorded(val method: String, val path: String, val authorization: String?, val body: String)
 
 /** Tiny local HTTP server: route → (status, body). Records every request. */
-class FakeServer(private val handler: (Recorded) -> Pair<Int, String>) : AutoCloseable {
+class FakeServer(
+    private val headers: (Recorded) -> Map<String, String> = { emptyMap() },
+    private val handler: (Recorded) -> Pair<Int, String>,
+) : AutoCloseable {
     val requests = CopyOnWriteArrayList<Recorded>()
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
         createContext("/") { ex: HttpExchange ->
@@ -41,6 +44,7 @@ class FakeServer(private val handler: (Recorded) -> Pair<Int, String>) : AutoClo
             val (status, body) = handler(rec)
             val bytes = body.toByteArray()
             ex.responseHeaders.add("Content-Type", "application/json")
+            headers(rec).forEach { (k, v) -> ex.responseHeaders.add(k, v) }
             ex.sendResponseHeaders(status, if (bytes.isEmpty()) -1 else bytes.size.toLong())
             if (bytes.isNotEmpty()) ex.responseBody.use { it.write(bytes) } else ex.close()
         }

@@ -9,6 +9,8 @@ import com.ronganminh.cameracloud.auth.SessionStore
 import com.ronganminh.cameracloud.core.AppSettings
 import com.ronganminh.cameracloud.core.DeviceIdentity
 import com.ronganminh.cameracloud.core.PrefsKeyValue
+import com.ronganminh.cameracloud.library.FileUploads
+import com.ronganminh.cameracloud.library.MediaExport
 import com.ronganminh.cameracloud.recording.DeviceStats
 import com.ronganminh.cameracloud.recording.RecordingController
 import com.ronganminh.cameracloud.recording.Recovery
@@ -36,6 +38,8 @@ class CloudCameraApp : Application() {
         private set
     lateinit var stats: DeviceStats
         private set
+    lateinit var files: FileUploads
+        private set
 
     /** Lives as long as the process; uploads and heartbeats run here. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -54,8 +58,10 @@ class CloudCameraApp : Application() {
         val currentUser = { auth.session.value?.user?.id }
         uploader = Uploader(this, store, { auth.api }, currentUser)
         recorder = RecordingController(filesDir, store, uploader, stats, { auth.api }, currentUser, scope)
+        files = FileUploads(this, store, uploader, { auth.api }, currentUser)
         uploader.onQuotaExceeded = { scope.launch { recorder.stop(RecordingController.MSG_QUOTA) } }
         scope.launch {
+            MediaExport.cleanShared(this@CloudCameraApp)
             // Anything left by a process that died while recording is finished from its closed segments.
             Recovery.run(store)
             uploader.refreshCounts()

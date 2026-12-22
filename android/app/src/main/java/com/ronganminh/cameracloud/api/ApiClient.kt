@@ -107,6 +107,90 @@ class ApiClient(
         }
     }
 
+    /** Result of following a download URL's redirects without reading the body. */
+    data class Resolved(val url: String, val needsAuth: Boolean)
+
+    /**
+     * Opens a GET for a server path or absolute URL and follows redirects by hand: the bearer token is sent to
+     * the API host only, never to the storage host a redirect points to (presigned URL). `block` reads the body.
+     */
+    suspend fun <T> download(pathOrUrl: String, range: String? = null, block: (input: java.io.InputStream, length: Long, contentType: String?) -> T): T =
+        withContext(Dispatchers.IO) {
+            var url = resolve(pathOrUrl)
+            var refreshed = false
+            var hops = 0
+            while (true) {
+                val auth = isApiHost(url)
+                val token = if (auth) tokens.currentAccessToken() ?: throw ApiException.Unauthenticated() else null
+                val conn = try { url.openConnection() as HttpURLConnection } catch (e: IOException) { throw ApiException.Network(e) }
+                try {
+                    conn.instanceFollowRedirects = false
+                    conn.connectTimeout = connectTimeoutMs
+                    conn.readTimeout = readTimeoutMs
+                    conn.setRequestProperty("User-Agent", userAgent)
+                    if (range != null) conn.setRequestProperty("Range", range)
+                    if (token != null) conn.setRequestProperty("Authorization", "Bearer $token")
+                    val status = conn.responseCode
+                    when {
+                        status in 300..399 -> {
+                            val loc = conn.getHeaderField("Location") ?: throw httpError(status, "")
+                            if (++hops > 5) throw httpError(status, "")
+                            url = URL(url, loc)
+                            continue
+                        }
+                        status == 401 && auth && !refreshed -> {
+                            refreshed = true
+                            tokens.refreshAccessToken() ?: throw ApiException.Unauthenticated()
+                            continue
+                        }
+                        status !in 200..299 -> throw httpError(status, conn.errorStream?.use { it.readBytes().toString(Charsets.UTF_8) } ?: "")
+                    }
+                    return@withContext conn.inputStream.use { block(it, conn.contentLengthLong, conn.contentType) }
+                } catch (e: IOException) {
+                    throw ApiException.Network(e)
+                } finally {
+                    conn.disconnect()
+                }
+            }
+            @Suppress("UNREACHABLE_CODE") error("unreachable")
+        }
+
+    /** Final URL to stream (after redirects) and whether that URL is on the API host (needs the token). */
+    suspend fun resolvePlayable(pathOrUrl: String): Resolved {
+        var final: URL? = null
+        withContext(Dispatchers.IO) {
+            var url = resolve(pathOrUrl)
+            var hops = 0
+            while (true) {
+                val auth = isApiHost(url)
+                val conn = url.openConnection() as HttpURLConnection
+                try {
+                    conn.instanceFollowRedirects = false
+                    conn.connectTimeout = connectTimeoutMs
+                    conn.readTimeout = readTimeoutMs
+                    conn.setRequestProperty("Range", "bytes=0-0")
+                    conn.setRequestProperty("User-Agent", userAgent)
+                    if (auth) tokens.currentAccessToken()?.let { conn.setRequestProperty("Authorization", "Bearer $it") }
+                    val status = try { conn.responseCode } catch (e: IOException) { throw ApiException.Network(e) }
+                    if (status in 300..399 && hops++ < 5) {
+                        url = URL(url, conn.getHeaderField("Location") ?: break)
+                        continue
+                    }
+                    if (status == 401 && auth && hops < 5) { hops++; tokens.refreshAccessToken() ?: throw ApiException.Unauthenticated(); continue }
+                    if (status !in 200..299) throw httpError(status, conn.errorStream?.use { it.readBytes().toString(Charsets.UTF_8) } ?: "")
+                    break
+                } finally {
+                    conn.disconnect()
+                }
+            }
+            final = url
+        }
+        val u = final!!
+        return Resolved(u.toString(), isApiHost(u))
+    }
+
+    fun accessToken(): String? = tokens.currentAccessToken()
+
     // ---- generic ----
 
     suspend inline fun <reified R> get(path: String, auth: Boolean = true): R =

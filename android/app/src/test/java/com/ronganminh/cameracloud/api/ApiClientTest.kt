@@ -145,4 +145,24 @@ class ApiClientTest {
         assertFalse(client.isApiHost(URL("https://bucket.s3.amazonaws.com/seg?X-Amz-Signature=abc")))
         assertFalse(client.isApiHost(URL("http://cloud-camera.duckdns.org/api")))
     }
+
+    @Test
+    fun downloadDropsBearerOnRedirectToStorageHost() = runTest {
+        FakeServer { 200 to "video-bytes" }.use { storage ->
+            FakeServer(headers = { mapOf("Location" to "${storage.baseUrl}/bucket/key?sig=1") }) { 302 to "" }.use { api ->
+                val client = ApiClient({ api.baseUrl }, object : TokenProvider {
+                    override fun currentAccessToken() = "secret-token"
+                    override suspend fun refreshAccessToken() = null
+                }, "test")
+                val body = client.download("/api/recordings/r1/download") { input, _, _ -> input.readBytes().toString(Charsets.UTF_8) }
+                assertEquals("video-bytes", body)
+                assertEquals("Bearer secret-token", api.requests.single().authorization)
+                assertEquals(null, storage.requests.single().authorization)
+                val resolved = client.resolvePlayable("/api/recordings/r1/download?redirect=1")
+                assertEquals(false, resolved.needsAuth)
+                assertTrue(resolved.url.startsWith(storage.baseUrl))
+                assertTrue(storage.requests.all { it.authorization == null })
+            }
+        }
+    }
 }

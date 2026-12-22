@@ -13,6 +13,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,6 +47,12 @@ fun SettingsScreen(app: CloudCameraApp) {
     var me by remember { mutableStateOf<MeResponse?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var confirmSignOut by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var finalDelete by remember { mutableStateOf(false) }
+    var typedName by remember { mutableStateOf("") }
+    var deleting by remember { mutableStateOf(false) }
+    var deleteError by remember { mutableStateOf<String?>(null) }
+    val mismatch = stringResource(R.string.delete_name_mismatch)
     val base = app.settings.apiBaseUrl
 
     LaunchedEffect(Unit) {
@@ -91,6 +98,67 @@ fun SettingsScreen(app: CloudCameraApp) {
         OutlinedButton(onClick = { confirmSignOut = true }, modifier = Modifier.fillMaxWidth().testTag("sign-out")) {
             Text(stringResource(R.string.settings_sign_out))
         }
+        Section(stringResource(R.string.delete_account)) {
+            Text(stringResource(R.string.delete_account_footer), style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(
+                onClick = { deleteError = null; confirmDelete = true },
+                enabled = !deleting,
+                modifier = Modifier.fillMaxWidth().testTag("delete-account"),
+            ) {
+                Text(stringResource(if (deleting) R.string.deleting_account else R.string.delete_account), color = MaterialTheme.colorScheme.error)
+            }
+            deleteError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        }
+    }
+
+    // Step 1: what will be deleted.
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.delete_account)) },
+            text = { Text(stringResource(R.string.delete_account_warning)) },
+            confirmButton = {
+                TextButton(onClick = { confirmDelete = false; typedName = ""; finalDelete = true }, modifier = Modifier.testTag("delete-continue")) {
+                    Text(stringResource(R.string.delete_continue), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    // Step 2: type the username.
+    if (finalDelete) {
+        val username = session?.user?.username.orEmpty()
+        AlertDialog(
+            onDismissRequest = { finalDelete = false },
+            title = { Text(stringResource(R.string.delete_final_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.delete_final_text, username))
+                    OutlinedTextField(typedName, { typedName = it }, singleLine = true, modifier = Modifier.testTag("delete-username"))
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        finalDelete = false
+                        if (typedName.trim() != username) { deleteError = mismatch; return@TextButton }
+                        deleting = true
+                        scope.launch {
+                            try {
+                                val userId = session?.user?.id
+                                app.auth.deleteAccount()
+                                // Unsent recordings/files of this account are deleted from the phone too.
+                                userId?.let { app.store.deleteUser(it) }
+                            } catch (e: Exception) {
+                                deleteError = ErrorText.of(context, e)
+                            } finally { deleting = false }
+                        }
+                    },
+                    modifier = Modifier.testTag("delete-forever"),
+                ) { Text(stringResource(R.string.delete_forever), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { finalDelete = false }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 
     if (confirmSignOut) {

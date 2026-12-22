@@ -141,6 +141,19 @@ class LocalStore(context: Context, name: String = "local.db") {
         """SELECT 1 FROM recordings WHERE user_id = ? AND status IN ('recording','finishing') LIMIT 1""", arrayOf(userId),
     ).use { it.moveToFirst() }
 
+    /** Failed recording/file: try again from the segments still pending. */
+    @Synchronized
+    fun retry(localId: String) {
+        db.update("segments", ContentValues().apply { put("attempts", 0); put("next_try_at", 0) }, "local_id = ? AND state = 'pending'", arrayOf(localId))
+        db.update("recordings", ContentValues().apply { put("status", "finishing"); putNull("error") }, "local_id = ? AND status = 'failed'", arrayOf(localId))
+    }
+
+    /** Deletes every local row and file of one account (after the account was deleted). */
+    @Synchronized
+    fun deleteUser(userId: String) {
+        recordings(userId).forEach { deleteRecording(it.localId) }
+    }
+
     fun markSegmentVerified(localId: String, seq: Int) = updateSegment(localId, seq, ContentValues().apply {
         put("state", "verified"); putNull("path")
     })

@@ -3,7 +3,8 @@
  *   test server on the runner (local storage, SEGMENT_INTERVAL_SEC=2) → user "droid" →
  *   `./gradlew :app:connectedDebugAndroidTest` with the server passed as instrumentation args, so
  *   AndroidSegmentsE2ETest records 6 s of 1080p60 + AAC with the emulator's MediaCodec encoders through the
- *   app's Muxer → LocalStore → Uploader (register/PUT/confirm/finish) at http://10.0.2.2:3000 →
+ *   app's Muxer → LocalStore → Uploader (register/PUT/confirm/finish) at http://10.0.2.2:3000, and
+ *   AccountE2ETest signs up, uploads a photo with FileUploads and deletes the account from Settings →
  *   this script waits for assembly and checks the server's ffprobe verdict (PASS_1080P_60) and the
  *   assembled file itself (h264 + aac, 1920x1080, 60 fps, rotation -90 = portrait back camera).
  *
