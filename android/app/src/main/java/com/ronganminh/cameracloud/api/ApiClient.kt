@@ -24,7 +24,7 @@ interface TokenProvider {
  * - Never logs tokens, passwords or signed URLs.
  */
 class ApiClient(
-    private val baseUrl: () -> String,
+    val baseUrl: () -> String,
     private val tokens: TokenProvider,
     private val userAgent: String,
     private val connectTimeoutMs: Int = 15_000,
@@ -37,6 +37,75 @@ class ApiClient(
     suspend fun logout(): OkResponse = post("/api/v1/auth/logout", EmptyBody)
     suspend fun me(): MeResponse = get("/api/v1/me")
     suspend fun deleteAccount(): OkResponse = send("DELETE", "/api/v1/me", EmptyBody, serializer<EmptyBody>(), serializer(), auth = true, timeoutMs = 300_000)
+
+    suspend fun createRecording(req: CreateRecordingRequest): CreateRecordingResponse = post("/api/v1/recordings", req)
+    suspend fun recordings(): RecordingsListResponse = get("/api/v1/recordings")
+    suspend fun recording(id: String): RecordingEnvelope = get("/api/v1/recordings/$id")
+    suspend fun registerSegment(id: String, req: RegisterSegmentRequest): RegisterSegmentResponse = post("/api/v1/recordings/$id/segments", req)
+    suspend fun confirmSegment(id: String, seq: Int, etag: String?): ConfirmSegmentResponse =
+        post("/api/v1/recordings/$id/segments/$seq/confirm", ConfirmSegmentRequest(etag))
+    suspend fun heartbeat(id: String, stats: LiveStatsDto): OkResponse = post("/api/v1/recordings/$id/heartbeat", stats)
+    suspend fun finish(id: String, req: FinishRequest): FinishResponse = post("/api/v1/recordings/$id/finish", req)
+    suspend fun abort(id: String): RecordingEnvelope = post("/api/v1/recordings/$id/abort", EmptyBody)
+    suspend fun playback(id: String): PlaybackResponse = get("/api/v1/recordings/$id/playback")
+    suspend fun createFile(req: CreateFileRequest): CreateFileResponse = post("/api/v1/files", req)
+    suspend fun deleteRecording(id: String): OkResponse = send("DELETE", "/api/recordings/$id", null, serializer<EmptyBody>(), serializer(), auth = true)
+
+    /**
+     * PUT a file region to an upload target from registerSegment. The bearer token goes only to the API host
+     * (local storage: relative URL); presigned storage URLs carry their own signature and must not see it.
+     * Returns the ETag header, if any.
+     */
+    suspend fun putBytes(target: UploadTargetDto, length: Long, open: () -> java.io.InputStream, onProgress: (Long) -> Unit = {}): String? =
+        withContext(Dispatchers.IO) { putOnce(target, length, open, onProgress, retryOn401 = true) }
+
+    private suspend fun putOnce(target: UploadTargetDto, length: Long, open: () -> java.io.InputStream, onProgress: (Long) -> Unit, retryOn401: Boolean): String? {
+        val url = resolve(target.url)
+        val sendToken = isApiHost(url)
+        val token = if (sendToken) tokens.currentAccessToken() ?: throw ApiException.Unauthenticated() else null
+        val conn = try { url.openConnection() as HttpURLConnection } catch (e: IOException) { throw ApiException.Network(e) }
+        try {
+            conn.requestMethod = target.method
+            conn.connectTimeout = connectTimeoutMs
+            conn.readTimeout = 120_000
+            conn.instanceFollowRedirects = false
+            conn.doOutput = true
+            conn.setFixedLengthStreamingMode(length)
+            conn.setRequestProperty("User-Agent", userAgent)
+            target.headers.forEach { (k, v) -> if (!k.equals("content-length", true) && !k.equals("host", true)) conn.setRequestProperty(k, v) }
+            if (token != null) conn.setRequestProperty("Authorization", "Bearer $token")
+            open().use { input ->
+                conn.outputStream.use { out ->
+                    val buf = ByteArray(256 * 1024)
+                    var left = length
+                    var sent = 0L
+                    while (left > 0) {
+                        val n = input.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
+                        if (n < 0) throw IOException("source shorter than expected")
+                        out.write(buf, 0, n)
+                        left -= n; sent += n
+                        onProgress(sent)
+                    }
+                }
+            }
+            val status = conn.responseCode
+            if (status == 401 && sendToken && retryOn401) {
+                conn.errorStream?.close()
+                tokens.refreshAccessToken() ?: throw ApiException.Unauthenticated()
+                return putOnce(target, length, open, onProgress, retryOn401 = false)
+            }
+            if (status !in 200..299) {
+                val text = conn.errorStream?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
+                throw httpError(status, text)
+            }
+            conn.inputStream?.use { it.readBytes() }
+            return conn.getHeaderField("ETag")
+        } catch (e: IOException) {
+            throw ApiException.Network(e)
+        } finally {
+            conn.disconnect()
+        }
+    }
 
     // ---- generic ----
 

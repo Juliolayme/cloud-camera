@@ -9,6 +9,16 @@ import com.ronganminh.cameracloud.auth.SessionStore
 import com.ronganminh.cameracloud.core.AppSettings
 import com.ronganminh.cameracloud.core.DeviceIdentity
 import com.ronganminh.cameracloud.core.PrefsKeyValue
+import com.ronganminh.cameracloud.recording.DeviceStats
+import com.ronganminh.cameracloud.recording.RecordingController
+import com.ronganminh.cameracloud.recording.Recovery
+import com.ronganminh.cameracloud.store.LocalStore
+import com.ronganminh.cameracloud.upload.UploadWorker
+import com.ronganminh.cameracloud.upload.Uploader
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /** Manual dependency container (no DI framework). */
 class CloudCameraApp : Application() {
@@ -18,6 +28,17 @@ class CloudCameraApp : Application() {
         private set
     lateinit var auth: AuthRepository
         private set
+    lateinit var store: LocalStore
+        private set
+    lateinit var uploader: Uploader
+        private set
+    lateinit var recorder: RecordingController
+        private set
+    lateinit var stats: DeviceStats
+        private set
+
+    /** Lives as long as the process; uploads and heartbeats run here. */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
@@ -28,5 +49,24 @@ class CloudCameraApp : Application() {
         auth = AuthRepository(SessionStore(PrefsKeyValue(this, "cloud-camera-session"), KeystoreCipher()), device) { tokens ->
             ApiClient(baseUrl = { settings.apiBaseUrl }, tokens = tokens, userAgent = userAgent)
         }
+        store = LocalStore(this)
+        stats = DeviceStats(this)
+        val currentUser = { auth.session.value?.user?.id }
+        uploader = Uploader(this, store, { auth.api }, currentUser)
+        recorder = RecordingController(filesDir, store, uploader, stats, { auth.api }, currentUser, scope)
+        uploader.onQuotaExceeded = { scope.launch { recorder.stop(RecordingController.MSG_QUOTA) } }
+        scope.launch {
+            // Anything left by a process that died while recording is finished from its closed segments.
+            Recovery.run(store)
+            uploader.refreshCounts()
+            uploader.start(scope)
+            if (currentUser()?.let(store::hasWork) == true) UploadWorker.schedule(this@CloudCameraApp)
+        }
+    }
+
+    /** App left the foreground: let WorkManager continue the uploads if the process is stopped. */
+    fun onBackground() {
+        val user = auth.session.value?.user?.id ?: return
+        scope.launch { if (store.hasWork(user)) UploadWorker.schedule(this@CloudCameraApp) }
     }
 }

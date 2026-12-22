@@ -66,4 +66,15 @@
     <string name="err_bad_response">Phản hồi không hợp lệ từ máy chủ</string>
     <string name="err_unauthenticated">Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.</string>
     <string name="err_generic">%1$s (%2$s)</string>
+    <string name="camera_permission">Cloud Camera cần camera để quay và micro để thu tiếng. Chỉ quay khi app đang mở.</string>
+    <string name="camera_grant">Cho phép camera</string>
+    <string name="camera_switch">Đổi camera</string>
+    <string name="hud_measured">đo được</string>
+    <string name="rec_disk_full">Máy không đủ dung lượng trống. Đã dừng quay.</string>
+    <string name="rec_quota">Dung lượng máy chủ của bạn đã đầy. Đã dừng quay; hãy xoá bớt video.</string>
+    <string name="rec_encoder_failed">Bộ mã hoá video bị dừng. Phần đã quay được giữ lại và tải lên.</string>
+    <string name="fps_no60_range">Camera này không có chế độ 60 fps cố định: quay 30 fps.</string>
+    <string name="fps_no60_sensor">Camera này không cho 1080p ở 60 fps: quay 30 fps.</string>
+    <string name="fps_no60_encoder">Bộ mã hoá của máy không làm được 1080p60: quay 30 fps.</string>
+    <string name="fps_30">Đang quay 30 fps.</string>
 </resources>

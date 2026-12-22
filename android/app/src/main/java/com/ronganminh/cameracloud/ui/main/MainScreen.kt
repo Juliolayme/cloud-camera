@@ -57,6 +57,7 @@ fun MainScreen(app: CloudCameraApp) {
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (tab) {
+                Tab.Camera -> com.ronganminh.cameracloud.ui.camera.CameraScreen(app)
                 Tab.Settings -> SettingsScreen(app)
                 else -> Placeholder()
             }

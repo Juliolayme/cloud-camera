@@ -69,4 +69,15 @@
     <string name="err_bad_response">Invalid response from the server</string>
     <string name="err_unauthenticated">Your session expired. Please sign in again.</string>
     <string name="err_generic">%1$s (%2$s)</string>
+    <string name="camera_permission">Cloud Camera needs the camera to record, and the microphone for sound. Video is only recorded while the app is open.</string>
+    <string name="camera_grant">Allow camera</string>
+    <string name="camera_switch">Switch camera</string>
+    <string name="hud_measured">measured</string>
+    <string name="rec_disk_full">Not enough free space on the phone. Recording stopped.</string>
+    <string name="rec_quota">Your server storage is full. Recording stopped; delete videos to free space.</string>
+    <string name="rec_encoder_failed">The video encoder stopped. What was recorded is kept and uploaded.</string>
+    <string name="fps_no60_range">This camera has no fixed 60 fps mode: recording at 30 fps.</string>
+    <string name="fps_no60_sensor">This camera cannot deliver 1080p at 60 fps: recording at 30 fps.</string>
+    <string name="fps_no60_encoder">This phone\'s video encoder cannot do 1080p60: recording at 30 fps.</string>
+    <string name="fps_30">Recording at 30 fps.</string>
 </resources>
