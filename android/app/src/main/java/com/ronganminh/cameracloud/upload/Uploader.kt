@@ -1,5 +1,6 @@
 package com.ronganminh.cameracloud.upload
 
+import com.ronganminh.cameracloud.core.ignoreErrors
 import android.content.Context
 import androidx.core.net.toUri
 import android.util.Log
@@ -230,7 +231,7 @@ class Uploader(
         try {
             if (count < 1) {
                 // Nothing was recorded (killed before the first segment closed): drop it everywhere.
-                runCatching { client.abort(serverId) }
+                ignoreErrors { client.abort(serverId) }
                 store.deleteRecording(rec.localId)
                 return true
             }

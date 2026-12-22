@@ -1,5 +1,6 @@
 package com.ronganminh.cameracloud.recording
 
+import com.ronganminh.cameracloud.core.ignoreErrors
 import android.os.Build
 import android.util.Log
 import android.view.Surface
@@ -154,9 +155,9 @@ class RecordingController(
             Log.w(TAG, "start failed: ${e.javaClass.simpleName}")
             teardown()
             localId?.let { lid -> store.recording(lid)?.let { if (store.segments(lid).isEmpty()) store.deleteRecording(lid) } }
-            serverId?.let { sid -> scope.launch { runCatching { api().abort(sid) } } }
+            serverId?.let { sid -> scope.launch { ignoreErrors { api().abort(sid) } } }
             localId = null; serverId = null
-            runCatching { camera.stream(listOf(preview), choiceRange(info, wantedFps), recording = false) }
+            ignoreErrors { camera.stream(listOf(preview), choiceRange(info, wantedFps), recording = false) }
             _state.update { RecorderState(message = e.message ?: e.javaClass.simpleName).copy(phase = Phase.IDLE) }
             throw e
         }
@@ -199,7 +200,7 @@ class RecordingController(
         val sid = serverId ?: return
         val up = uploader.state.value
         val s = _state.value
-        runCatching {
+        ignoreErrors {
             api().heartbeat(sid, LiveStatsDto(
                 elapsedMs = s.elapsedMs, measuredFps = s.measuredFps.takeIf { it > 0 }, droppedFrames = null,
                 pendingBytes = up.pendingBytes, pendingSegments = up.pendingSegments, uploadedBytes = up.uploadedBytes,
@@ -217,7 +218,7 @@ class RecordingController(
         val cam = camera
         val pv = preview
         if (keepPreview && cam != null && pv != null && pv.isValid) {
-            runCatching { cam.stream(listOf(pv), _state.value.choice?.aeRange ?: 30..30, recording = false) }
+            ignoreErrors { cam.stream(listOf(pv), _state.value.choice?.aeRange ?: 30..30, recording = false) }
         }
         camera = null; preview = null
         val count = teardown()
@@ -233,8 +234,8 @@ class RecordingController(
 
     /** Stops encoders and the muxer; returns the number of media segments written. */
     private fun teardown(): Int {
-        runCatching { audio?.stop() }
-        runCatching { video?.stop() }
+        ignoreErrors { audio?.stop() }
+        ignoreErrors { video?.stop() }
         val n = muxer?.finish() ?: 0
         audio = null; video = null; muxer = null
         return n

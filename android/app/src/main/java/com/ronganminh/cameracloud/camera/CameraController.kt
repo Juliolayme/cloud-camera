@@ -1,5 +1,6 @@
 package com.ronganminh.cameracloud.camera
 
+import com.ronganminh.cameracloud.core.ignoreErrors
 import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.camera2.CameraCaptureSession
@@ -111,7 +112,7 @@ class CameraController(context: Context) {
     /** (Re)creates the capture session with these outputs and starts repeating at a fixed frame-rate range. */
     suspend fun stream(outputs: List<Surface>, fps: IntRange, recording: Boolean) {
         val dev = device ?: error("camera not open")
-        session?.let { runCatching { it.stopRepeating() }; it.close() }
+        session?.let { ignoreErrors { it.stopRepeating() }; it.close() }
         session = null
         val s = suspendCancellableCoroutine { cont ->
             val cb = object : CameraCaptureSession.StateCallback() {
@@ -139,9 +140,9 @@ class CameraController(context: Context) {
     }
 
     fun close() {
-        session?.let { runCatching { it.stopRepeating() }; runCatching { it.close() } }
+        session?.let { ignoreErrors { it.stopRepeating() }; ignoreErrors { it.close() } }
         session = null
-        device?.let { runCatching { it.close() } }
+        device?.let { ignoreErrors { it.close() } }
         device = null
     }
 

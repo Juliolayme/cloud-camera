@@ -1,5 +1,6 @@
 package com.ronganminh.cameracloud.camera
 
+import com.ronganminh.cameracloud.core.ignoreErrors
 import android.annotation.SuppressLint
 import android.media.AudioFormat
 import android.media.AudioRecord
@@ -96,10 +97,10 @@ class AudioEncoder(
     fun stop() {
         running = false
         thread?.join(1000)
-        runCatching { record?.stop() }
-        runCatching { record?.release() }
-        runCatching { codec.stop() }
-        runCatching { codec.release() }
+        ignoreErrors { record?.stop() }
+        ignoreErrors { record?.release() }
+        ignoreErrors { codec.stop() }
+        ignoreErrors { codec.release() }
     }
 
     companion object {

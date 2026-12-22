@@ -98,7 +98,7 @@ class ApiClient(
                 val text = conn.errorStream?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
                 throw httpError(status, text)
             }
-            conn.inputStream?.use { it.readBytes() }
+            conn.inputStream?.close()
             return conn.getHeaderField("ETag")
         } catch (e: IOException) {
             throw ApiException.Network(e)

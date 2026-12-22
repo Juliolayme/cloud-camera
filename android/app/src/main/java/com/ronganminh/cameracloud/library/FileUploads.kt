@@ -1,5 +1,6 @@
 package com.ronganminh.cameracloud.library
 
+import com.ronganminh.cameracloud.core.ignoreErrors
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -48,7 +49,7 @@ class FileUploads(
     suspend fun add(uri: Uri) {
         val user = userId() ?: return
         val p = describe(uri) ?: error("unreadable")
-        runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        ignoreErrors { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         val created = api().createFile(
             CreateFileRequest(name = p.name.take(255), contentType = p.mime.take(200), size = p.size,
                 mediaType = if (p.mime.startsWith("video/")) "video" else "photo"),
@@ -67,8 +68,8 @@ class FileUploads(
 
     /** Cancels on the server (best effort) and forgets the local row; the original photo is not touched. */
     suspend fun cancel(rec: LocalStore.Recording) {
-        rec.serverId?.let { id -> runCatching { api().abort(id) } }
-        rec.sourceUri?.let { s -> runCatching { context.contentResolver.releasePersistableUriPermission(s.toUri(), Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
+        rec.serverId?.let { id -> ignoreErrors { api().abort(id) } }
+        rec.sourceUri?.let { s -> ignoreErrors { context.contentResolver.releasePersistableUriPermission(s.toUri(), Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
         store.deleteRecording(rec.localId)
     }
 }

@@ -1,5 +1,6 @@
 package com.ronganminh.cameracloud.camera
 
+import com.ronganminh.cameracloud.core.ignoreErrors
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
@@ -98,18 +99,18 @@ class VideoEncoder(
     /** Ask for an IDR as soon as possible (segment boundary). */
     fun requestKeyFrame() {
         if (stopped) return
-        runCatching { codec.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) }) }
+        ignoreErrors { codec.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) }) }
     }
 
     /** Stops after the camera stopped drawing: frames already queued are drained first. */
     fun stop() {
-        runCatching { codec.signalEndOfInputStream() }
+        ignoreErrors { codec.signalEndOfInputStream() }
         // Give the codec a moment to emit the last frames before tearing down.
         Thread.sleep(150)
         stopped = true
-        runCatching { codec.stop() }
-        runCatching { codec.release() }
-        runCatching { inputSurface.release() }
+        ignoreErrors { codec.stop() }
+        ignoreErrors { codec.release() }
+        ignoreErrors { inputSurface.release() }
         thread.quitSafely()
     }
 

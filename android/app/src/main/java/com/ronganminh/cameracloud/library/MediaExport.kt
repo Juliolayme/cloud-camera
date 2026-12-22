@@ -1,5 +1,6 @@
 package com.ronganminh.cameracloud.library
 
+import com.ronganminh.cameracloud.core.ignoreErrors
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -58,7 +59,7 @@ object MediaExport {
                 if (Build.VERSION.SDK_INT >= 29) resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
                 uri
             } catch (t: Throwable) {
-                runCatching { resolver.delete(uri, null, null) }
+                ignoreErrors { resolver.delete(uri, null, null) }
                 throw t
             }
         }

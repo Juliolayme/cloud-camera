@@ -1,5 +1,6 @@
 package com.ronganminh.cameracloud.auth
 
+import com.ronganminh.cameracloud.core.ignoreErrors
 import com.ronganminh.cameracloud.api.ApiClient
 import com.ronganminh.cameracloud.api.ApiException
 import com.ronganminh.cameracloud.api.LoginRequest
@@ -31,7 +32,7 @@ class AuthRepository(
 
     /** Best effort on the server; always signs out locally. */
     suspend fun logout() {
-        runCatching { api.logout() }
+        ignoreErrors { api.logout() }
         clear()
     }
 
