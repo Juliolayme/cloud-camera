@@ -11,7 +11,7 @@ Trạng thái: kế hoạch (giai đoạn A). Chưa có dòng mã Android nào c
 | Câu hỏi | Quyết định |
 | --- | --- |
 | Ngôn ngữ / UI | Kotlin, Jetpack Compose (Material 3), 1 Activity, Navigation Compose |
-| SDK | minSdk 26, compileSdk/targetSdk 36 (Android 16), AGP 8.x, Gradle wrapper, JDK 17 |
+| SDK | minSdk 26, targetSdk 37 (Android 17), compileSdk 37.2 (thư viện Compose mới đòi ≥ 37.1), AGP 9.5 (Kotlin tích hợp sẵn), Kotlin 2.5, Gradle 9.9 wrapper, JDK 21 để build (bytecode 17) |
 | Camera | **Camera2 trực tiếp**, không dùng CameraX VideoCapture (lý do mục 4) |
 | Mã hoá | `MediaCodec` H.264 High (mặc định), HEVC nếu máy có encoder phần cứng và người dùng bật; AAC-LC 48 kHz mono 128 kb/s |
 | Container segment | **fMP4/CMAF tự viết bằng Kotlin** (init `ftyp+moov`, mỗi segment `styp+moof+mdat`) — đúng định dạng iOS đang gửi, server chỉ nối byte + `ffmpeg -c copy` |

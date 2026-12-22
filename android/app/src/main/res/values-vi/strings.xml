@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Login -->
+    <string name="login_tagline">Quay video, lưu thẳng lên đám mây riêng của bạn</string>
+    <string name="login_username">Tên đăng nhập</string>
+    <string name="login_password">Mật khẩu</string>
+    <string name="login_sign_in">Đăng nhập</string>
+    <string name="login_create">Tạo tài khoản</string>
+    <string name="login_switch_to_register">Chưa có tài khoản? Tạo tài khoản</string>
+    <string name="login_switch_to_login">Đã có tài khoản? Đăng nhập</string>
+    <plurals name="login_rules">
+        <item quantity="other">Tên đăng nhập 3–64 ký tự (chữ không dấu, số, . _ -). Mật khẩu tối thiểu %1$d ký tự. Không cần email.</item>
+    </plurals>
+    <string name="login_terms_prefix">Khi tạo tài khoản, bạn đồng ý với</string>
+    <string name="login_terms">Điều khoản</string>
+    <string name="login_and">và</string>
+    <string name="login_privacy">Chính sách quyền riêng tư</string>
+    <string name="show_password">Hiện mật khẩu</string>
+    <string name="hide_password">Ẩn mật khẩu</string>
+
+    <!-- Tabs -->
+    <string name="tab_camera">Quay</string>
+    <string name="tab_library">Thư viện</string>
+    <string name="tab_upload">Tải lên</string>
+    <string name="tab_settings">Cài đặt</string>
+    <string name="coming_soon">Có ở bản tiếp theo.</string>
+
+    <!-- Settings -->
+    <string name="settings_account">Tài khoản</string>
+    <string name="settings_username">Tên đăng nhập</string>
+    <string name="settings_role">Vai trò</string>
+    <string name="settings_storage">Dung lượng máy chủ</string>
+    <string name="settings_storage_used">%1$s / %2$s</string>
+    <string name="settings_storage_unlimited">Đã dùng %1$s (không giới hạn)</string>
+    <string name="settings_storage_loading">Đang tải…</string>
+    <string name="settings_server">Máy chủ</string>
+    <string name="settings_device">Thiết bị này</string>
+    <string name="settings_about">Thông tin</string>
+    <string name="settings_version">Phiên bản</string>
+    <string name="settings_privacy">Chính sách quyền riêng tư</string>
+    <string name="settings_terms">Điều khoản sử dụng</string>
+    <string name="settings_support">Trợ giúp &amp; hỗ trợ</string>
+    <string name="settings_sign_out">Đăng xuất</string>
+    <string name="settings_sign_out_confirm">Đăng xuất khỏi điện thoại này?</string>
+    <string name="role_admin">Quản trị viên</string>
+    <string name="role_user">Người dùng</string>
+    <string name="role_guest">Khách</string>
+
+    <!-- Common -->
+    <string name="cancel">Huỷ</string>
+
+    <!-- Errors -->
+    <string name="err_bad_credentials">Sai tên đăng nhập hoặc mật khẩu</string>
+    <string name="err_username_taken">Tên đăng nhập này đã có người dùng</string>
+    <string name="err_bad_username">Tên đăng nhập không hợp lệ</string>
+    <string name="err_weak_password">Mật khẩu quá ngắn</string>
+    <string name="err_rate_limited">Thử quá nhiều lần, vui lòng đợi một lát</string>
+    <string name="err_registration_closed">Đăng ký tài khoản mới đang tạm đóng</string>
+    <string name="err_device_revoked">Thiết bị này đã bị quản trị viên thu hồi</string>
+    <string name="err_device_owned">Thiết bị này đang gắn với tài khoản khác</string>
+    <string name="err_storage_full">Máy chủ đã hết dung lượng</string>
+    <string name="err_quota_exceeded">Đã dùng hết dung lượng lưu trữ. Xoá bớt video trong Thư viện để quay hoặc tải lên tiếp.</string>
+    <string name="err_too_many_active">Đang có quá nhiều phiên quay chưa kết thúc</string>
+    <string name="err_last_admin">Quản trị viên cuối cùng không thể tự xoá tài khoản</string>
+    <string name="err_network">Lỗi mạng. Kiểm tra kết nối.</string>
+    <string name="err_bad_response">Phản hồi không hợp lệ từ máy chủ</string>
+    <string name="err_unauthenticated">Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.</string>
+    <string name="err_generic">%1$s (%2$s)</string>
+</resources>
