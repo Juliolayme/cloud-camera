@@ -130,8 +130,25 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       # ffmpeg/ffprobe: the :media integration test muxes real H.264/AAC and checks the server's assembly method
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Test signing key (fixed, so shared test APKs update in place)
+        env:
+          KS_B64: ${{ secrets.ANDROID_TEST_KEYSTORE_B64 }}
+          KS_PW: ${{ secrets.ANDROID_TEST_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/cc-test.p12"
+            echo "ANDROID_TEST_KEYSTORE_FILE=$RUNNER_TEMP/cc-test.p12" >> "$GITHUB_ENV"
+            echo "ANDROID_TEST_KEYSTORE_PASSWORD=$KS_PW" >> "$GITHUB_ENV"
+          fi
+          echo "CC_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
       - name: Unit tests, lint, debug APK
         run: ./gradlew --no-daemon :media:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Update manifest for /download/android/version
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          printf '{"versionCode":%s,"versionName":"0.1.0.%s","sha256":"%s","size":%s}\n' \
+            "$CC_VERSION_CODE" "$CC_VERSION_CODE" "$(sha256sum "$APK" | cut -d' ' -f1)" "$(stat -c %s "$APK")" > app/build/outputs/apk/debug/version.json
+          cat app/build/outputs/apk/debug/version.json
       - name: Permissions in the merged manifest
         run: |
           set -e
@@ -139,7 +156,7 @@ jobs:
           "$AAPT" dump permissions app/build/outputs/apk/debug/app-debug.apk | tee perms.txt
           # Only these may be requested (WorkManager's foreground-service permissions are removed on purpose).
           bad=$(grep "^uses-permission" perms.txt | grep -oE "name='[^']+'" | cut -d"'" -f2 \
-            | grep -vxE 'android.permission.(INTERNET|CAMERA|RECORD_AUDIO|WRITE_EXTERNAL_STORAGE|READ_EXTERNAL_STORAGE|READ_MEDIA_IMAGES|READ_MEDIA_VIDEO|READ_MEDIA_VISUAL_USER_SELECTED|ACCESS_NETWORK_STATE|WAKE_LOCK|RECEIVE_BOOT_COMPLETED)|com.ronganminh.cameracloud.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)
+            | grep -vxE 'android.permission.(INTERNET|CAMERA|RECORD_AUDIO|WRITE_EXTERNAL_STORAGE|READ_EXTERNAL_STORAGE|REQUEST_INSTALL_PACKAGES|READ_MEDIA_IMAGES|READ_MEDIA_VIDEO|READ_MEDIA_VISUAL_USER_SELECTED|ACCESS_NETWORK_STATE|WAKE_LOCK|RECEIVE_BOOT_COMPLETED)|com.ronganminh.cameracloud.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)
           if [ -n "$bad" ]; then echo "unexpected permissions: $bad"; exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
@@ -147,6 +164,7 @@ jobs:
           name: android-debug
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/debug/version.json
             android/app/build/reports/lint-results-debug.html
             android/app/build/reports/tests/
             android/perms.txt

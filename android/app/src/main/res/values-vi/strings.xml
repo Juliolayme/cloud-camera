@@ -139,6 +139,11 @@
     <string name="auto_backup_running">đang chạy</string>
     <string name="auto_backup_when">Các mục được thêm ở đây sẽ tải lên như tệp khác (xem thẻ Tải lên).</string>
     <string name="auto_backup_now">Sao lưu ngay</string>
+    <string name="update_title">Có bản cập nhật</string>
+    <string name="update_text">Phiên bản %1$s (%2$s) đã sẵn sàng. Bấm Cập nhật, Android sẽ hỏi xác nhận.</string>
+    <string name="update_now">Cập nhật</string>
+    <string name="update_later">Để sau</string>
+    <string name="update_failed">Tải bản cập nhật không thành công. Kiểm tra mạng rồi thử lại.</string>
     <string name="manual_backup_disabled">Quản trị viên đã tắt tải lên thủ công cho tài khoản này.</string>
     <string name="auto_backup_disabled_by_admin">Quản trị viên đã tắt sao lưu tự động cho tài khoản này.</string>
     <string name="admin_backup">Quản trị: sao lưu theo tài khoản</string>

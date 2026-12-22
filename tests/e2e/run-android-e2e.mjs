@@ -14,6 +14,7 @@
  *   node tests/e2e/run-android-e2e.mjs [gradle args…]     (run from the repo root; needs an emulator/device)
  */
 import { spawn, execFileSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -62,6 +63,15 @@ try {
     const c = spawn("npx", ["tsx", "--conditions=react-server", "scripts/create-user.ts", USER, "--admin"], { cwd: root, env: { ...env, CC_USER_PASSWORD: PASS }, stdio: "inherit" });
     c.on("exit", (code) => (code === 0 ? resolve() : reject(new Error("create-user failed"))));
   });
+  // A fake "newer build" for AppUpdaterE2ETest: /download/android and /download/android/version.
+  const dl = path.join(path.dirname(env.DATABASE_PATH), "downloads");
+  fs.mkdirSync(dl, { recursive: true });
+  const fakeApk = crypto.randomBytes(300_000);
+  fs.writeFileSync(path.join(dl, "cloud-camera-android.apk"), fakeApk);
+  fs.writeFileSync(path.join(dl, "cloud-camera-android.json"), JSON.stringify({
+    versionCode: 999999, versionName: "9.9.9-e2e", size: fakeApk.length,
+    sha256: crypto.createHash("sha256").update(fakeApk).digest("hex"),
+  }));
   run("npx", ["next", "start", "-p", String(APP_PORT)]);
   await waitFor(`${base}/login`);
   console.log("server up");

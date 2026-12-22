@@ -142,6 +142,11 @@
     <string name="auto_backup_running">running</string>
     <string name="auto_backup_when">Items added here then upload like other files (Upload tab).</string>
     <string name="auto_backup_now">Back up now</string>
+    <string name="update_title">Update available</string>
+    <string name="update_text">Version %1$s (%2$s) is ready. Tap Update; Android will ask you to confirm.</string>
+    <string name="update_now">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_failed">The download failed. Check the connection and try again.</string>
     <string name="manual_backup_disabled">The administrator has switched off manual upload for this account.</string>
     <string name="auto_backup_disabled_by_admin">The administrator has switched off auto backup for this account.</string>
     <string name="admin_backup">Admin: backup per account</string>

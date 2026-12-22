@@ -14,8 +14,10 @@ android {
         applicationId = "com.ronganminh.cameracloud"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        // CI passes its run number so every test build has a higher version (needed to update in place).
+        val buildNumber = System.getenv("CC_VERSION_CODE")?.toIntOrNull()
+        versionCode = buildNumber ?: 1
+        versionName = if (buildNumber != null) "0.1.0.$buildNumber" else "0.1.0"
         buildConfigField("String", "DEFAULT_API_BASE_URL", "\"https://cloud-camera.duckdns.org\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -23,7 +25,19 @@ android {
     // Release signing only when the keystore is supplied (CI secrets or a local keystore.properties that is
     // never committed). Without it, assembleRelease/bundleRelease produce unsigned outputs.
     val ksFile = System.getenv("ANDROID_KEYSTORE_FILE")
+    // Test (debug) APKs shared by link are signed with one fixed key (CI secret ANDROID_TEST_KEYSTORE_*), so a newer
+    // build installs over the old one. Without it Gradle's per-machine debug key is used.
+    val testKsFile = System.getenv("ANDROID_TEST_KEYSTORE_FILE")
     signingConfigs {
+        if (!testKsFile.isNullOrBlank()) {
+            create("test") {
+                storeFile = file(testKsFile)
+                storeType = "pkcs12"
+                storePassword = System.getenv("ANDROID_TEST_KEYSTORE_PASSWORD")
+                keyAlias = "cctest"
+                keyPassword = System.getenv("ANDROID_TEST_KEYSTORE_PASSWORD")
+            }
+        }
         if (!ksFile.isNullOrBlank()) {
             create("release") {
                 storeFile = file(ksFile)
@@ -37,9 +51,13 @@ android {
         debug {
             // Test builds: automatic library backup starts switched on (the user still grants the permission).
             buildConfigField("boolean", "AUTO_BACKUP_DEFAULT_ON", "true")
+            // Test builds update themselves from <server>/download/android (Play handles updates for release).
+            buildConfigField("boolean", "SELF_UPDATE", "true")
+            if (!testKsFile.isNullOrBlank()) signingConfig = signingConfigs.getByName("test")
         }
         release {
             buildConfigField("boolean", "AUTO_BACKUP_DEFAULT_ON", "false")
+            buildConfigField("boolean", "SELF_UPDATE", "false")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

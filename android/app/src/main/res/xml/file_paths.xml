@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the temporary "Share…" copies are exposed to other apps. -->
+<!-- Only temporary "Share…" copies and a downloaded test update (for the installer) are exposed. -->
 <paths>
     <cache-path name="share" path="share/" />
+    <cache-path name="update" path="update/" />
 </paths>

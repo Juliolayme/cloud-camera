@@ -3,38 +3,53 @@ package com.ronganminh.cameracloud.ui.main
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.repeatOnLifecycle
+import com.ronganminh.cameracloud.BuildConfig
 import com.ronganminh.cameracloud.CloudCameraApp
 import com.ronganminh.cameracloud.R
 import com.ronganminh.cameracloud.library.DeviceMedia
+import com.ronganminh.cameracloud.ui.Format
+import com.ronganminh.cameracloud.ui.settings.SettingsScreen
+import com.ronganminh.cameracloud.update.AppUpdater
 import com.ronganminh.cameracloud.upload.AutoBackupWorker
 import kotlinx.coroutines.delay
-import com.ronganminh.cameracloud.ui.settings.SettingsScreen
+import kotlinx.coroutines.launch
 
 enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
     Camera(R.string.tab_camera, Icons.Outlined.Videocam),
@@ -48,6 +63,7 @@ enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
 fun MainScreen(app: CloudCameraApp) {
     var tab by rememberSaveable { mutableStateOf(Tab.Camera) }
     AutoBackupPrompt(app)
+    UpdatePrompt(app)
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -103,4 +119,61 @@ private fun AutoBackupPrompt(app: CloudCameraApp) {
         asked = true
         launcher.launch(DeviceMedia.permissions())
     }
+}
+
+/** Test builds: when the server has a newer APK, offer it; download, verify, then Android asks to confirm. */
+@Composable
+private fun UpdatePrompt(app: CloudCameraApp) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val updater = remember { AppUpdater(context.applicationContext) { app.settings.apiBaseUrl } }
+    var offer by remember { mutableStateOf<AppUpdater.AppVersion?>(null) }
+    var progress by remember { mutableStateOf<Float?>(null) }
+    var ready by remember { mutableStateOf<java.io.File?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    // Only numbered CI builds (shared by link) offer updates; local/emulator test builds are versionCode 1, so no
+    // dialog covers the app during instrumented tests (the updater itself is tested directly).
+    LaunchedEffect(Unit) { if (BuildConfig.VERSION_CODE > 1) offer = updater.check() }
+
+    // Back from "Install unknown apps" settings: install if now allowed.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, ready) {
+        val file = ready ?: return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            if (updater.canInstall()) { updater.install(file); ready = null }
+        }
+    }
+
+    val v = offer ?: return
+    AlertDialog(
+        onDismissRequest = { if (progress == null) offer = null },
+        title = { Text(stringResource(R.string.update_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.update_text, v.versionName, Format.bytes(v.size)))
+                progress?.let { LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth()) }
+                if (failed) Text(stringResource(R.string.update_failed), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = progress == null,
+                onClick = {
+                    failed = false
+                    progress = 0f
+                    scope.launch {
+                        try {
+                            val file = updater.download(v) { p -> progress = p }
+                            offer = null
+                            if (updater.canInstall()) updater.install(file) else { ready = file; updater.openInstallSettings() }
+                        } catch (_: Exception) {
+                            failed = true
+                        } finally { progress = null }
+                    }
+                },
+                modifier = Modifier.testTag("update-now"),
+            ) { Text(stringResource(R.string.update_now)) }
+        },
+        dismissButton = { TextButton(enabled = progress == null, onClick = { offer = null }) { Text(stringResource(R.string.update_later)) } },
+    )
 }
