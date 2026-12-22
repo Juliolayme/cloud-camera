@@ -3,6 +3,7 @@ import { clientIp, handle, HttpError, json, parseBody, requireAdmin } from "@/li
 import { createUser, listUsers } from "@/lib/server/auth";
 import { audit } from "@/lib/server/audit";
 import { usageByUser } from "@/lib/server/recordings-repo";
+import { quotaBytesFor } from "@/lib/server/quota";
 import { MAX_PASSWORD_LENGTH, passwordPolicyError, usernamePolicyError } from "@/lib/shared/password-policy";
 
 /** GET /api/admin/users — users with recording count / stored bytes. */
@@ -11,7 +12,7 @@ export const GET = handle(async (req) => {
   const usage = usageByUser();
   const users = listUsers().map((u) => {
     const x = usage.get(u.id);
-    return { ...u, recordings: x?.recordings ?? 0, bytes: x?.bytes ?? 0, lastRecordingAt: x?.lastRecordingAt ?? null };
+    return { ...u, recordings: x?.recordings ?? 0, bytes: x?.bytes ?? 0, lastRecordingAt: x?.lastRecordingAt ?? null, quotaBytes: quotaBytesFor(u.id) };
   });
   return json({ users });
 });

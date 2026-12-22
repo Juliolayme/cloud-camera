@@ -418,7 +418,7 @@ export default function AdminDashboard({ username }: { username: string }) {
         <div className="card">
           <table>
             <thead>
-              <tr><th>Tên</th><th>Vai trò</th><th title="Bật/tắt cho từng tài khoản">Tải lên thủ công</th><th title="Bật/tắt cho từng tài khoản">Sao lưu tự động</th><th>Bản ghi</th><th>Dung lượng</th><th>Gần nhất</th><th></th></tr>
+              <tr><th>Tên</th><th>Vai trò</th><th title="Bật/tắt cho từng tài khoản">Tải lên thủ công</th><th title="Bật/tắt cho từng tài khoản">Sao lưu tự động</th><th>Bản ghi</th><th>Đã dùng</th><th title="Chạm để chỉnh cho từng tài khoản">Hạn mức</th><th>Gần nhất</th><th></th></tr>
             </thead>
             <tbody>
               {users.map((u) => (
@@ -454,6 +454,38 @@ export default function AdminDashboard({ username }: { username: string }) {
                     ) : 0}
                   </td>
                   <td>{formatBytes(u.bytes)}</td>
+                  <td style={{ whiteSpace: "nowrap" }}>
+                    {u.role === "admin" ? (
+                      <span className="muted">—</span>
+                    ) : (
+                      <button
+                        className="small ghost"
+                        disabled={busy === u.id}
+                        title={u.quotaMb === null ? "Đang dùng mức mặc định" : "Hạn mức riêng cho tài khoản này"}
+                        onClick={() => {
+                          const cur = u.quotaMb === null ? "" : u.quotaMb === 0 ? "0" : (u.quotaMb / 1024).toString();
+                          const ans = prompt(
+                            `Hạn mức dung lượng cho ${u.username} (GB).\n` +
+                              "• Để trống = dùng mức mặc định\n• 0 = không giới hạn\n• Ví dụ 2 hoặc 0.5",
+                            cur,
+                          );
+                          if (ans === null) return;
+                          const t = ans.trim();
+                          let quotaMb: number | null;
+                          if (t === "") quotaMb = null;
+                          else {
+                            const gb = Number(t.replace(",", "."));
+                            if (!Number.isFinite(gb) || gb < 0) { alert("Giá trị không hợp lệ."); return; }
+                            quotaMb = gb === 0 ? 0 : Math.max(1, Math.round(gb * 1024));
+                          }
+                          void act(u.id, () => api.admin.patchUser(u.id, { quotaMb }));
+                        }}
+                      >
+                        {u.quotaBytes === null ? "∞" : formatBytes(u.quotaBytes)}
+                        {u.quotaMb !== null ? " ✎" : <span className="muted"> (mặc định)</span>}
+                      </button>
+                    )}
+                  </td>
                   <td>{u.lastRecordingAt ? new Date(u.lastRecordingAt).toLocaleDateString() : "—"}</td>
                   <td style={{ whiteSpace: "nowrap" }}>
                     {u.username !== username && (

@@ -168,6 +168,7 @@ const COLUMN_MIGRATIONS: { table: string; column: string; ddl: string }[] = [
   { table: "users", column: "self_registered", ddl: "INTEGER NOT NULL DEFAULT 0" }, // 1 = public sign-up (quota SELF_SIGNUP_QUOTA_GB)
   { table: "users", column: "manual_backup", ddl: "INTEGER NOT NULL DEFAULT 1" }, // admin switch: may upload picked files
   { table: "users", column: "auto_backup", ddl: "INTEGER NOT NULL DEFAULT 1" }, // admin switch: may use the app's Auto backup
+  { table: "users", column: "quota_mb", ddl: "INTEGER" }, // admin override: NULL = role default, 0 = unlimited, N = N MB
 ];
 
 export function applyColumnMigrations(database: Database.Database): string[] {

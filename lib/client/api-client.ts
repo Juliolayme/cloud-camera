@@ -92,7 +92,7 @@ export const api = {
       return call<{ recordings: AdminRecording[] }>("GET", `/api/admin/recordings${qs ? `?${qs}` : ""}`);
     },
     users: () => call<{ users: AdminUser[] }>("GET", "/api/admin/users"),
-    patchUser: (id: string, body: { disabled?: boolean; role?: "user" | "admin" | "guest"; manualBackup?: boolean; autoBackup?: boolean }) => call<{ user: AdminUser }>("PATCH", `/api/admin/users/${id}`, body),
+    patchUser: (id: string, body: { disabled?: boolean; role?: "user" | "admin" | "guest"; manualBackup?: boolean; autoBackup?: boolean; quotaMb?: number | null }) => call<{ user: AdminUser }>("PATCH", `/api/admin/users/${id}`, body),
     createUser: (body: { username: string; password: string; role: "guest" | "user" }) => call<{ user: AdminUser }>("POST", "/api/admin/users", body),
     setPassword: (id: string, password: string) => call<{ ok: true }>("POST", `/api/admin/users/${id}/password`, { password }),
     audit: () => call<{ entries: AuditEntryDto[] }>("GET", "/api/admin/audit"),

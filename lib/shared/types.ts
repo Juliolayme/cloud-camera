@@ -122,6 +122,10 @@ export interface AdminUser {
   /** Admin switches: may upload picked files / may use the app's Auto backup. */
   manualBackup: boolean;
   autoBackup: boolean;
+  /** Admin storage-quota override: null = role default, 0 = unlimited, N = N MB. */
+  quotaMb: number | null;
+  /** Effective quota in bytes after the override and role defaults; null = unlimited. */
+  quotaBytes: number | null;
   recordings: number;
   bytes: number;
   lastRecordingAt: string | null;

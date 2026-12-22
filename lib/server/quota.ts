@@ -5,6 +5,7 @@ import { getEnv } from "./env";
 import { HttpError } from "./api";
 
 const GB = 1024 * 1024 * 1024;
+const MB = 1024 * 1024;
 /** A recording already in progress may run this far past the quota so it is not cut mid-way. */
 export const QUOTA_GRACE_BYTES = 512 * 1024 * 1024;
 
@@ -35,8 +36,12 @@ export function usedBytes(userId: string, db: Database.Database = getDb()): numb
 }
 
 export function quotaBytesFor(userId: string, db: Database.Database = getDb()): number | null {
-  const u = db.prepare("SELECT role, self_registered FROM users WHERE id = ?").get(userId) as { role: string; self_registered: number } | undefined;
-  if (!u || u.role === "admin") return null;
+  const u = db.prepare("SELECT role, self_registered, quota_mb FROM users WHERE id = ?").get(userId) as
+    | { role: string; self_registered: number; quota_mb: number | null }
+    | undefined;
+  if (!u || u.role === "admin") return null; // admins are never limited
+  // Per-account override set by an admin wins: 0 = unlimited, >0 = that many MB.
+  if (u.quota_mb !== null && u.quota_mb !== undefined) return u.quota_mb > 0 ? u.quota_mb * MB : null;
   const env = getEnv();
   const gb = u.self_registered ? env.SELF_SIGNUP_QUOTA_GB : env.USER_QUOTA_GB;
   return gb > 0 ? Math.round(gb * GB) : null;

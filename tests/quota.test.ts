@@ -24,6 +24,22 @@ describe("per-user storage quota", () => {
     expect(quotaBytesFor(admin.id, db)).toBeNull();
   });
 
+  it("lets an admin override a quota per account (null = default, 0 = unlimited, N MB)", async () => {
+    const { openMemoryDb } = await import("../lib/server/db");
+    const { createUser, setUserQuotaMb, listUsers } = await import("../lib/server/auth");
+    const { quotaBytesFor } = await import("../lib/server/quota");
+    const db = openMemoryDb();
+    const self = createUser("self2", "pass", "user", db, { selfRegistered: true });
+    expect(quotaBytesFor(self.id, db)).toBe(1024 * MB); // default 1 GB
+    setUserQuotaMb(self.id, 2048, db);
+    expect(quotaBytesFor(self.id, db)).toBe(2048 * MB);
+    setUserQuotaMb(self.id, 0, db); // unlimited
+    expect(quotaBytesFor(self.id, db)).toBeNull();
+    setUserQuotaMb(self.id, null, db); // back to default
+    expect(quotaBytesFor(self.id, db)).toBe(1024 * MB);
+    expect(listUsers(db).find((u) => u.id === self.id)!.quotaMb).toBeNull();
+  });
+
   it("counts finished files, reserved library uploads and pending segments; refuses beyond the quota", async () => {
     const { openMemoryDb } = await import("../lib/server/db");
     const { createUser } = await import("../lib/server/auth");

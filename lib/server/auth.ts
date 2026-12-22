@@ -94,15 +94,20 @@ export function revokeUserSessions(userId: string, database: Database.Database =
 }
 
 export function listUsers(database: Database.Database = getDb()): {
-  id: string; username: string; role: string; disabled: boolean; createdAt: string; selfRegistered: boolean; manualBackup: boolean; autoBackup: boolean;
+  id: string; username: string; role: string; disabled: boolean; createdAt: string; selfRegistered: boolean; manualBackup: boolean; autoBackup: boolean; quotaMb: number | null;
 }[] {
-  const rows = database.prepare("SELECT id, username, role, disabled_at, created_at, self_registered, manual_backup, auto_backup FROM users ORDER BY created_at").all() as {
-    id: string; username: string; role: string; disabled_at: string | null; created_at: string; self_registered: number; manual_backup: number; auto_backup: number;
+  const rows = database.prepare("SELECT id, username, role, disabled_at, created_at, self_registered, manual_backup, auto_backup, quota_mb FROM users ORDER BY created_at").all() as {
+    id: string; username: string; role: string; disabled_at: string | null; created_at: string; self_registered: number; manual_backup: number; auto_backup: number; quota_mb: number | null;
   }[];
   return rows.map((r) => ({
     id: r.id, username: r.username, role: r.role, disabled: r.disabled_at !== null, createdAt: r.created_at, selfRegistered: r.self_registered === 1,
-    manualBackup: r.manual_backup !== 0, autoBackup: r.auto_backup !== 0,
+    manualBackup: r.manual_backup !== 0, autoBackup: r.auto_backup !== 0, quotaMb: r.quota_mb,
   }));
+}
+
+/** Admin override of an account's storage quota: null = role default, 0 = unlimited, N = N megabytes. */
+export function setUserQuotaMb(userId: string, quotaMb: number | null, database: Database.Database = getDb()): void {
+  database.prepare("UPDATE users SET quota_mb = ? WHERE id = ?").run(quotaMb, userId);
 }
 
 /** What the admin allows this account to back up: picked files ("manual") and the app's Auto backup ("auto"). */
