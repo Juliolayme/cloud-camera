@@ -231,6 +231,18 @@ private final class DownloadRunner: NSObject, URLSessionDownloadDelegate, @unche
         onProgress(Double(totalBytesWritten) / Double(totalBytesExpectedToWrite))
     }
 
+    /// S3 storage answers /download with a redirect to a presigned URL. URLSession copies the request's headers
+    /// onto the redirect, so drop the bearer token when leaving our host: it must not reach the storage host
+    /// (and S3 rejects a request that carries both a presigned signature and an Authorization header).
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        var next = request
+        if request.url?.host?.lowercased() != task.originalRequest?.url?.host?.lowercased() {
+            next.setValue(nil, forHTTPHeaderField: "Authorization")
+        }
+        completionHandler(next)
+    }
+
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         let dest = FileManager.default.temporaryDirectory.appendingPathComponent("dl-\(UUID().uuidString)")
         do { try FileManager.default.moveItem(at: location, to: dest); saved = dest } catch { moveError = error }
