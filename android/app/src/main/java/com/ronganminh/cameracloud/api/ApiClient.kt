@@ -49,6 +49,11 @@ class ApiClient(
     suspend fun abort(id: String): RecordingEnvelope = post("/api/v1/recordings/$id/abort", EmptyBody)
     suspend fun playback(id: String): PlaybackResponse = get("/api/v1/recordings/$id/playback")
     suspend fun createFile(req: CreateFileRequest): CreateFileResponse = post("/api/v1/files", req)
+
+    /** Admin only: accounts with their backup switches, and switching them (Settings › Admin). */
+    suspend fun adminUsers(): AdminUsersResponse = get("/api/admin/users")
+    suspend fun setBackupSwitches(userId: String, req: BackupSwitchRequest): AdminUserResponse =
+        send("PATCH", "/api/admin/users/$userId", req, serializer<BackupSwitchRequest>(), serializer<AdminUserResponse>(), auth = true)
     suspend fun deleteRecording(id: String): OkResponse = send("DELETE", "/api/recordings/$id", null, serializer<EmptyBody>(), serializer(), auth = true)
 
     /**

@@ -44,6 +44,8 @@ export interface RecordingSummary {
   mode: "multipart" | "segments" | "file";
   /** mode "file": the original file name on the phone (e.g. IMG_0123.MOV). */
   originalName: string | null;
+  /** mode "file": "auto" when the Android app's Auto backup sent it, otherwise "manual" (picked by the user). */
+  backupSource: "manual" | "auto" | null;
   deviceId: string | null;
   segmentIntervalSec: number | null;
   /** Declared by the app at finish; null while recording. */
@@ -117,6 +119,9 @@ export interface AdminUser {
   disabled: boolean;
   createdAt: string;
   selfRegistered: boolean;
+  /** Admin switches: may upload picked files / may use the app's Auto backup. */
+  manualBackup: boolean;
+  autoBackup: boolean;
   recordings: number;
   bytes: number;
   lastRecordingAt: string | null;

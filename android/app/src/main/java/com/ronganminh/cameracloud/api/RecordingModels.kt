@@ -125,6 +125,8 @@ data class CreateFileRequest(
     val mediaType: String,
     val takenAt: String? = null,
     val clientInfo: Map<String, String>? = null,
+    /** "manual" (picked by the user) or "auto" (Settings › Auto backup); the admin filters and switches by it. */
+    val source: String = "manual",
 )
 
 @Serializable

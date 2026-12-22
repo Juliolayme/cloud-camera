@@ -6,6 +6,7 @@ import { getStorage, StorageFullError } from "@/lib/server/storage";
 import { buildFileKey } from "@/lib/server/storage/keys";
 import { MAX_FILE_BYTES } from "@/lib/shared/constants";
 import { assertQuota } from "@/lib/server/quota";
+import { assertBackupAllowed } from "@/lib/server/backup-permissions";
 
 const Body = z.object({
   name: z.string().min(1).max(255),
@@ -24,6 +25,7 @@ export const POST = handle(async (req) => {
   const user = await requireUser(req);
   await enforceRateLimit("file-create", user.id, RATE_POLICIES.createFile);
   const body = await parseBody(req, Body);
+  assertBackupAllowed(user.id, "manual");
   assertQuota(user.id, body.size);
   try {
     // Local storage keeps the parts and the joined copy until the parts are deleted.

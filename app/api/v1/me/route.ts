@@ -7,7 +7,7 @@ import { QUALITY_MODES } from "@/lib/shared/constants";
 import { quotaInfo } from "@/lib/server/quota";
 import { deleteAccount, LastAdminError } from "@/lib/server/account";
 import { audit } from "@/lib/server/audit";
-import { SESSION_COOKIE } from "@/lib/server/auth";
+import { backupPermissions, SESSION_COOKIE } from "@/lib/server/auth";
 
 /** GET /api/v1/me — who am I, which device, storage used/quota, server settings the app needs. */
 export const GET = handle(async (req) => {
@@ -18,6 +18,8 @@ export const GET = handle(async (req) => {
     user: { id: user.id, username: user.username, role: user.role },
     device: dev ? toDeviceDto(dev) : null,
     storage: quotaInfo(user.id),
+    /** Admin switches for this account (Admin › Tài khoản). */
+    backup: backupPermissions(user.id),
     settings: {
       segmentIntervalSec: env.SEGMENT_INTERVAL_SEC,
       qualityModes: QUALITY_MODES,

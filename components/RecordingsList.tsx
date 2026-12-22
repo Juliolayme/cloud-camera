@@ -8,7 +8,7 @@ import { formatBytes, formatDuration } from "@/lib/client/format";
 import { isUploadable, uploadFile } from "@/lib/client/file-upload";
 import AccountCard from "./AccountCard";
 
-type Filter = "all" | "recorded" | "files";
+type Filter = "all" | "recorded" | "manual" | "auto";
 const FINISHED = ["completed", "validating", "validated"];
 
 interface QueueItem {
@@ -50,6 +50,12 @@ export default function RecordingsList({ isAdmin = false }: { isAdmin?: boolean 
       clearInterval(t);
     };
   }, [load]);
+
+  // Admin › Tài khoản can switch manual upload off for this account; the server refuses it too.
+  const [manualAllowed, setManualAllowed] = useState(true);
+  useEffect(() => {
+    api.account().then((a) => setManualAllowed(a.backup?.manual ?? true), () => {});
+  }, []);
 
   const uploading = queue.some((q) => q.state === "waiting" || q.state === "uploading");
   useEffect(() => {
@@ -128,11 +134,14 @@ export default function RecordingsList({ isAdmin = false }: { isAdmin?: boolean 
     }
   }
 
-  const shown = (items ?? []).filter((r) => (filter === "all" ? true : filter === "files" ? r.mode === "file" : r.mode !== "file"));
+  const matches = (r: RecordingSummary, f: Filter) =>
+    f === "all" ? true : f === "recorded" ? r.mode !== "file" : r.mode === "file" && (r.backupSource ?? "manual") === f;
+  const shown = (items ?? []).filter((r) => matches(r, filter));
   const counts = {
     all: items?.length ?? 0,
-    recorded: items?.filter((r) => r.mode !== "file").length ?? 0,
-    files: items?.filter((r) => r.mode === "file").length ?? 0,
+    recorded: items?.filter((r) => matches(r, "recorded")).length ?? 0,
+    manual: items?.filter((r) => matches(r, "manual")).length ?? 0,
+    auto: items?.filter((r) => matches(r, "auto")).length ?? 0,
   };
   const activeQueue = queue.filter((q) => q.state !== "cancelled");
 
@@ -146,7 +155,10 @@ export default function RecordingsList({ isAdmin = false }: { isAdmin?: boolean 
         </div>
       </header>
 
-      <section
+      {!manualAllowed && (
+        <section className="card muted">Quản trị viên đã tắt tải lên thủ công cho tài khoản này.</section>
+      )}
+      {manualAllowed && <section
         className={`card dropzone${dragging ? " over" : ""}`}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
@@ -194,12 +206,12 @@ export default function RecordingsList({ isAdmin = false }: { isAdmin?: boolean 
         {activeQueue.length > 0 && !uploading && (
           <button className="link" style={{ alignSelf: "flex-start" }} onClick={() => { setQueue([]); queueRef.current = []; }}>Xoá danh sách</button>
         )}
-      </section>
+      </section>}
 
       <div className="chips">
-        {(["all", "recorded", "files"] as Filter[]).map((f) => (
+        {(["all", "recorded", "manual", "auto"] as Filter[]).map((f) => (
           <button key={f} className={filter === f ? "chip on" : "chip"} onClick={() => setFilter(f)}>
-            {f === "all" ? "Tất cả" : f === "recorded" ? "Video quay" : "Tệp tải lên"} <span className="muted">{counts[f]}</span>
+            {f === "all" ? "Tất cả" : f === "recorded" ? "Video quay" : f === "manual" ? "Tải lên thủ công" : "Sao lưu tự động"} <span className="muted">{counts[f]}</span>
           </button>
         ))}
       </div>

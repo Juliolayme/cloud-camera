@@ -64,6 +64,9 @@ fun UploadScreen(app: CloudCameraApp) {
     var error by remember { mutableStateOf<String?>(null) }
     var fetching by remember { mutableStateOf<RecordingDto?>(null) }
     var browsing by remember { mutableStateOf(false) }
+    // Admin › accounts can switch manual upload off for this account (the server refuses it too).
+    var manualAllowed by remember { mutableStateOf(true) }
+    LaunchedEffect(userId) { try { manualAllowed = app.auth.api.me().backup.manual } catch (_: Exception) { } }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(50)) { uris ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
@@ -104,14 +107,18 @@ fun UploadScreen(app: CloudCameraApp) {
         item {
             Text(stringResource(R.string.tab_upload), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(16.dp, 12.dp))
             Text(stringResource(R.string.upload_intro), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp, 0.dp))
-            Button(
-                onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
-                modifier = Modifier.padding(16.dp).testTag("pick"),
-            ) { Text(stringResource(R.string.upload_pick)) }
-            OutlinedButton(
-                onClick = { browsing = true },
-                modifier = Modifier.padding(16.dp, 0.dp).testTag("browse"),
-            ) { Text(stringResource(R.string.upload_browse)) }
+            if (manualAllowed) {
+                Button(
+                    onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
+                    modifier = Modifier.padding(16.dp).testTag("pick"),
+                ) { Text(stringResource(R.string.upload_pick)) }
+                OutlinedButton(
+                    onClick = { browsing = true },
+                    modifier = Modifier.padding(16.dp, 0.dp).testTag("browse"),
+                ) { Text(stringResource(R.string.upload_browse)) }
+            } else {
+                Text(stringResource(R.string.manual_backup_disabled), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
+            }
             if (adding > 0) Muted(stringResource(R.string.upload_adding, adding))
             if (items.any { it.status == "finishing" }) Muted(stringResource(R.string.upload_background_note))
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp, 4.dp)) }

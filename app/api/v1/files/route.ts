@@ -6,6 +6,7 @@ import { getStorage, StorageFullError } from "@/lib/server/storage";
 import { buildFileKey } from "@/lib/server/storage/keys";
 import { FILE_CHUNK_BYTES, MAX_FILE_BYTES, SEGMENT_MAX_COUNT } from "@/lib/shared/constants";
 import { assertQuota } from "@/lib/server/quota";
+import { assertBackupAllowed } from "@/lib/server/backup-permissions";
 
 const Body = z.object({
   name: z.string().min(1).max(255),
@@ -13,6 +14,8 @@ const Body = z.object({
   size: z.number().int().min(1).max(MAX_FILE_BYTES),
   mediaType: z.enum(["video", "photo"]),
   takenAt: z.string().max(40).optional(),
+  /** "auto" = sent by the app's Auto backup; "manual" (default) = picked by the user. Shown as a filter. */
+  source: z.enum(["manual", "auto"]).optional(),
   clientInfo: z.record(z.string(), z.unknown()).optional(),
 });
 
@@ -28,6 +31,7 @@ export const POST = handle(async (req) => {
   const user = await requireDeviceUser(req);
   await enforceRateLimit("file-create", user.id, RATE_POLICIES.createFile);
   const body = await parseBody(req, Body);
+  assertBackupAllowed(user.id, body.source ?? "manual");
   if (Math.ceil(body.size / FILE_CHUNK_BYTES) > SEGMENT_MAX_COUNT) throw new HttpError(413, "FILE_TOO_LARGE", "File has too many chunks");
   assertQuota(user.id, body.size);
   try {
@@ -47,7 +51,10 @@ export const POST = handle(async (req) => {
     mimeType,
     originalName: body.name,
     size: body.size,
-    clientInfo: { ...(body.clientInfo ?? {}), mediaType: body.mediaType, takenAt: body.takenAt ?? null, device: user.deviceId },
+    clientInfo: {
+      ...(body.clientInfo ?? {}), mediaType: body.mediaType, takenAt: body.takenAt ?? null, device: user.deviceId,
+      source: body.source ?? "manual",
+    },
   });
   return json({ recording: toSummary(rec), chunkSize: FILE_CHUNK_BYTES }, { status: 201 });
 });

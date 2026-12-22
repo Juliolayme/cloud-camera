@@ -64,7 +64,12 @@ data class MeResponse(
     val device: DeviceDto? = null,
     val storage: Storage? = null,
     val settings: Settings,
+    /** Admin switches for this account; older servers omit it (= both allowed). */
+    val backup: Backup = Backup(),
 ) {
+    @Serializable
+    data class Backup(val manual: Boolean = true, val auto: Boolean = true)
+
     @Serializable
     data class Settings(
         val segmentIntervalSec: Int,
@@ -76,6 +81,26 @@ data class MeResponse(
     @Serializable
     data class Storage(val usedBytes: Long, val quotaBytes: Long? = null)
 }
+
+/** Admin › accounts: one row of GET /api/admin/users (only the fields the app shows). */
+@Serializable
+data class AdminUserDto(
+    val id: String,
+    val username: String,
+    val role: String,
+    val disabled: Boolean = false,
+    val manualBackup: Boolean = true,
+    val autoBackup: Boolean = true,
+)
+
+@Serializable
+data class AdminUsersResponse(val users: List<AdminUserDto>)
+
+@Serializable
+data class AdminUserResponse(val user: AdminUserDto? = null)
+
+@Serializable
+data class BackupSwitchRequest(val manualBackup: Boolean? = null, val autoBackup: Boolean? = null)
 
 /** Error body of every non-2xx response: { error, code, details? }. */
 @Serializable

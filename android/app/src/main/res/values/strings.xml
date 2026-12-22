@@ -155,6 +155,13 @@
     <string name="auto_backup_running">running</string>
     <string name="auto_backup_when">Items added here then upload like other files (Upload tab).</string>
     <string name="auto_backup_now">Back up now</string>
+    <string name="manual_backup_disabled">The administrator has switched off manual upload for this account.</string>
+    <string name="auto_backup_disabled_by_admin">The administrator has switched off auto backup for this account.</string>
+    <string name="admin_backup">Admin: backup per account</string>
+    <string name="admin_backup_footer">Switch manual upload (picking files) and auto backup on or off for each account. The web Admin page has the same switches.</string>
+    <string name="admin_manual">Manual upload</string>
+    <string name="admin_auto">Auto backup</string>
+    <string name="admin_locked">locked</string>
     <string name="delete_account">Delete account</string>
     <string name="deleting_account">Deleting account…</string>
     <string name="delete_account_footer">Permanently deletes your account, every video and photo on the server, and what has not been uploaded from this phone.</string>

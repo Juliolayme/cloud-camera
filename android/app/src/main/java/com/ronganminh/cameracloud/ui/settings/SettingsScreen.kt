@@ -33,6 +33,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ronganminh.cameracloud.BuildConfig
 import com.ronganminh.cameracloud.CloudCameraApp
 import com.ronganminh.cameracloud.R
+import com.ronganminh.cameracloud.api.AdminUserDto
+import com.ronganminh.cameracloud.api.BackupSwitchRequest
 import com.ronganminh.cameracloud.api.MeResponse
 import com.ronganminh.cameracloud.ui.ErrorText
 import com.ronganminh.cameracloud.ui.Format
@@ -97,7 +99,8 @@ fun SettingsScreen(app: CloudCameraApp) {
                 }
             }
         }
-        AutoBackupSection(app)
+        AutoBackupSection(app, allowedByAdmin = me?.backup?.auto ?: true)
+        if ((me?.user?.role ?: session?.user?.role) == "admin") AdminBackupSection(app)
         Section(stringResource(R.string.settings_about)) {
             Row2(stringResource(R.string.settings_server), base)
             Row2(stringResource(R.string.settings_device), app.device.info().model.orEmpty())
@@ -212,7 +215,7 @@ internal fun Row2(label: String, value: String) {
 }
 
 @Composable
-private fun AutoBackupSection(app: CloudCameraApp) {
+private fun AutoBackupSection(app: CloudCameraApp, allowedByAdmin: Boolean) {
     val context = LocalContext.current
     val backup = app.autoBackup
     var enabled by remember { mutableStateOf(backup.enabled) }
@@ -235,6 +238,10 @@ private fun AutoBackupSection(app: CloudCameraApp) {
     }
 
     Section(stringResource(R.string.auto_backup)) {
+        if (!allowedByAdmin) {
+            Text(stringResource(R.string.auto_backup_disabled_by_admin), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            return@Section
+        }
         Text(stringResource(R.string.auto_backup_footer), style = MaterialTheme.typography.bodySmall)
         SwitchRow(stringResource(R.string.auto_backup_on), enabled, "auto-backup") { on ->
             enabled = on
@@ -275,5 +282,44 @@ private fun SwitchRow(label: String, checked: Boolean, tag: String, onChange: (B
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(label, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.testTag(tag))
+    }
+}
+
+/** Admin only: switch manual upload and Auto backup on/off per account (same switches as the web Admin page). */
+@Composable
+private fun AdminBackupSection(app: CloudCameraApp) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var users by remember { mutableStateOf<List<AdminUserDto>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        try { users = app.auth.api.adminUsers().users } catch (e: Exception) { error = ErrorText.of(context, e) }
+    }
+    fun change(u: AdminUserDto, req: BackupSwitchRequest) {
+        busy = u.id
+        scope.launch {
+            try {
+                app.auth.api.setBackupSwitches(u.id, req)
+                users = app.auth.api.adminUsers().users
+                error = null
+            } catch (e: Exception) { error = ErrorText.of(context, e) } finally { busy = null }
+        }
+    }
+    Section(stringResource(R.string.admin_backup)) {
+        Text(stringResource(R.string.admin_backup_footer), style = MaterialTheme.typography.bodySmall)
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        if (users == null && error == null) Text(stringResource(R.string.settings_storage_loading), color = MaterialTheme.colorScheme.secondary)
+        users?.forEach { u ->
+            Column(Modifier.fillMaxWidth().testTag("admin-user")) {
+                Text(u.username + if (u.disabled) " · " + stringResource(R.string.admin_locked) else "", fontWeight = FontWeight.SemiBold)
+                SwitchRow(stringResource(R.string.admin_manual), u.manualBackup, "admin-manual-${u.username}") {
+                    if (busy == null) change(u, BackupSwitchRequest(manualBackup = it))
+                }
+                SwitchRow(stringResource(R.string.admin_auto), u.autoBackup, "admin-auto-${u.username}") {
+                    if (busy == null) change(u, BackupSwitchRequest(autoBackup = it))
+                }
+            }
+        }
     }
 }

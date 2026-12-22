@@ -93,12 +93,29 @@ export function revokeUserSessions(userId: string, database: Database.Database =
   database.prepare("DELETE FROM refresh_tokens WHERE user_id = ?").run(userId);
 }
 
-export function listUsers(database: Database.Database = getDb()): { id: string; username: string; role: string; disabled: boolean; createdAt: string; selfRegistered: boolean }[] {
-  const rows = database.prepare("SELECT id, username, role, disabled_at, created_at, self_registered FROM users ORDER BY created_at").all() as {
-    id: string; username: string; role: string; disabled_at: string | null; created_at: string; self_registered: number;
+export function listUsers(database: Database.Database = getDb()): {
+  id: string; username: string; role: string; disabled: boolean; createdAt: string; selfRegistered: boolean; manualBackup: boolean; autoBackup: boolean;
+}[] {
+  const rows = database.prepare("SELECT id, username, role, disabled_at, created_at, self_registered, manual_backup, auto_backup FROM users ORDER BY created_at").all() as {
+    id: string; username: string; role: string; disabled_at: string | null; created_at: string; self_registered: number; manual_backup: number; auto_backup: number;
   }[];
-  return rows.map((r) => ({ id: r.id, username: r.username, role: r.role, disabled: r.disabled_at !== null, createdAt: r.created_at, selfRegistered: r.self_registered === 1 }));
+  return rows.map((r) => ({
+    id: r.id, username: r.username, role: r.role, disabled: r.disabled_at !== null, createdAt: r.created_at, selfRegistered: r.self_registered === 1,
+    manualBackup: r.manual_backup !== 0, autoBackup: r.auto_backup !== 0,
+  }));
 }
+
+/** What the admin allows this account to back up: picked files ("manual") and the app's Auto backup ("auto"). */
+export function backupPermissions(userId: string, database: Database.Database = getDb()): { manual: boolean; auto: boolean } {
+  const r = database.prepare("SELECT manual_backup, auto_backup FROM users WHERE id = ?").get(userId) as { manual_backup: number; auto_backup: number } | undefined;
+  return { manual: r ? r.manual_backup !== 0 : false, auto: r ? r.auto_backup !== 0 : false };
+}
+
+export function setBackupPermissions(userId: string, p: { manual?: boolean; auto?: boolean }, database: Database.Database = getDb()): void {
+  if (p.manual !== undefined) database.prepare("UPDATE users SET manual_backup = ? WHERE id = ?").run(p.manual ? 1 : 0, userId);
+  if (p.auto !== undefined) database.prepare("UPDATE users SET auto_backup = ? WHERE id = ?").run(p.auto ? 1 : 0, userId);
+}
+
 
 export function authenticate(
   username: string,

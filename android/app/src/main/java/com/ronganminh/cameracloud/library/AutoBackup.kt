@@ -103,10 +103,11 @@ class AutoBackup(
                 val item = queue.removeFirst()
                 val key = item.uri.toString()
                 try {
-                    files.add(item.uri)
+                    files.add(item.uri, source = "auto")
                     markDone(user, key)
                 } catch (e: ApiException.Http) {
-                    if (e.code == "QUOTA_EXCEEDED") { lastError = e.message ?: e.code; return Pass.Stopped }
+                    // Quota full, or the admin switched Auto backup off for this account: stop until things change.
+                    if (e.code == "QUOTA_EXCEEDED" || e.status == 403) { lastError = e.message ?: e.code; queue.addFirst(item); return Pass.Stopped }
                     if (e.status in 400..499 && e.status != 401 && e.status != 429) markDone(user, key) // refused for good (type, size): skip
                     else return Pass.More
                 } catch (_: ApiException.Unauthenticated) {

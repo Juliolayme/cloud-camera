@@ -46,13 +46,13 @@ class FileUploads(
     }
 
     /** Throws ApiException when the server refuses (quota, size). */
-    suspend fun add(uri: Uri) {
+    suspend fun add(uri: Uri, source: String = "manual") {
         val user = userId() ?: return
         val p = describe(uri) ?: error("unreadable")
         ignoreErrors { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         val created = api().createFile(
             CreateFileRequest(name = p.name.take(255), contentType = p.mime.take(200), size = p.size,
-                mediaType = if (p.mime.startsWith("video/")) "video" else "photo"),
+                mediaType = if (p.mime.startsWith("video/")) "video" else "photo", source = source),
         )
         val chunks = FileChunkPlan.plan(p.size, created.chunkSize)
         val id = UUID.randomUUID().toString()

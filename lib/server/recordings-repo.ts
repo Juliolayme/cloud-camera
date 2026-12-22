@@ -392,5 +392,6 @@ export function toSummary(rec: RecordingRecord, db: Database.Database = getDb())
     endedAt: rec.ended_at,
     partial: rec.partial === 1,
     originalName: rec.original_name ?? null,
+    backupSource: rec.mode === "file" ? (rec.client_info?.source === "auto" ? "auto" : "manual") : null,
   };
 }

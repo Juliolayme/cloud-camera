@@ -83,4 +83,18 @@ describe("recordings repo", () => {
     const summary = repo.toSummary(repo.getRecording(id, db)!, db);
     expect(summary.uploadedBytes).toBe(17);
   });
+
+  it("keeps per-account backup switches (default on) and lists them", async () => {
+    const { openMemoryDb } = await import("../lib/server/db");
+    const { createUser, backupPermissions, setBackupPermissions, listUsers } = await import("../lib/server/auth");
+    const db = openMemoryDb();
+    const u = createUser("bob", "password-123", "user", db);
+    expect(backupPermissions(u.id, db)).toEqual({ manual: true, auto: true });
+    setBackupPermissions(u.id, { auto: false }, db);
+    expect(backupPermissions(u.id, db)).toEqual({ manual: true, auto: false });
+    setBackupPermissions(u.id, { manual: false, auto: true }, db);
+    const listed = listUsers(db).find((x) => x.id === u.id)!;
+    expect([listed.manualBackup, listed.autoBackup]).toEqual([false, true]);
+    expect(backupPermissions("missing", db)).toEqual({ manual: false, auto: false });
+  });
 });

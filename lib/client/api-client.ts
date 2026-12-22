@@ -62,7 +62,7 @@ export const api = {
   login: (username: string, password: string) => call<{ user: { id: string; username: string } }>("POST", "/api/auth/login", { username, password }),
   logout: () => call<{ ok: true }>("POST", "/api/auth/logout", {}),
   register: (username: string, password: string) => call<{ user: { id: string; username: string } }>("POST", "/api/auth/register", { username, password }),
-  account: () => call<{ user: { id: string; username: string; role: string }; storage: { usedBytes: number; quotaBytes: number | null } }>("GET", "/api/v1/me"),
+  account: () => call<{ user: { id: string; username: string; role: string }; storage: { usedBytes: number; quotaBytes: number | null }; backup?: { manual: boolean; auto: boolean } }>("GET", "/api/v1/me"),
   deleteAccount: () => call<{ deleted: true }>("DELETE", "/api/v1/me", {}, 300_000),
   me: () => call<{ user: { id: string; username: string } | null }>("GET", "/api/auth/me"),
   listRecordings: () => call<{ recordings: RecordingSummary[] }>("GET", "/api/recordings"),
@@ -92,7 +92,7 @@ export const api = {
       return call<{ recordings: AdminRecording[] }>("GET", `/api/admin/recordings${qs ? `?${qs}` : ""}`);
     },
     users: () => call<{ users: AdminUser[] }>("GET", "/api/admin/users"),
-    patchUser: (id: string, body: { disabled?: boolean; role?: "user" | "admin" | "guest" }) => call<{ user: AdminUser }>("PATCH", `/api/admin/users/${id}`, body),
+    patchUser: (id: string, body: { disabled?: boolean; role?: "user" | "admin" | "guest"; manualBackup?: boolean; autoBackup?: boolean }) => call<{ user: AdminUser }>("PATCH", `/api/admin/users/${id}`, body),
     createUser: (body: { username: string; password: string; role: "guest" | "user" }) => call<{ user: AdminUser }>("POST", "/api/admin/users", body),
     setPassword: (id: string, password: string) => call<{ ok: true }>("POST", `/api/admin/users/${id}/password`, { password }),
     audit: () => call<{ entries: AuditEntryDto[] }>("GET", "/api/admin/audit"),

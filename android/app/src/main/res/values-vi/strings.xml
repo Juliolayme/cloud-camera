@@ -152,6 +152,13 @@
     <string name="auto_backup_running">đang chạy</string>
     <string name="auto_backup_when">Các mục được thêm ở đây sẽ tải lên như tệp khác (xem thẻ Tải lên).</string>
     <string name="auto_backup_now">Sao lưu ngay</string>
+    <string name="manual_backup_disabled">Quản trị viên đã tắt tải lên thủ công cho tài khoản này.</string>
+    <string name="auto_backup_disabled_by_admin">Quản trị viên đã tắt sao lưu tự động cho tài khoản này.</string>
+    <string name="admin_backup">Quản trị: sao lưu theo tài khoản</string>
+    <string name="admin_backup_footer">Bật/tắt tải lên thủ công (chọn tệp) và sao lưu tự động cho từng tài khoản. Trang Admin trên web có cùng công tắc.</string>
+    <string name="admin_manual">Tải lên thủ công</string>
+    <string name="admin_auto">Sao lưu tự động</string>
+    <string name="admin_locked">đã khoá</string>
     <string name="delete_account">Xoá tài khoản</string>
     <string name="deleting_account">Đang xoá tài khoản…</string>
     <string name="delete_account_footer">Xoá vĩnh viễn tài khoản, mọi video và ảnh trên máy chủ, và các bản chưa tải lên trên máy này.</string>

@@ -166,6 +166,8 @@ const COLUMN_MIGRATIONS: { table: string; column: string; ddl: string }[] = [
   { table: "recordings", column: "original_name", ddl: "TEXT" }, // mode 'file'
   { table: "recordings", column: "declared_size", ddl: "INTEGER" }, // mode 'file': size the app announced
   { table: "users", column: "self_registered", ddl: "INTEGER NOT NULL DEFAULT 0" }, // 1 = public sign-up (quota SELF_SIGNUP_QUOTA_GB)
+  { table: "users", column: "manual_backup", ddl: "INTEGER NOT NULL DEFAULT 1" }, // admin switch: may upload picked files
+  { table: "users", column: "auto_backup", ddl: "INTEGER NOT NULL DEFAULT 1" }, // admin switch: may use the app's Auto backup
 ];
 
 export function applyColumnMigrations(database: Database.Database): string[] {

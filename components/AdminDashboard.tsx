@@ -81,6 +81,18 @@ type Tab = "live" | "recordings" | "devices" | "users" | "audit";
 
 const TAB_LABEL: Record<Tab, string> = { live: "Live", recordings: "Video", devices: "Thiết bị", users: "Người dùng", audit: "Nhật ký" };
 
+/** "Video quay" = recorded in the app/web; files split by how they were sent (picked vs Auto backup). */
+function sourceMatches(r: AdminRecording, f: "" | "recorded" | "manual" | "auto"): boolean {
+  if (f === "") return true;
+  if (f === "recorded") return r.mode !== "file";
+  return r.mode === "file" && (r.backupSource ?? "manual") === f;
+}
+
+function appLabel(dev: DeviceDto | undefined): string {
+  const android = (dev?.osVersion ?? "").toLowerCase().includes("android") || (dev?.appVersion ?? "").toLowerCase().includes("android");
+  return `App ${android ? "Android" : "iOS"} · ${shortModel(dev?.model ?? null)}`;
+}
+
 function shortModel(model: string | null): string {
   if (!model) return "?";
   const map: Record<string, string> = {
@@ -123,6 +135,7 @@ export default function AdminDashboard({ username }: { username: string }) {
   const [devices, setDevices] = useState<DeviceDto[]>([]);
   const [filterUser, setFilterUser] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
+  const [filterSource, setFilterSource] = useState<"" | "recorded" | "manual" | "auto">("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [createFocus, setCreateFocus] = useState(0);
@@ -317,9 +330,17 @@ export default function AdminDashboard({ username }: { username: string }) {
               ))}
             </select>
           </div>
+          <div className="chips" role="group" aria-label="Lọc theo nguồn">
+            {(["", "recorded", "manual", "auto"] as const).map((f) => (
+              <button key={f || "all"} className={filterSource === f ? "primary small" : "small"} onClick={() => setFilterSource(f)}>
+                {f === "" ? "Mọi nguồn" : f === "recorded" ? "Video quay" : f === "manual" ? "Tải lên thủ công" : "Sao lưu tự động"}
+                {" "}({recs?.filter((r) => sourceMatches(r, f)).length ?? 0})
+              </button>
+            ))}
+          </div>
           {recs === null && <div className="muted">Đang tải…</div>}
-          {recs?.length === 0 && <div className="muted">Không có bản ghi.</div>}
-          {recs?.map((r) => {
+          {recs?.filter((r) => sourceMatches(r, filterSource)).length === 0 && <div className="muted">Không có bản ghi.</div>}
+          {recs?.filter((r) => sourceMatches(r, filterSource)).map((r) => {
             const finished = ["completed", "validating", "validated"].includes(r.status);
             const segments = r.mode === "segments";
             const isFile = r.mode === "file";
@@ -343,8 +364,8 @@ export default function AdminDashboard({ username }: { username: string }) {
                   <span className="k">Thiết bị</span>
                   <span title={r.device ?? undefined}>
                     {isFile
-                      ? `App iOS · ${shortModel(devices.find((d) => d.id === r.deviceId)?.model ?? null)} · tải lên từ Thư viện`
-                      : `${segments ? `App iOS · ${shortModel(devices.find((d) => d.id === r.deviceId)?.model ?? null)}` : shortDevice(r.device)} · ${r.qualityMode ?? "?"}`}
+                      ? `${r.deviceId ? appLabel(devices.find((d) => d.id === r.deviceId)) : "Web"} · ${r.backupSource === "auto" ? "sao lưu tự động" : "tải lên thủ công"}`
+                      : `${segments ? appLabel(devices.find((d) => d.id === r.deviceId)) : shortDevice(r.device)} · ${r.qualityMode ?? "?"}`}
                     {r.partial ? " · ghép một phần" : ""}
                   </span>
                   <span className="k">Kích thước</span>
@@ -397,7 +418,7 @@ export default function AdminDashboard({ username }: { username: string }) {
         <div className="card">
           <table>
             <thead>
-              <tr><th>Tên</th><th>Vai trò</th><th>Bản ghi</th><th>Dung lượng</th><th>Gần nhất</th><th></th></tr>
+              <tr><th>Tên</th><th>Vai trò</th><th title="Bật/tắt cho từng tài khoản">Tải lên thủ công</th><th title="Bật/tắt cho từng tài khoản">Sao lưu tự động</th><th>Bản ghi</th><th>Dung lượng</th><th>Gần nhất</th><th></th></tr>
             </thead>
             <tbody>
               {users.map((u) => (
@@ -406,6 +427,26 @@ export default function AdminDashboard({ username }: { username: string }) {
                   <td>
                     {u.role === "guest" ? <span className="tag">khách</span> : ROLE_LABEL[u.role] ?? u.role}
                     {u.selfRegistered ? <> <span className="tag" title="Tự đăng ký trên app/web">tự ĐK</span></> : null}
+                  </td>
+                  <td>
+                    <label className="switch" title="Cho phép chọn ảnh/video để tải lên (web và app)">
+                      <input
+                        type="checkbox" checked={u.manualBackup} disabled={busy === u.id}
+                        aria-label={`Tải lên thủ công cho ${u.username}`}
+                        onChange={(e) => act(u.id, () => api.admin.patchUser(u.id, { manualBackup: e.target.checked }))}
+                      />
+                      {u.manualBackup ? "Bật" : "Tắt"}
+                    </label>
+                  </td>
+                  <td>
+                    <label className="switch" title="Cho phép app Android tự sao lưu thư viện ảnh">
+                      <input
+                        type="checkbox" checked={u.autoBackup} disabled={busy === u.id}
+                        aria-label={`Sao lưu tự động cho ${u.username}`}
+                        onChange={(e) => act(u.id, () => api.admin.patchUser(u.id, { autoBackup: e.target.checked }))}
+                      />
+                      {u.autoBackup ? "Bật" : "Tắt"}
+                    </label>
                   </td>
                   <td>
                     {u.recordings > 0 ? (
