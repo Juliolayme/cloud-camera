@@ -50,6 +50,8 @@ data class RecordingDto(
     val errorMessage: String? = null,
     val segmentIntervalSec: Int? = null,
     val originalName: String? = null,
+    /** Files: "manual" or "auto" (Auto backup). */
+    val backupSource: String? = null,
     val mimeType: String? = null,
     val segmentCount: Int? = null,
     val segmentsVerified: Int? = null,

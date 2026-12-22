@@ -53,6 +53,7 @@ export default function RecordingsList({ isAdmin = false }: { isAdmin?: boolean 
 
   // Admin › Tài khoản can switch manual upload off for this account; the server refuses it too.
   const [manualAllowed, setManualAllowed] = useState(true);
+  // Only admins (isAdmin prop) get the source filters; everyone else just sees their files.
   useEffect(() => {
     api.account().then((a) => setManualAllowed(a.backup?.manual ?? true), () => {});
   }, []);
@@ -136,7 +137,7 @@ export default function RecordingsList({ isAdmin = false }: { isAdmin?: boolean 
 
   const matches = (r: RecordingSummary, f: Filter) =>
     f === "all" ? true : f === "recorded" ? r.mode !== "file" : r.mode === "file" && (r.backupSource ?? "manual") === f;
-  const shown = (items ?? []).filter((r) => matches(r, filter));
+  const shown = (items ?? []).filter((r) => matches(r, isAdmin ? filter : "all"));
   const counts = {
     all: items?.length ?? 0,
     recorded: items?.filter((r) => matches(r, "recorded")).length ?? 0,
@@ -208,13 +209,13 @@ export default function RecordingsList({ isAdmin = false }: { isAdmin?: boolean 
         )}
       </section>}
 
-      <div className="chips">
+      {isAdmin && <div className="chips">
         {(["all", "recorded", "manual", "auto"] as Filter[]).map((f) => (
           <button key={f} className={filter === f ? "chip on" : "chip"} onClick={() => setFilter(f)}>
             {f === "all" ? "Tất cả" : f === "recorded" ? "Video quay" : f === "manual" ? "Tải lên thủ công" : "Sao lưu tự động"} <span className="muted">{counts[f]}</span>
           </button>
         ))}
-      </div>
+      </div>}
 
       {error && <div className="status danger"><span className="dot" /><div>{error}</div></div>}
       {items === null && !error && <div className="muted">Đang tải…</div>}

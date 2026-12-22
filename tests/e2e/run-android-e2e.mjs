@@ -59,7 +59,7 @@ const base = `http://localhost:${APP_PORT}`;
 
 try {
   await new Promise((resolve, reject) => {
-    const c = spawn("npx", ["tsx", "--conditions=react-server", "scripts/create-user.ts", USER], { cwd: root, env: { ...env, CC_USER_PASSWORD: PASS }, stdio: "inherit" });
+    const c = spawn("npx", ["tsx", "--conditions=react-server", "scripts/create-user.ts", USER, "--admin"], { cwd: root, env: { ...env, CC_USER_PASSWORD: PASS }, stdio: "inherit" });
     c.on("exit", (code) => (code === 0 ? resolve() : reject(new Error("create-user failed"))));
   });
   run("npx", ["next", "start", "-p", String(APP_PORT)]);

@@ -50,7 +50,7 @@ Cloud Camera records video and uploads it to your private cloud piece by piece, 
 • Record 1080p at up to 60 fps on supported phones; the app shows what the camera actually captures and tells you when a phone can only record 30 fps.
 • Uploads automatically while you record and keeps going in the background when you leave the app.
 • Recovery: if the app is closed while recording, everything recorded so far is kept and uploaded.
-• Upload tab: back up photos and videos already on your phone: use the system picker, or browse the phone library and select many at once (only the items you pick).
+• Upload tab: back up photos and videos already on your phone (only the items you pick), or turn on Auto backup in Settings.
 • Watch, save to your gallery, share and download your videos on the phone or in a browser.
 • Private: only you can see your videos. No public sharing, no ads, no tracking.
 • Sign up with just a username and password, no email. Delete your account and all data right inside the app.
@@ -87,7 +87,7 @@ Every free account includes 5 GB of storage.
 | Financial features | None |
 | Health | None |
 | Account deletion | **Có tạo tài khoản trong app** → URL xoá tài khoản: `https://cloud-camera.duckdns.org/support` (mục “Xoá tài khoản” hướng dẫn từng bước, kể cả khi không đăng nhập được thì gửi email) |
-| Permissions | **READ_MEDIA_IMAGES / READ_MEDIA_VIDEO**: phải khai form *Photo and video permissions*. Lý do: tính năng “Duyệt thư viện máy” cho người dùng chọn nhiều ảnh/video để sao lưu lên tài khoản của họ (chức năng chính là sao lưu đám mây); chỉ xin khi người dùng mở màn hình đó, có READ_MEDIA_VISUAL_USER_SELECTED cho Android 14+, nút Photo Picker vẫn dùng được không cần quyền. Không vị trí, không SMS/Call log, không foreground service, không background location |
+| Permissions | **READ_MEDIA_IMAGES / READ_MEDIA_VIDEO**: phải khai form *Photo and video permissions*. Lý do: sao lưu đám mây là chức năng chính; quyền dùng cho *Cài đặt › Tự động sao lưu* (sao lưu cả thư viện, người dùng tự bật; admin bật/tắt theo tài khoản) và được xin khi người dùng bấm “Chọn ảnh và video” hoặc bật Tự động sao lưu; có READ_MEDIA_VISUAL_USER_SELECTED cho Android 14+. Không vị trí, không SMS/Call log, không foreground service, không background location |
 
 ### 3.1 Data safety (khớp `/privacy` và mã nguồn)
 
@@ -137,7 +137,7 @@ sudo docker compose exec -e CC_USER_PASSWORD='<mật-khẩu-demo>' app cloud-cam
 Sign in with the demo account above (tab "Library" already has sample videos), or create your own account on the first screen: tap "Create account", choose any username (3+ letters/digits) and a password of 4+ characters. No email is required.
 
 Record tab: tap the red button to record, tap again to stop. Camera and microphone are used only while recording in the foreground; the app never records in the background.
-Upload tab: pick photos/videos with the system photo picker, or open “Browse phone library” (asks for photo/video access) to select many at once, and back them up.
+Upload tab: pick photos/videos to back them up (asks for photo/video access first); Settings › Auto backup uploads the whole library.
 Library tab: recordings on the phone and on the server; open one to play it, save it to the gallery or share it.
 Account deletion: Settings -> Delete account -> Continue -> type the username -> Delete forever. The account and all its data are deleted from the server immediately.
 No ads, no in-app purchases, no analytics or third-party SDKs.

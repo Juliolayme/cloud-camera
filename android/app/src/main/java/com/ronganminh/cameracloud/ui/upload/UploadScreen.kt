@@ -17,7 +17,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ronganminh.cameracloud.CloudCameraApp
 import com.ronganminh.cameracloud.R
+import com.ronganminh.cameracloud.library.DeviceMedia
+import com.ronganminh.cameracloud.upload.AutoBackupWorker
 import com.ronganminh.cameracloud.api.RecordingDto
 import com.ronganminh.cameracloud.store.LocalStore
 import com.ronganminh.cameracloud.ui.ErrorText
@@ -49,8 +50,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * "Upload": pick photos/videos with the system Photo Picker (no permission), or browse the phone library in-app
- * ([DeviceGalleryScreen], asks for the media permission only then), and upload them in chunks.
+ * "Upload": asks for photo/video access, then opens the system Photo Picker; picked items upload in chunks.
  */
 @Composable
 fun UploadScreen(app: CloudCameraApp) {
@@ -63,7 +63,6 @@ fun UploadScreen(app: CloudCameraApp) {
     var adding by remember { mutableIntStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
     var fetching by remember { mutableStateOf<RecordingDto?>(null) }
-    var browsing by remember { mutableStateOf(false) }
     // Admin › accounts can switch manual upload off for this account (the server refuses it too).
     var manualAllowed by remember { mutableStateOf(true) }
     LaunchedEffect(userId) { try { manualAllowed = app.auth.api.me().backup.manual } catch (_: Exception) { } }
@@ -79,9 +78,9 @@ fun UploadScreen(app: CloudCameraApp) {
         }
     }
 
-    if (browsing) {
-        DeviceGalleryScreen(app) { browsing = false }
-        return
+    val mediaPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (DeviceMedia.access(context) != DeviceMedia.Access.None && app.autoBackup.enabled) AutoBackupWorker.schedule(context, app.autoBackup)
+        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
     }
 
     fetching?.let { d ->
@@ -109,13 +108,13 @@ fun UploadScreen(app: CloudCameraApp) {
             Text(stringResource(R.string.upload_intro), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp, 0.dp))
             if (manualAllowed) {
                 Button(
-                    onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
+                    onClick = {
+                        // Ask for photo/video access first (it also powers Settings › Auto backup), then open the picker.
+                        if (DeviceMedia.access(context) == DeviceMedia.Access.None) mediaPermission.launch(DeviceMedia.permissions())
+                        else picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                    },
                     modifier = Modifier.padding(16.dp).testTag("pick"),
                 ) { Text(stringResource(R.string.upload_pick)) }
-                OutlinedButton(
-                    onClick = { browsing = true },
-                    modifier = Modifier.padding(16.dp, 0.dp).testTag("browse"),
-                ) { Text(stringResource(R.string.upload_browse)) }
             } else {
                 Text(stringResource(R.string.manual_backup_disabled), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
             }

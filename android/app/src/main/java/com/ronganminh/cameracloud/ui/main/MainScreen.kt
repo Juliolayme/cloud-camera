@@ -99,6 +99,7 @@ private fun AutoBackupPrompt(app: CloudCameraApp) {
             delay(500)
             calm = if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) calm + 1 else 0
         }
+        if (!app.autoBackup.enabled || DeviceMedia.access(context) != DeviceMedia.Access.None) return@LaunchedEffect
         asked = true
         launcher.launch(DeviceMedia.permissions())
     }
