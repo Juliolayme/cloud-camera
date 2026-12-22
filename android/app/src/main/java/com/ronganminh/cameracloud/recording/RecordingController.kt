@@ -15,10 +15,10 @@ import com.ronganminh.cameracloud.camera.CameraInfo
 import com.ronganminh.cameracloud.camera.CameraTimebase
 import com.ronganminh.cameracloud.camera.Muxer
 import com.ronganminh.cameracloud.camera.VideoEncoder
+import com.ronganminh.cameracloud.camera.recordingRotation
 import com.ronganminh.cameracloud.media.CapturePolicy
 import com.ronganminh.cameracloud.media.FpsChoice
 import com.ronganminh.cameracloud.media.FpsMeter
-import com.ronganminh.cameracloud.media.Rotation
 import com.ronganminh.cameracloud.media.SegmentFile
 import com.ronganminh.cameracloud.store.LocalStore
 import com.ronganminh.cameracloud.upload.Uploader
@@ -104,7 +104,7 @@ class RecordingController(
         val h = info.recordSize.height
         val choice = CapturePolicy.chooseFps(wantedFps, info.aeRanges, info.minFrameDurationNs, VideoEncoder.supports(w, h, 60))
         val bitrate = CapturePolicy.videoBitrate(w, h, choice.fps)
-        val rotation = Rotation.recordingDegrees(info.sensorOrientation, deviceDegrees, info.facing == com.ronganminh.cameracloud.camera.Facing.FRONT)
+        val rotation = info.recordingRotation(deviceDegrees)
         try {
             uploader.clearQuotaMessage()
             val created = api().createRecording(

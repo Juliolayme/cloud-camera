@@ -154,3 +154,10 @@ class CameraController(context: Context) {
     private fun pick16x9(sizes: List<Size>, width: Int): Size? =
         sizes.firstOrNull { it.width == width && it.width * 9 == it.height * 16 }
 }
+
+/**
+ * Rotation (clockwise degrees) written into the video for this camera when recording starts with the phone
+ * turned `deviceDegrees` clockwise from portrait. Frames stay in sensor orientation and are not mirrored.
+ */
+fun CameraInfo.recordingRotation(deviceDegrees: Int): Int =
+    com.ronganminh.cameracloud.media.Rotation.recordingDegrees(sensorOrientation, deviceDegrees, facing == Facing.FRONT)
