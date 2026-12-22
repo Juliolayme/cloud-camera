@@ -74,6 +74,22 @@ class LocalStore(context: Context, name: String = "local.db") {
         })
     }
 
+    /**
+     * A picked/auto-backed-up file and all its chunks in one transaction: the uploader must never see the file
+     * (status "finishing", segment_count N) before its chunks exist, or it would finish it with nothing pending.
+     */
+    @Synchronized
+    fun insertFile(r: Recording, chunks: List<Segment>) {
+        db.beginTransaction()
+        try {
+            insertRecording(r)
+            chunks.forEach { insertSegment(it) }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     @Synchronized
     fun updateRecording(localId: String, values: ContentValues) {
         db.update("recordings", values, "local_id = ?", arrayOf(localId))

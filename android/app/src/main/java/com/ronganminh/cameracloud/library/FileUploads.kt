@@ -57,11 +57,11 @@ class FileUploads(
         val chunks = FileChunkPlan.plan(p.size, created.chunkSize)
         val id = UUID.randomUUID().toString()
         val dir = File(context.filesDir, "files/$id").apply { mkdirs() }
-        store.insertRecording(
+        store.insertFile(
             LocalStore.Recording(id, "file", created.recording.id, user, "finishing", dir, System.currentTimeMillis(),
                 null, null, null, null, null, chunks.size, null, false, false, p.name, p.mime, p.size, uri.toString(), null),
+            chunks.map { c -> LocalStore.Segment(id, c.seq, null, c.length.toLong(), null, null, null, null, c.offset, "pending", 0, 0) },
         )
-        for (c in chunks) store.insertSegment(LocalStore.Segment(id, c.seq, null, c.length.toLong(), null, null, null, null, c.offset, "pending", 0, 0))
         uploader.kick()
         UploadWorker.schedule(context)
     }
