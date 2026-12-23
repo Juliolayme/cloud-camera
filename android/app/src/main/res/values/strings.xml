@@ -138,6 +138,8 @@
     <string name="auto_backup_charging">Only while charging</string>
     <string name="auto_backup_need_permission">Auto backup needs access to your photos and videos.</string>
     <string name="auto_backup_when">Items added here then upload like other files (Upload tab).</string>
+    <string name="auto_backup_allfiles">Allow access to all files</string>
+    <string name="auto_backup_allfiles_hint">For a complete backup, grant \"all files access\" so the app can see every photo and video, not just the ones you selected.</string>
     <string name="auto_backup_now">Back up now</string>
     <string name="update_title">Update available</string>
     <string name="update_text">Version %1$s (%2$s) is ready. Tap Update; Android will ask you to confirm.</string>

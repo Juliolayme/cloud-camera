@@ -168,3 +168,11 @@ Nếu tài khoản là **tổ chức** (có D-U-N-S) thì không có yêu cầu 
 - [ ] Data safety khớp mục 3.1; Account deletion URL mở được khi chưa đăng nhập.
 - [ ] Tài khoản `playreview` đăng nhập được và có dữ liệu mẫu.
 - [ ] Ảnh chụp màn hình từ máy thật, đúng giao diện hiện tại.
+
+## MANAGE_EXTERNAL_STORAGE (All files access) — TEST ONLY
+
+The sideloaded test APK requests `MANAGE_EXTERNAL_STORAGE` so auto-backup can read the whole
+library without the Android 14 "selected photos" cap. **Do not ship this to Google Play as-is:**
+All files access is restricted to a few app categories and is very likely to be rejected for a
+camera/backup app. Before a Play release, remove the permission from `AndroidManifest.xml` (and the
+CI allowlist) and rely on `READ_MEDIA_IMAGES/VIDEO` with the user choosing "Allow all".

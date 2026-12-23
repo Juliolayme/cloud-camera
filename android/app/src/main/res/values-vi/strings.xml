@@ -135,6 +135,8 @@
     <string name="auto_backup_charging">Chỉ khi đang sạc</string>
     <string name="auto_backup_need_permission">Tự động sao lưu cần quyền truy cập ảnh và video.</string>
     <string name="auto_backup_when">Các mục được thêm ở đây sẽ tải lên như tệp khác (xem thẻ Tải lên).</string>
+    <string name="auto_backup_allfiles">Cho phép truy cập tất cả tệp</string>
+    <string name="auto_backup_allfiles_hint">Để sao lưu đầy đủ, hãy bật \"truy cập tất cả tệp\" để app thấy mọi ảnh và video, không chỉ những tấm bạn đã chọn.</string>
     <string name="auto_backup_now">Sao lưu ngay</string>
     <string name="update_title">Có bản cập nhật</string>
     <string name="update_text">Phiên bản %1$s (%2$s) đã sẵn sàng. Bấm Cập nhật, Android sẽ hỏi xác nhận.</string>

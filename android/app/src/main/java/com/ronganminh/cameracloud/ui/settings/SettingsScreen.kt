@@ -224,6 +224,10 @@ private fun AutoBackupSection(app: CloudCameraApp, allowedByAdmin: Boolean) {
         access = DeviceMedia.access(context)
         if (access != DeviceMedia.Access.None) apply()
     }
+    val allFilesLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        access = DeviceMedia.access(context)
+        if (access != DeviceMedia.Access.None) apply()
+    }
     LaunchedEffect(Unit) {
         while (true) { access = DeviceMedia.access(context); delay(3_000) }
     }
@@ -245,6 +249,13 @@ private fun AutoBackupSection(app: CloudCameraApp, allowedByAdmin: Boolean) {
             if (access == DeviceMedia.Access.Partial) Text(stringResource(R.string.gallery_partial), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.auto_backup_when), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
             OutlinedButton(onClick = { apply() }) { Text(stringResource(R.string.auto_backup_now)) }
+        }
+        // All files access (Android 11+): back up the whole library without the "selected photos" cap.
+        if (DeviceMedia.canRequestAllFiles() && !DeviceMedia.isManager()) {
+            Text(stringResource(R.string.auto_backup_allfiles_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+            OutlinedButton(onClick = { allFilesLauncher.launch(DeviceMedia.allFilesIntent(context)) }, modifier = Modifier.testTag("auto-backup-allfiles")) {
+                Text(stringResource(R.string.auto_backup_allfiles))
+            }
         }
     }
 }

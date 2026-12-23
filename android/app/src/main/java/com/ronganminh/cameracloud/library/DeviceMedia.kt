@@ -3,10 +3,13 @@ package com.ronganminh.cameracloud.library
 import android.Manifest
 import android.content.ContentUris
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
+import android.provider.Settings
 import android.provider.MediaStore
 import android.util.LruCache
 import android.util.Size
@@ -34,8 +37,20 @@ object DeviceMedia {
         else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
     }
 
+    /** Android 11+ "All files access" (MANAGE_EXTERNAL_STORAGE). Test builds use it to back up the whole
+     *  library without the Android 14 "selected photos" cap. */
+    fun isManager(): Boolean = Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager()
+
+    /** True where All-files access can be requested (Android 11+). */
+    fun canRequestAllFiles(): Boolean = Build.VERSION.SDK_INT >= 30
+
+    /** Opens Settings › "Allow access to manage all files" for this app. */
+    fun allFilesIntent(context: Context): Intent =
+        Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + context.packageName))
+
     fun access(context: Context): Access {
         fun has(p: String) = ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
+        if (isManager()) return Access.Full   // All files access exposes the whole library
         return when {
             Build.VERSION.SDK_INT >= 33 && (has(Manifest.permission.READ_MEDIA_IMAGES) || has(Manifest.permission.READ_MEDIA_VIDEO)) -> Access.Full
             Build.VERSION.SDK_INT < 33 && has(Manifest.permission.READ_EXTERNAL_STORAGE) -> Access.Full
