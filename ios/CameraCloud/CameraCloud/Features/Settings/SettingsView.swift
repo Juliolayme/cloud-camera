@@ -123,10 +123,6 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings.autobackup.grant")
             } else {
-                Toggle("Tự động sao lưu", isOn: $settings.autoBackupEnabled)
-                    .accessibilityIdentifier("settings.autobackup.enable")
-                    .onChange(of: settings.autoBackupEnabled) { on in if on { autoBackup.kick() } }
-                if settings.autoBackupEnabled {
                 Toggle("Chỉ khi có Wi‑Fi", isOn: $settings.autoBackupWifiOnly)
                 Toggle("Chỉ khi đang sạc", isOn: $settings.autoBackupChargingOnly)
                 if autoBackup.running {
@@ -138,7 +134,6 @@ struct SettingsView: View {
                     .disabled(autoBackup.running)
                     .accessibilityIdentifier("settings.autobackup.now")
                 if let e = autoBackup.lastError { Text(e).font(.footnote).foregroundStyle(.red) }
-                }
             }
         } header: { Text("Tự động sao lưu") } footer: {
             Text("Ảnh và video trong máy được tự động tải lên tài khoản của bạn. Bản gốc không bị đổi hay xoá. iOS tự chọn thời điểm chạy nền, nên có thể chậm hơn vài phút.")

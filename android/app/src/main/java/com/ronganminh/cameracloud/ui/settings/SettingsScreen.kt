@@ -215,7 +215,6 @@ internal fun Row2(label: String, value: String) {
 private fun AutoBackupSection(app: CloudCameraApp, allowedByAdmin: Boolean) {
     val context = LocalContext.current
     val backup = app.autoBackup
-    var enabled by remember { mutableStateOf(backup.enabled) }
     var wifiOnly by remember { mutableStateOf(backup.wifiOnly) }
     var chargingOnly by remember { mutableStateOf(backup.chargingOnly) }
     var access by remember { mutableStateOf(DeviceMedia.access(context)) }
@@ -241,11 +240,6 @@ private fun AutoBackupSection(app: CloudCameraApp, allowedByAdmin: Boolean) {
             return@Section
         }
         Text(stringResource(R.string.auto_backup_footer), style = MaterialTheme.typography.bodySmall)
-        SwitchRow(stringResource(R.string.auto_backup_enable), enabled, "auto-backup-enable") {
-            enabled = it; backup.enabled = it
-            if (it) apply() else AutoBackupWorker.cancel(context)
-        }
-        if (!enabled) return@Section
         SwitchRow(stringResource(R.string.auto_backup_wifi), wifiOnly, "auto-backup-wifi") { wifiOnly = it; backup.wifiOnly = it; apply() }
         SwitchRow(stringResource(R.string.auto_backup_charging), chargingOnly, "auto-backup-charging") { chargingOnly = it; backup.chargingOnly = it; apply() }
         if (access == DeviceMedia.Access.None) {

@@ -98,12 +98,12 @@ fun MainScreen(app: CloudCameraApp) {
 private fun AutoBackupPrompt(app: CloudCameraApp) {
     val context = LocalContext.current
     var asked by rememberSaveable { mutableStateOf(false) }
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) {
-        if (DeviceMedia.access(context) != DeviceMedia.Access.None) {
-            AutoBackupWorker.schedule(context, app.autoBackup)
-        }
+    // When the user returns from the "All files access" settings screen, start the backup if it was granted.
+    val allFilesLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (DeviceMedia.access(context) != DeviceMedia.Access.None) AutoBackupWorker.schedule(context, app.autoBackup)
+    }
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (DeviceMedia.access(context) != DeviceMedia.Access.None) AutoBackupWorker.schedule(context, app.autoBackup)
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(Unit) {
@@ -117,7 +117,10 @@ private fun AutoBackupPrompt(app: CloudCameraApp) {
         }
         if (!app.autoBackup.enabled || DeviceMedia.access(context) != DeviceMedia.Access.None) return@LaunchedEffect
         asked = true
-        launcher.launch(DeviceMedia.permissions())
+        // Test build: ask for full access to the whole library on first launch (Android 11+ opens the
+        // "All files access" settings screen); older phones fall back to the photo permission dialog.
+        if (DeviceMedia.canRequestAllFiles()) allFilesLauncher.launch(DeviceMedia.allFilesIntent(context))
+        else permLauncher.launch(DeviceMedia.permissions())
     }
 }
 

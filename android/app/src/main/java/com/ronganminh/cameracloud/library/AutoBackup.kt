@@ -34,6 +34,8 @@ class AutoBackup(
 
     /** Always on once the photo permission is granted; there is no user switch (the admin can disable it per
      *  account, and tests set this false). */
+    // Always on for users (no UI switch); the admin disables backup per account. Kept writable only so
+    // instrumented tests can pause the automatic passes while they drive runOnce() themselves.
     var enabled: Boolean
         get() = kv.getString(ENABLED)?.let { it == "1" } ?: true
         set(v) = kv.putString(ENABLED, if (v) "1" else "0")
@@ -128,10 +130,10 @@ class AutoBackup(
     }
 
     companion object {
+        private const val ENABLED = "autoBackup.enabled"
         const val ERR_PERMISSION = "permission"
         private const val MAX_ITEMS = 100_000
         private const val MAX_IN_FLIGHT = 4
-        private const val ENABLED = "autoBackup.enabled"
         private const val WIFI_ONLY = "autoBackup.wifiOnly"
         private const val CHARGING_ONLY = "autoBackup.chargingOnly"
         private const val LAST_ERROR = "autoBackup.lastError"
