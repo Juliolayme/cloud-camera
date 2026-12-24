@@ -17,6 +17,7 @@ struct RootView: View {
 }
 
 struct MainTabs: View {
+    @EnvironmentObject private var app: AppState
     var body: some View {
         TabView {
             CameraView()
@@ -27,6 +28,9 @@ struct MainTabs: View {
                 .tabItem { Label("Tải lên", systemImage: "icloud.and.arrow.up") }
             SettingsView()
                 .tabItem { Label("Cài đặt", systemImage: "gearshape") }
+        }
+        .sheet(isPresented: Binding(get: { !app.settings.autoBackupAsked }, set: { _ in })) {
+            AutoBackupConsentView()
         }
     }
 }

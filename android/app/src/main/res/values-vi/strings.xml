@@ -136,6 +136,11 @@
     <string name="auto_backup_need_permission">Tự động sao lưu cần quyền truy cập ảnh và video.</string>
     <string name="auto_backup_when">Các mục được thêm ở đây sẽ tải lên như tệp khác (xem thẻ Tải lên).</string>
     <string name="restore">Khôi phục</string>
+    <string name="consent_title">Tự động sao lưu</string>
+    <string name="consent_body">Cloud Camera có thể tự động sao lưu ảnh, video và tệp trong máy lên tài khoản của bạn (chỉ khi có Wi\u2011Fi và đang sạc). Bản gốc không bị đổi hay xoá, và bạn có thể tắt bất cứ lúc nào trong Cài đặt.</string>
+    <string name="consent_enable">Bật sao lưu</string>
+    <string name="consent_later">Để sau</string>
+    <string name="auto_backup_enable">Tự động sao lưu</string>
     <string name="restore_all">Tải tất cả về máy này</string>
     <string name="restore_footer">Tải toàn bộ ảnh, video và tệp trong tài khoản về máy này (vào Thư viện ảnh và Download/Cloud Camera). Mục đã khôi phục sẽ được bỏ qua.</string>
     <string name="restore_progress">Đang khôi phục %1$d / %2$d…</string>

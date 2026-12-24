@@ -40,6 +40,7 @@ final class AutoBackupService: ObservableObject {
 
     /// True when the conditions the user set are met right now.
     func conditionsMet() -> Bool {
+        if !settings.autoBackupEnabled { return false }
         if settings.autoBackupWifiOnly && uploads.network != "wifi" { return false }
         if settings.autoBackupChargingOnly {
             let s = UIDevice.current.batteryState
@@ -50,8 +51,10 @@ final class AutoBackupService: ObservableObject {
 
     /// Ask for photo access the first time (status not yet determined), then start a pass. Used right after
     /// sign-in so automatic backup begins without the user having to open Settings.
+    /// Called after the user agrees on the consent screen (or toggles it on in Settings): request photo access
+    /// if needed, then start. Does nothing until the user has consented.
     func kickOrRequest() {
-        guard session() != nil else { return }
+        guard session() != nil, settings.autoBackupEnabled else { return }
         if authorization == .notDetermined {
             Task { await requestAccess(); kick() }
         } else { kick() }
@@ -69,6 +72,7 @@ final class AutoBackupService: ObservableObject {
     /// One pass. `.more` when items remain (time/conditions), `.stopped` when it must not continue.
     func runOnce(maxSeconds: TimeInterval = 8 * 60) async -> Stop {
         guard let owner = session() else { return .stopped }
+        guard settings.autoBackupEnabled else { return .stopped }
         guard hasAccess else { lastError = String(localized: "Tự động sao lưu cần quyền truy cập Ảnh."); return .stopped }
         guard conditionsMet() else { return .more }
         // The admin can switch auto backup off for this account.

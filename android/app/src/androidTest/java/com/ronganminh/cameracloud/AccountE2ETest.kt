@@ -47,6 +47,7 @@ class AccountE2ETest {
         instrumentation.uiAutomation.grantRuntimePermission(pkg, Manifest.permission.RECORD_AUDIO)
         // Debug builds start with auto backup on, which asks for the photo permission after sign-in.
         app.autoBackup.enabled = false
+        app.autoBackup.asked = true
     }
 
     @Test

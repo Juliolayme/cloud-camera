@@ -117,36 +117,43 @@ struct SettingsView: View {
         Section {
             if me?.backup?.auto == false {
                 Text("Quản trị viên đã tắt tự động sao lưu cho tài khoản này.").font(.footnote).foregroundStyle(.secondary)
-            } else if !autoBackup.hasAccess {
-                Text("Tự động sao lưu toàn bộ ảnh và video lên tài khoản của bạn. Cần cho phép truy cập Ảnh.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                Button("Cho phép truy cập Ảnh") {
-                    Task { await autoBackup.requestAccess(); autoBackup.kick() }
-                }
-                .accessibilityIdentifier("settings.autobackup.grant")
             } else {
-                if autoBackup.isLimited {
-                    Text("Bạn mới cho phép một số ảnh. Để sao lưu toàn bộ, mở Cài đặt và chọn “Tất cả ảnh”.")
-                        .font(.footnote).foregroundStyle(.orange)
-                    Button("Mở Cài đặt để cho phép Tất cả ảnh") {
-                        if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+                Toggle("Tự động sao lưu", isOn: $settings.autoBackupEnabled)
+                    .accessibilityIdentifier("settings.autobackup.enable")
+                    .onChange(of: settings.autoBackupEnabled) { on in
+                        settings.autoBackupAsked = true
+                        if on { autoBackup.kickOrRequest() }
                     }
-                    .accessibilityIdentifier("settings.autobackup.full")
+                if settings.autoBackupEnabled {
+                    if !autoBackup.hasAccess {
+                        Text("Cần cho phép truy cập Ảnh để sao lưu.").font(.footnote).foregroundStyle(.secondary)
+                        Button("Cho phép truy cập Ảnh") { Task { await autoBackup.requestAccess(); autoBackup.kick() } }
+                            .accessibilityIdentifier("settings.autobackup.grant")
+                    } else {
+                        if autoBackup.isLimited {
+                            Text("Bạn mới cho phép một số ảnh. Để sao lưu toàn bộ, mở Cài đặt và chọn “Tất cả ảnh”.")
+                                .font(.footnote).foregroundStyle(.orange)
+                            Button("Mở Cài đặt để cho phép Tất cả ảnh") {
+                                if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+                            }
+                            .accessibilityIdentifier("settings.autobackup.full")
+                        }
+                        Toggle("Chỉ khi có Wi‑Fi", isOn: $settings.autoBackupWifiOnly)
+                        Toggle("Chỉ khi đang sạc", isOn: $settings.autoBackupChargingOnly)
+                        if autoBackup.running {
+                            LabeledContent("Trạng thái", value: "Đang sao lưu…")
+                        } else if !autoBackup.conditionsMet() {
+                            LabeledContent("Trạng thái", value: settings.autoBackupChargingOnly ? "Chờ Wi‑Fi và sạc" : "Chờ Wi‑Fi")
+                        }
+                        Button("Sao lưu ngay") { autoBackup.kick() }
+                            .disabled(autoBackup.running)
+                            .accessibilityIdentifier("settings.autobackup.now")
+                        if let e = autoBackup.lastError { Text(e).font(.footnote).foregroundStyle(.red) }
+                    }
                 }
-                Toggle("Chỉ khi có Wi‑Fi", isOn: $settings.autoBackupWifiOnly)
-                Toggle("Chỉ khi đang sạc", isOn: $settings.autoBackupChargingOnly)
-                if autoBackup.running {
-                    LabeledContent("Trạng thái", value: "Đang sao lưu…")
-                } else if !autoBackup.conditionsMet() {
-                    LabeledContent("Trạng thái", value: settings.autoBackupChargingOnly ? "Chờ Wi‑Fi và sạc" : "Chờ Wi‑Fi")
-                }
-                Button("Sao lưu ngay") { autoBackup.kick() }
-                    .disabled(autoBackup.running)
-                    .accessibilityIdentifier("settings.autobackup.now")
-                if let e = autoBackup.lastError { Text(e).font(.footnote).foregroundStyle(.red) }
             }
         } header: { Text("Tự động sao lưu") } footer: {
-            Text("Ảnh và video trong máy được tự động tải lên tài khoản của bạn. Bản gốc không bị đổi hay xoá. iOS tự chọn thời điểm chạy nền, nên có thể chậm hơn vài phút.")
+            Text("Khi bật, ảnh và video trong máy được tự động tải lên tài khoản của bạn. Bản gốc không bị đổi hay xoá. iOS tự chọn thời điểm chạy nền, nên có thể chậm hơn vài phút.")
         }
     }
 

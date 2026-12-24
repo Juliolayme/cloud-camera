@@ -97,8 +97,8 @@ fun MainScreen(app: CloudCameraApp) {
 @Composable
 private fun AutoBackupPrompt(app: CloudCameraApp) {
     val context = LocalContext.current
-    var asked by rememberSaveable { mutableStateOf(false) }
-    // When the user returns from the "All files access" settings screen, start the backup if it was granted.
+    var showConsent by rememberSaveable { mutableStateOf(false) }
+    // When the user returns from the "All files access" settings screen / permission dialog, start if granted.
     val allFilesLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (DeviceMedia.access(context) != DeviceMedia.Access.None) AutoBackupWorker.schedule(context, app.autoBackup)
     }
@@ -107,7 +107,7 @@ private fun AutoBackupPrompt(app: CloudCameraApp) {
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(Unit) {
-        if (asked || !app.autoBackup.enabled || DeviceMedia.access(context) != DeviceMedia.Access.None) return@LaunchedEffect
+        if (app.autoBackup.asked) return@LaunchedEffect
         // The Camera tab asks for camera/microphone on first launch; Android shows one request at a time, so
         // wait until the app has been in front, with no system dialog over it, for a moment.
         var calm = 0
@@ -115,12 +115,33 @@ private fun AutoBackupPrompt(app: CloudCameraApp) {
             delay(500)
             calm = if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) calm + 1 else 0
         }
-        if (!app.autoBackup.enabled || DeviceMedia.access(context) != DeviceMedia.Access.None) return@LaunchedEffect
-        asked = true
-        // Test build: ask for full access to the whole library on first launch (Android 11+ opens the
-        // "All files access" settings screen); older phones fall back to the photo permission dialog.
-        if (DeviceMedia.canRequestAllFiles()) allFilesLauncher.launch(DeviceMedia.allFilesIntent(context))
-        else permLauncher.launch(DeviceMedia.permissions())
+        if (!app.autoBackup.asked) showConsent = true
+    }
+    if (showConsent) {
+        AlertDialog(
+            onDismissRequest = { },   // require an explicit choice (store policy: consent before collecting)
+            title = { Text(stringResource(R.string.consent_title)) },
+            text = { Text(stringResource(R.string.consent_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    app.autoBackup.asked = true
+                    app.autoBackup.enabled = true
+                    showConsent = false
+                    when {
+                        DeviceMedia.access(context) != DeviceMedia.Access.None -> AutoBackupWorker.schedule(context, app.autoBackup)
+                        DeviceMedia.canRequestAllFiles() -> allFilesLauncher.launch(DeviceMedia.allFilesIntent(context))
+                        else -> permLauncher.launch(DeviceMedia.permissions())
+                    }
+                }) { Text(stringResource(R.string.consent_enable)) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    app.autoBackup.asked = true
+                    app.autoBackup.enabled = false
+                    showConsent = false
+                }) { Text(stringResource(R.string.consent_later)) }
+            },
+        )
     }
 }
 

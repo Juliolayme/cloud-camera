@@ -237,6 +237,7 @@ private fun RestoreSection(app: CloudCameraApp) {
 private fun AutoBackupSection(app: CloudCameraApp, allowedByAdmin: Boolean) {
     val context = LocalContext.current
     val backup = app.autoBackup
+    var enabled by remember { mutableStateOf(backup.enabled) }
     var wifiOnly by remember { mutableStateOf(backup.wifiOnly) }
     var chargingOnly by remember { mutableStateOf(backup.chargingOnly) }
     var access by remember { mutableStateOf(DeviceMedia.access(context)) }
@@ -254,14 +255,20 @@ private fun AutoBackupSection(app: CloudCameraApp, allowedByAdmin: Boolean) {
         while (true) { access = DeviceMedia.access(context); delay(3_000) }
     }
 
-    // No on/off switch: auto backup is always on; the admin can disable it per account, the user only chooses
-    // the conditions (Wi-Fi / charging) and grants the photo permission.
     Section(stringResource(R.string.auto_backup)) {
         if (!allowedByAdmin) {
             Text(stringResource(R.string.auto_backup_disabled_by_admin), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             return@Section
         }
         Text(stringResource(R.string.auto_backup_footer), style = MaterialTheme.typography.bodySmall)
+        SwitchRow(stringResource(R.string.auto_backup_enable), enabled, "auto-backup-enable") {
+            enabled = it; backup.enabled = it; backup.asked = true
+            if (it) {
+                if (DeviceMedia.access(context) != DeviceMedia.Access.None) apply()
+                else launcher.launch(DeviceMedia.permissions())
+            } else AutoBackupWorker.cancel(context)
+        }
+        if (!enabled) return@Section
         SwitchRow(stringResource(R.string.auto_backup_wifi), wifiOnly, "auto-backup-wifi") { wifiOnly = it; backup.wifiOnly = it; apply() }
         SwitchRow(stringResource(R.string.auto_backup_charging), chargingOnly, "auto-backup-charging") { chargingOnly = it; backup.chargingOnly = it; apply() }
         if (access == DeviceMedia.Access.None) {

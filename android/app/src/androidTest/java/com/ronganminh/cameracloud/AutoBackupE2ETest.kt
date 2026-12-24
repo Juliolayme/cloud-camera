@@ -53,6 +53,7 @@ class AutoBackupE2ETest {
             instrumentation.uiAutomation.grantRuntimePermission(pkg, p)
         }
         app.autoBackup.enabled = false // the test drives the passes itself
+        app.autoBackup.asked = true // don't show the first-run consent dialog
     }
 
     private fun insertImage(name: String, color: Int): Uri {
