@@ -12,6 +12,7 @@ import com.ronganminh.cameracloud.core.PrefsKeyValue
 import com.ronganminh.cameracloud.library.AutoBackup
 import com.ronganminh.cameracloud.library.FileUploads
 import com.ronganminh.cameracloud.library.MediaExport
+import com.ronganminh.cameracloud.library.Restore
 import com.ronganminh.cameracloud.recording.DeviceStats
 import com.ronganminh.cameracloud.recording.RecordingController
 import com.ronganminh.cameracloud.recording.Recovery

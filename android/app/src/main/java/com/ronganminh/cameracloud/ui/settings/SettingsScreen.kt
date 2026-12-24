@@ -45,6 +45,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Switch
 import androidx.compose.ui.Alignment
 import com.ronganminh.cameracloud.library.DeviceMedia
+import com.ronganminh.cameracloud.library.Restore
 import com.ronganminh.cameracloud.upload.AutoBackupWorker
 import kotlinx.coroutines.delay
 
