@@ -97,6 +97,7 @@ fun SettingsScreen(app: CloudCameraApp) {
             }
         }
         AutoBackupSection(app, allowedByAdmin = me?.backup?.auto ?: true)
+        RestoreSection(app)
         if ((me?.user?.role ?: session?.user?.role) == "admin") AdminBackupSection(app)
         Section(stringResource(R.string.settings_about)) {
             Row2(stringResource(R.string.settings_server), base)
@@ -208,6 +209,26 @@ internal fun Row2(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, color = MaterialTheme.colorScheme.secondary)
         Text(value)
+    }
+}
+
+@Composable
+private fun RestoreSection(app: CloudCameraApp) {
+    val scope = rememberCoroutineScope()
+    val p by app.restore.progress.collectAsStateWithLifecycle()
+    Section(stringResource(R.string.restore)) {
+        Text(stringResource(R.string.restore_footer), style = MaterialTheme.typography.bodySmall)
+        if (p.running) {
+            if (p.total > 0) LinearProgressIndicator(progress = { p.done.toFloat() / p.total }, modifier = Modifier.fillMaxWidth())
+            else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.restore_progress, p.done, p.total), style = MaterialTheme.typography.bodySmall)
+        } else {
+            OutlinedButton(onClick = { scope.launch { app.restore.run() } }, modifier = Modifier.testTag("restore-all")) {
+                Text(stringResource(R.string.restore_all))
+            }
+            if (p.total > 0) Text(stringResource(R.string.restore_done, p.done, p.total), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+        }
+        p.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     }
 }
 

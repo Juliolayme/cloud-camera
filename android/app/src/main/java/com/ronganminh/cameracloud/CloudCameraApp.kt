@@ -43,6 +43,7 @@ class CloudCameraApp : Application() {
     lateinit var files: FileUploads
         private set
     lateinit var autoBackup: AutoBackup
+    lateinit var restore: Restore
         private set
 
     /** Lives as long as the process; uploads and heartbeats run here. */
@@ -64,6 +65,7 @@ class CloudCameraApp : Application() {
         recorder = RecordingController(filesDir, store, uploader, stats, { auth.api }, currentUser, scope)
         files = FileUploads(this, store, uploader, { auth.api }, currentUser)
         autoBackup = AutoBackup(this, prefs, store, files, currentUser)
+        restore = Restore(this, { auth.api }, currentUser)
         uploader.onQuotaExceeded = { scope.launch { recorder.stop(RecordingController.MSG_QUOTA) } }
         scope.launch {
             MediaExport.cleanShared(this@CloudCameraApp)

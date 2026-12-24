@@ -169,10 +169,19 @@ Nếu tài khoản là **tổ chức** (có D-U-N-S) thì không có yêu cầu 
 - [ ] Tài khoản `playreview` đăng nhập được và có dữ liệu mẫu.
 - [ ] Ảnh chụp màn hình từ máy thật, đúng giao diện hiện tại.
 
-## MANAGE_EXTERNAL_STORAGE (All files access) — TEST ONLY
+## MANAGE_EXTERNAL_STORAGE (All files access) — Backup & Restore
 
-The sideloaded test APK requests `MANAGE_EXTERNAL_STORAGE` so auto-backup can read the whole
-library without the Android 14 "selected photos" cap. **Do not ship this to Google Play as-is:**
-All files access is restricted to a few app categories and is very likely to be rejected for a
-camera/backup app. Before a Play release, remove the permission from `AndroidManifest.xml` (and the
-CI allowlist) and rely on `READ_MEDIA_IMAGES/VIDEO` with the user choosing "Allow all".
+The app requests `MANAGE_EXTERNAL_STORAGE` so it can back up **every file type** (documents,
+downloads, archives — not just photos/videos) and **restore** them to the phone. Google Play allows
+All files access only for a few categories, and **"Backup and restore"** is one of them.
+
+To ship on Play you must, in the Play Console permissions declaration:
+- select the Backup-and-restore use case and explain that core functionality is backing up and
+  restoring the user's whole file set across devices;
+- usually record a short demo video showing the backup + restore flow;
+- show that a scoped alternative (photo picker / READ_MEDIA / SAF) does not cover the use case,
+  i.e. the app genuinely backs up all file types, not only media.
+
+Approval is reviewed by Google and not guaranteed. If it is rejected, fall back to READ_MEDIA for
+photos/videos (user picks "Allow all") plus SAF `OPEN_DOCUMENT_TREE` for other folders, which needs
+no restricted permission. The permission is in the CI allowlist (`ci.yml`).

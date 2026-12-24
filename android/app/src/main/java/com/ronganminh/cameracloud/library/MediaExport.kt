@@ -64,6 +64,35 @@ object MediaExport {
             }
         }
 
+    /** Saves any non-media file (documents, zips, …) to Download › Cloud Camera. No permission on Android 10+. */
+    suspend fun saveToDownloads(context: Context, api: ApiClient, recordingId: String, mime: String?, name: String, onProgress: (Float) -> Unit): Uri =
+        withContext(Dispatchers.IO) {
+            val type = mime?.takeIf { it.isNotBlank() } ?: "application/octet-stream"
+            val resolver = context.contentResolver
+            if (Build.VERSION.SDK_INT >= 29) {
+                val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                val values = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                    put(MediaStore.MediaColumns.MIME_TYPE, type)
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + ALBUM)
+                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+                }
+                val uri = resolver.insert(collection, values) ?: error("downloads unavailable")
+                try {
+                    resolver.openOutputStream(uri)!!.use { out -> fetch(api, recordingId, out, onProgress) }
+                    resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+                    uri
+                } catch (t: Throwable) { ignoreErrors { resolver.delete(uri, null, null) }; throw t }
+            } else {
+                @Suppress("DEPRECATION")
+                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), ALBUM).apply { mkdirs() }
+                val file = File(dir, name)
+                try { FileOutputStream(file).use { out -> fetch(api, recordingId, out, onProgress) } }
+                catch (t: Throwable) { file.delete(); throw t }
+                Uri.fromFile(file)
+            }
+        }
+
     /** Downloads to cache/share and returns a chooser intent; the file is removed at the next [cleanShared]. */
     suspend fun shareIntent(context: Context, api: ApiClient, recordingId: String, mime: String?, name: String, onProgress: (Float) -> Unit): Intent =
         withContext(Dispatchers.IO) {

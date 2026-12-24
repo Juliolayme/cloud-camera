@@ -135,6 +135,11 @@
     <string name="auto_backup_charging">Chỉ khi đang sạc</string>
     <string name="auto_backup_need_permission">Tự động sao lưu cần quyền truy cập ảnh và video.</string>
     <string name="auto_backup_when">Các mục được thêm ở đây sẽ tải lên như tệp khác (xem thẻ Tải lên).</string>
+    <string name="restore">Khôi phục</string>
+    <string name="restore_all">Tải tất cả về máy này</string>
+    <string name="restore_footer">Tải toàn bộ ảnh, video và tệp trong tài khoản về máy này (vào Thư viện ảnh và Download/Cloud Camera). Mục đã khôi phục sẽ được bỏ qua.</string>
+    <string name="restore_progress">Đang khôi phục %1$d / %2$d…</string>
+    <string name="restore_done">Đã khôi phục %1$d / %2$d</string>
     <string name="auto_backup_allfiles">Cho phép truy cập tất cả tệp</string>
     <string name="auto_backup_allfiles_hint">Để sao lưu đầy đủ, hãy bật \"truy cập tất cả tệp\" để app thấy mọi ảnh và video, không chỉ những tấm bạn đã chọn.</string>
     <string name="auto_backup_now">Sao lưu ngay</string>

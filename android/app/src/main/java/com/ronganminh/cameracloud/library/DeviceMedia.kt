@@ -59,8 +59,10 @@ object DeviceMedia {
         }
     }
 
-    /** Newest first. Only what the granted permission exposes (all, or the user's selection on Android 14+). */
+    /** Newest first. With "all files access" this lists every file type (documents, downloads, …), not just
+     *  the photo/video library; otherwise only what the media permission exposes. */
     fun query(context: Context, limit: Int = 5000): List<Item> {
+        if (isManager()) return queryAllFiles(context, limit)
         val out = ArrayList<Item>()
         fun read(collection: Uri, isVideo: Boolean) {
             val cols = arrayOf(
@@ -81,6 +83,33 @@ object DeviceMedia {
         read(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, false)
         read(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true)
         return out.sortedByDescending { it.addedSec }.take(limit)
+    }
+
+    /** Every user file via MediaStore.Files (all types). Skips app-internal "Android/" paths and empty files. */
+    private fun queryAllFiles(context: Context, limit: Int): List<Item> {
+        val out = ArrayList<Item>()
+        val collection = MediaStore.Files.getContentUri("external")
+        val cols = arrayOf(
+            MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE,
+            MediaStore.MediaColumns.DATE_ADDED, MediaStore.MediaColumns.MIME_TYPE, MediaStore.MediaColumns.RELATIVE_PATH,
+        )
+        val sel = "${MediaStore.MediaColumns.SIZE} > 0" +
+            if (Build.VERSION.SDK_INT >= 29) " AND ${MediaStore.MediaColumns.RELATIVE_PATH} NOT LIKE 'Android/%'" else ""
+        ignoreErrors {
+            context.contentResolver.query(collection, cols, sel, null, "${MediaStore.MediaColumns.DATE_ADDED} DESC")?.use { c ->
+                val iName = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
+                val iSize = c.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
+                val iDate = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_ADDED)
+                val iMime = c.getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE)
+                while (c.moveToNext() && out.size < limit) {
+                    val id = c.getLong(0)
+                    val mime = c.getString(iMime) ?: ""
+                    out += Item(ContentUris.withAppendedId(collection, id), mime.startsWith("video/"),
+                        c.getString(iName) ?: "file", c.getLong(iSize), c.getLong(iDate))
+                }
+            }
+        }
+        return out
     }
 
     private val cache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
