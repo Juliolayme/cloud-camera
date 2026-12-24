@@ -32,6 +32,9 @@ final class AutoBackupService: ObservableObject {
 
     var authorization: PHAuthorizationStatus { PHPhotoLibrary.authorizationStatus(for: .readWrite) }
     var hasAccess: Bool { [.authorized, .limited].contains(authorization) }
+    /// The user granted only a hand-picked set ("Selected Photos"): auto backup then sees just those, so we
+    /// nudge them to switch to full access for a complete backup.
+    var isLimited: Bool { authorization == .limited }
 
     func requestAccess() async { _ = await PHPhotoLibrary.requestAuthorization(for: .readWrite) }
 

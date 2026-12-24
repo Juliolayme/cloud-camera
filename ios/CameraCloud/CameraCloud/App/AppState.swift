@@ -33,6 +33,9 @@ final class AppState: ObservableObject {
         AutoBackupService(api: api, store: store, files: files, uploads: uploadService, settings: settings,
                           session: { [weak self] in self?.session?.user.id })
     }()
+    lazy var restore: RestoreService = {
+        RestoreService(api: api, session: { [weak self] in self?.session?.user.id })
+    }()
     lazy var camera = CameraService()
     lazy var recorder = RecordingService(camera: camera, api: api, store: store, settings: settings, uploads: uploadService)
 

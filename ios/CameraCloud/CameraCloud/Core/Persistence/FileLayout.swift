@@ -14,6 +14,9 @@ enum FileLayout {
     }()
 
     static var databaseURL: URL { root.appendingPathComponent("state.sqlite") }
+
+    /// The app's Documents directory — visible in the Files app (see UIFileSharingEnabled). Restored files land here.
+    static var documentsDir: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
     static var recordingsDir: URL {
         let d = root.appendingPathComponent("Recordings", isDirectory: true)
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)

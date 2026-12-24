@@ -6,6 +6,7 @@ struct SettingsView: View {
     @ObservedObject private var settings: AppSettings
     @ObservedObject private var uploads: UploadService
     @ObservedObject private var autoBackup: AutoBackupService
+    @ObservedObject private var restore: RestoreService
     @State private var me: MeResponse?
     @State private var confirmLogout = false
     @State private var confirmDelete = false      // step 1: confirmation dialog
@@ -14,7 +15,7 @@ struct SettingsView: View {
     @State private var deleting = false
     @State private var deleteError: String?
 
-    init() { let a = AppState.shared; _settings = ObservedObject(wrappedValue: a.settings); _uploads = ObservedObject(wrappedValue: a.uploadService); _autoBackup = ObservedObject(wrappedValue: a.autoBackup) }
+    init() { let a = AppState.shared; _settings = ObservedObject(wrappedValue: a.settings); _uploads = ObservedObject(wrappedValue: a.uploadService); _autoBackup = ObservedObject(wrappedValue: a.autoBackup); _restore = ObservedObject(wrappedValue: a.restore) }
 
     private let quotaOptions: [Int64] = [300, 600, 1200, 2400].map { $0 * 1024 * 1024 }
 
@@ -40,6 +41,7 @@ struct SettingsView: View {
                     Text("Khi lượng chờ vượt hạn mức, app dừng quay an toàn (phần đã quay vẫn được giữ và upload).")
                 }
                 autoBackupSection
+                restoreSection
                 Section("Tài khoản & thiết bị") {
                     if let s = app.session {
                         LabeledContent("Người dùng", value: s.user.username)
@@ -123,6 +125,14 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings.autobackup.grant")
             } else {
+                if autoBackup.isLimited {
+                    Text("Bạn mới cho phép một số ảnh. Để sao lưu toàn bộ, mở Cài đặt và chọn “Tất cả ảnh”.")
+                        .font(.footnote).foregroundStyle(.orange)
+                    Button("Mở Cài đặt để cho phép Tất cả ảnh") {
+                        if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+                    }
+                    .accessibilityIdentifier("settings.autobackup.full")
+                }
                 Toggle("Chỉ khi có Wi‑Fi", isOn: $settings.autoBackupWifiOnly)
                 Toggle("Chỉ khi đang sạc", isOn: $settings.autoBackupChargingOnly)
                 if autoBackup.running {
@@ -137,6 +147,26 @@ struct SettingsView: View {
             }
         } header: { Text("Tự động sao lưu") } footer: {
             Text("Ảnh và video trong máy được tự động tải lên tài khoản của bạn. Bản gốc không bị đổi hay xoá. iOS tự chọn thời điểm chạy nền, nên có thể chậm hơn vài phút.")
+        }
+    }
+
+    @ViewBuilder private var restoreSection: some View {
+        Section {
+            if restore.progress.running {
+                let p = restore.progress
+                if p.total > 0 { ProgressView(value: Double(p.done), total: Double(max(p.total, 1))) }
+                else { ProgressView() }
+                LabeledContent("Đang khôi phục", value: "\(p.done) / \(p.total)")
+                Button("Dừng", role: .destructive) { restore.cancel() }
+            } else {
+                Button("Tải tất cả về máy này") { restore.start() }
+                    .accessibilityIdentifier("settings.restore")
+                let p = restore.progress
+                if p.total > 0 { Text("Đã khôi phục \(p.done) / \(p.total)").font(.footnote).foregroundStyle(.secondary) }
+                if let e = p.error { Text(e).font(.footnote).foregroundStyle(.red) }
+            }
+        } header: { Text("Khôi phục") } footer: {
+            Text("Tải toàn bộ ảnh, video và tệp trong tài khoản về máy này — ảnh/video vào app Ảnh, tệp khác vào Files › Cloud Camera. Mục đã khôi phục sẽ được bỏ qua.")
         }
     }
 
